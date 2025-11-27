@@ -1,0 +1,44 @@
+# flake8: noqa: E501
+from pydantic import BaseModel, Field
+
+
+class Coordinates(BaseModel):
+    latitude: float = Field(..., ge=-90, le=90, description="Latitude coordinate")
+    longitude: float = Field(..., ge=-180, le=180, description="Longitude coordinate")
+
+
+class Address(BaseModel):
+    formatted_address: str
+    street_number: str | None = None
+    street_name: str | None = None
+    city: str | None = None
+    state: str | None = None
+    country: str | None = None
+    postal_code: str | None = None
+
+
+class PlaceDetails(BaseModel):
+    place_id: str
+    name: str
+    category: str
+    coordinates: Coordinates
+    address: str
+    rating: float | None = None
+    user_ratings_total: int | None = None
+    distance_meters: float
+    vicinity: str | None = None
+    types: list[str] = Field(default_factory=list)
+
+
+class GeocodingResult(BaseModel):
+    coordinates: Coordinates
+    address: Address
+    place_id: str | None = None
+
+
+class NearbySearchResult(BaseModel):
+    query_location: Coordinates
+    query_address: str
+    radius_meters: int
+    places: list[PlaceDetails]
+    total_found: int
