@@ -1,0 +1,21 @@
+[project]
+name = "guide-me"
+version = "0.1.0"
+description = "Add your description here"
+readme = "README.md"
+requires-python = ">=3.13"
+authors = [
+    { name="Moshe Reubinoff", email="reubinoff@gmail.com" }
+]
+dependencies = [
+    "fastapi>=0.122.0",
+]
+
+[tool.hatch.build.targets.wheel]
+packages = ["src/service"]
+
+[dependency-groups]
+dev = [
+    "pytest>=9.0.1",
+    "uvicorn>=0.38.0",
+]
