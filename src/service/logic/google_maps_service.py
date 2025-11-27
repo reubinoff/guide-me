@@ -4,6 +4,7 @@ import logfire
 from geopy.distance import geodesic
 
 from src.service.config import get_config
+from src.service.models.exceptions import GeocodingError, PlacesSearchError
 from src.service.models.location import (
     Address,
     Coordinates,
@@ -35,7 +36,7 @@ class GoogleMapsService:
 
                 if not result:
                     logfire.error("No geocoding results found")
-                    raise ValueError("Could not geocode coordinates")
+                    raise GeocodingError("Could not geocode coordinates")
 
                 first_result = result[0]
                 address = self._parse_address(first_result)
@@ -52,7 +53,9 @@ class GoogleMapsService:
 
             except googlemaps.exceptions.ApiError as e:
                 logfire.exception("Google Maps API error during geocoding", error=str(e))
-                raise ValueError(f"Geocoding failed: {e}") from e
+                raise GeocodingError(f"Geocoding failed: {e}") from e
+            except GeocodingError:
+                raise
             except Exception as e:
                 logfire.exception("Unexpected error during geocoding", error=str(e))
                 raise
@@ -104,9 +107,11 @@ class GoogleMapsService:
 
                 return result
 
+            except GeocodingError:
+                raise
             except Exception as e:
                 logfire.exception("Error finding nearby places", error=str(e))
-                raise
+                raise PlacesSearchError(f"Failed to find nearby places: {e}") from e
 
     def _search_all_place_types(self, coordinates: Coordinates, radius: int, types: list[str]) -> list[PlaceDetails]:
         all_places: list[PlaceDetails] = []

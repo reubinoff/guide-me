@@ -1,5 +1,6 @@
 from fastapi import FastAPI
 
+from src.service.middleware import setup_exception_handlers
 from src.service.routers import health_router, location_router
 from src.service.utils import setup_logfire
 
@@ -12,6 +13,7 @@ app = FastAPI(
 )
 
 setup_logfire(app)
+setup_exception_handlers(app)
 
 for router in routers:
     app.include_router(router)
