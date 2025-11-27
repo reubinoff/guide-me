@@ -16,10 +16,15 @@ class ServiceConfig(BaseSettings):
             "tourist_attraction",
             "museum",
             "park",
-            "point_of_interest",
             "landmark",
             "art_gallery",
+            "point_of_interest",
         ],
+    )
+
+    excluded_place_types: list[str] = Field(
+        default=["gas_station", "parking", "car_repair", "car_wash", "car_dealer", "atm", "lawyer"],
+        description="Place types to exclude from results",
     )
 
     logfire_token: str | None = Field(None, description="Logfire token for logging")

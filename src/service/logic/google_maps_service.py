@@ -63,13 +63,10 @@ class GoogleMapsService:
     def find_nearby_places(
         self,
         coordinates: Coordinates,
-        radius_meters: int | None = None,
-        place_types: list[str] | None = None,
-        max_results: int | None = None,
     ) -> NearbySearchResult:
-        radius = radius_meters or self.config.radius_in_meters
-        types = place_types or self.config.default_place_types
-        max_res = max_results or self.config.max_results_per_location
+        radius = self.config.radius_in_meters
+        types = self.config.default_place_types
+        max_res = self.config.max_results_per_location
 
         with logfire.span(
             "find_nearby_places",
@@ -85,7 +82,9 @@ class GoogleMapsService:
 
                 all_places = self._search_all_place_types(coordinates, radius, types)
 
-                unique_places = self._deduplicate_places(all_places)
+                filtered_places = self._filter_excluded_types(all_places)
+
+                unique_places = self._deduplicate_places(filtered_places)
 
                 unique_places.sort(key=lambda p: p.distance_meters)
 
@@ -99,11 +98,7 @@ class GoogleMapsService:
                     total_found=len(limited_places),
                 )
 
-                logfire.info(
-                    "Nearby search completed",
-                    total_found=result.total_found,
-                    address=result.query_address,
-                )
+                logfire.info("Nearby search completed", total_found=result.total_found, address=result.query_address)
 
                 return result
 
@@ -137,6 +132,25 @@ class GoogleMapsService:
                     continue
 
         return all_places
+
+    def _filter_excluded_types(self, places: list[PlaceDetails]) -> list[PlaceDetails]:
+        excluded_types = set(self.config.excluded_place_types)
+        filtered = []
+
+        for place in places:
+            if not any(place_type in excluded_types for place_type in place.types):
+                filtered.append(place)
+            else:
+                logfire.debug(
+                    "Filtered out excluded place type",
+                    place_id=place.place_id,
+                    name=place.name,
+                    types=place.types,
+                )
+
+        logfire.info("Filtered places by excluded types", original_count=len(places), filtered_count=len(filtered))
+
+        return filtered
 
     @staticmethod
     def _parse_address(geocode_result: dict) -> Address:
