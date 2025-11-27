@@ -1,7 +1,9 @@
 from fastapi import FastAPI
 
-from src.service.routers import health_router
+from src.service.routers import health_router, location_router
 from src.service.utils import setup_logfire
+
+routers = [health_router, location_router]
 
 app = FastAPI(
     title="Guide Me",
@@ -11,4 +13,5 @@ app = FastAPI(
 
 setup_logfire(app)
 
-app.include_router(health_router)
+for router in routers:
+    app.include_router(router)

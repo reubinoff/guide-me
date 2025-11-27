@@ -1,10 +1,14 @@
 # flake8: noqa: E501
+from typing import Annotated
 from pydantic import BaseModel, Field
+
+LatitudeType = Annotated[float, Field(..., ge=-90, le=90, description="Latitude coordinate", title="Latitude")]
+LongitudeType = Annotated[float, Field(..., ge=-180, le=180, description="Longitude coordinate", title="Longitude")]
 
 
 class Coordinates(BaseModel):
-    latitude: float = Field(..., ge=-90, le=90, description="Latitude coordinate")
-    longitude: float = Field(..., ge=-180, le=180, description="Longitude coordinate")
+    latitude: LatitudeType
+    longitude: LongitudeType
 
 
 class Address(BaseModel):

@@ -1,3 +1,3 @@
-from src.service.services.google_maps_service import GoogleMapsService
+from service.logic.google_maps_service import GoogleMapsService
 
 __all__ = ["GoogleMapsService"]

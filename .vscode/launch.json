@@ -10,18 +10,13 @@
             "request": "launch",
             "module": "uvicorn",
             "args": [
-                "src.service.main:app",
+                "service.main:app",
                 "--reload"
             ],
             "jinja": true,
             "justMyCode": false,
-            "autoReload": {
-                "watch": [
-                    {
-                        "path": "src/service",
-                        "action": "reload"
-                    }
-                ]
+            "env": {
+                "PYTHONPATH": "${workspaceFolder}/src"
             }
 
         }
