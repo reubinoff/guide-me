@@ -29,7 +29,7 @@ def address_result_data() -> dict:
 @pytest.fixture
 def mock_aiohttp(places_result_data: dict, address_result_data: dict):
     import re
-    
+
     with aioresponses() as m:
         # Mock the Places API searchNearby endpoint
         m.post(
@@ -38,7 +38,7 @@ def mock_aiohttp(places_result_data: dict, address_result_data: dict):
             status=200,
             repeat=True,
         )
-        
+
         # Mock the Geocoding API reverse geocoding endpoint
         # Use regex pattern to match URL with any query parameters
         m.get(
@@ -47,7 +47,7 @@ def mock_aiohttp(places_result_data: dict, address_result_data: dict):
             status=200,
             repeat=True,
         )
-        
+
         # Mock the Places API get place details endpoint
         # Using regex pattern to match any place ID
         m.get(
@@ -55,12 +55,12 @@ def mock_aiohttp(places_result_data: dict, address_result_data: dict):
             payload={
                 "id": "ChIJ9wQBJOQHbUcRoW8D2tDapRw",
                 "displayName": {"text": "Stephansdom"},
-                "photos": []
+                "photos": [],
             },
             status=200,
             repeat=True,
         )
-        
+
         yield m
 
 
@@ -77,4 +77,3 @@ def vienna_coordinates() -> Coordinates:
 @pytest.fixture
 def google_maps_service(mock_aiohttp):
     return GoogleMapsService()
-

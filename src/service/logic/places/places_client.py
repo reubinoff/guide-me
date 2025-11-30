@@ -31,16 +31,22 @@ class PlacesClient:
             timeout = aiohttp.ClientTimeout(total=30.0)
             async with aiohttp.ClientSession(timeout=timeout) as session:
                 if method.upper() == "GET":
-                    async with session.get(url, headers=headers, params=params) as response:
+                    async with session.get(
+                        url, headers=headers, params=params
+                    ) as response:
                         return await self._handle_response(response, error_context)
                 elif method.upper() == "POST":
-                    async with session.post(url, json=json_body, headers=headers, params=params) as response:
+                    async with session.post(
+                        url, json=json_body, headers=headers, params=params
+                    ) as response:
                         return await self._handle_response(response, error_context)
                 else:
                     raise ValueError(f"Unsupported HTTP method: {method}")
 
         except aiohttp.ClientResponseError as e:
-            logfire.exception("HTTP error from Places API", status_code=e.status, error=str(e))
+            logfire.exception(
+                "HTTP error from Places API", status_code=e.status, error=str(e)
+            )
             raise
         except aiohttp.ClientError as e:
             logfire.exception("Request error from Places API", error=str(e))
@@ -50,7 +56,9 @@ class PlacesClient:
             raise
 
     @staticmethod
-    async def _handle_response(response: aiohttp.ClientResponse, error_context: dict | None = None) -> dict:
+    async def _handle_response(
+        response: aiohttp.ClientResponse, error_context: dict | None = None
+    ) -> dict:
         if response.status != 200:
             error_text = await response.text()
             logfire.error(
@@ -72,7 +80,9 @@ class PlacesClient:
         excluded_types: set[str],
         max_results: int = 20,
     ) -> dict:
-        logfire.info("Starting search nearby", types_count=len(included_types), radius=radius)
+        logfire.info(
+            "Starting search nearby", types_count=len(included_types), radius=radius
+        )
 
         request = SearchNearbyRequest.from_coordinates(
             coordinates=coordinates,
@@ -88,7 +98,9 @@ class PlacesClient:
 
         request_body = request.model_dump(by_alias=True, exclude_none=True)
 
-        logfire.debug("Places API request", request_body=request_body, types=included_types)
+        logfire.debug(
+            "Places API request", request_body=request_body, types=included_types
+        )
 
         result = await self._make_request(
             method="POST",
@@ -99,12 +111,16 @@ class PlacesClient:
         )
 
         places_data = result.get("places", [])
-        logfire.info("Places API returned results", count=len(places_data), types=included_types)
+        logfire.info(
+            "Places API returned results", count=len(places_data), types=included_types
+        )
 
         return result
 
     @logfire.instrument("places_api_get_details")  # ignore: misc
-    async def get_place_details(self, place_id: str, fields: list[str] | None = None) -> dict:
+    async def get_place_details(
+        self, place_id: str, fields: list[str] | None = None
+    ) -> dict:
         if fields is None:
             fields = ["id", "displayName", "photos"]
 
@@ -117,7 +133,9 @@ class PlacesClient:
 
         url = f"{self.BASE_URL}/{place_id}"
 
-        logfire.debug("Places API Place Details request", place_id=place_id, fields=fields)
+        logfire.debug(
+            "Places API Place Details request", place_id=place_id, fields=fields
+        )
 
         result = await self._make_request(
             method="GET",
@@ -126,13 +144,19 @@ class PlacesClient:
             error_context={"place_id": place_id},
         )
 
-        logfire.info("Places API Place Details returned successfully", place_id=place_id)
+        logfire.info(
+            "Places API Place Details returned successfully", place_id=place_id
+        )
 
         return result
 
     @logfire.instrument("geocoding_api_reverse_geocode")
     async def reverse_geocode(self, coordinates: Coordinates) -> dict[str, Any]:
-        logfire.info("Starting reverse geocoding", lat=coordinates.latitude, lng=coordinates.longitude)
+        logfire.info(
+            "Starting reverse geocoding",
+            lat=coordinates.latitude,
+            lng=coordinates.longitude,
+        )
 
         params = {
             "latlng": f"{coordinates.latitude},{coordinates.longitude}",
@@ -147,14 +171,20 @@ class PlacesClient:
         )
 
         if result.get("status") != "OK":
-            logfire.error("Geocoding API error status", status=result.get("status"), result=result)
+            logfire.error(
+                "Geocoding API error status", status=result.get("status"), result=result
+            )
             raise ValueError(f"Geocoding API error: {result.get('status')}")
 
-        logfire.info("Reverse geocoding successful", results_count=len(result.get("results", [])))
+        logfire.info(
+            "Reverse geocoding successful", results_count=len(result.get("results", []))
+        )
 
         return result
 
-    def get_photo_url(self, photo_name: str, max_width: int = 400, max_height: int | None = None) -> str:
+    def get_photo_url(
+        self, photo_name: str, max_width: int = 400, max_height: int | None = None
+    ) -> str:
         params = [f"maxWidthPx={max_width}"]
         if max_height:
             params.append(f"maxHeightPx={max_height}")

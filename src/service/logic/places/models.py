@@ -18,8 +18,12 @@ class SearchNearbyRequest(BaseModel):
     included_types: list[str] = Field(serialization_alias="includedTypes")
     excluded_types: list[str] = Field(serialization_alias="excludedTypes")
     max_result_count: int = Field(serialization_alias="maxResultCount", ge=1, le=20)
-    location_restriction: LocationRestriction = Field(serialization_alias="locationRestriction")
-    rank_preference: Literal["DISTANCE", "POPULARITY"] = Field(serialization_alias="rankPreference", default="DISTANCE")
+    location_restriction: LocationRestriction = Field(
+        serialization_alias="locationRestriction"
+    )
+    rank_preference: Literal["DISTANCE", "POPULARITY"] = Field(
+        serialization_alias="rankPreference", default="DISTANCE"
+    )
 
     @classmethod
     def from_coordinates(
@@ -36,7 +40,10 @@ class SearchNearbyRequest(BaseModel):
             max_result_count=max_results,
             location_restriction=LocationRestriction(
                 circle=CircleLocation(
-                    center={"latitude": coordinates.latitude, "longitude": coordinates.longitude},
+                    center={
+                        "latitude": coordinates.latitude,
+                        "longitude": coordinates.longitude,
+                    },
                     radius=float(radius),
                 )
             ),
@@ -44,7 +51,9 @@ class SearchNearbyRequest(BaseModel):
 
 
 class PlacesAPIHeaders(BaseModel):
-    content_type: str = Field(serialization_alias="Content-Type", default="application/json")
+    content_type: str = Field(
+        serialization_alias="Content-Type", default="application/json"
+    )
     api_key: str = Field(serialization_alias="X-Goog-Api-Key")
     field_mask: str = Field(serialization_alias="X-Goog-FieldMask")
 

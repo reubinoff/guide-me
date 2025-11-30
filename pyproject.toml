@@ -18,6 +18,12 @@ dependencies = [
     "typer>=0.15.0",
 ]
 
+[project.scripts]
+cli = "service.cli:app"
+
+[tool.uv]
+package = true
+
 [tool.hatch.build.targets.wheel]
 packages = ["src/service"]
 
@@ -55,3 +61,7 @@ plugins = ['pydantic.mypy']
 init_forbid_extra = true
 init_typed = true
 warn_required_dynamic_aliases = true
+
+[build-system]
+requires = ["hatchling"]
+build-backend = "hatchling.build"

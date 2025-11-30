@@ -10,7 +10,9 @@ from service.models.exceptions import GoogleMapsAPIError
 
 def setup_exception_handlers(app: FastAPI) -> None:
     @app.exception_handler(RequestValidationError)
-    async def validation_exception_handler(request: Request, exc: RequestValidationError) -> JSONResponse:
+    async def validation_exception_handler(
+        request: Request, exc: RequestValidationError
+    ) -> JSONResponse:
         logfire.error(
             "Validation error",
             path=request.url.path,
@@ -27,7 +29,9 @@ def setup_exception_handlers(app: FastAPI) -> None:
         )
 
     @app.exception_handler(ValidationError)
-    async def pydantic_validation_exception_handler(request: Request, exc: ValidationError) -> JSONResponse:
+    async def pydantic_validation_exception_handler(
+        request: Request, exc: ValidationError
+    ) -> JSONResponse:
         logfire.error(
             "Pydantic validation error",
             path=request.url.path,
@@ -44,7 +48,9 @@ def setup_exception_handlers(app: FastAPI) -> None:
         )
 
     @app.exception_handler(GoogleMapsAPIError)
-    async def google_maps_exception_handler(request: Request, exc: GoogleMapsAPIError) -> JSONResponse:
+    async def google_maps_exception_handler(
+        request: Request, exc: GoogleMapsAPIError
+    ) -> JSONResponse:
         logfire.error(
             "Google Maps API error",
             path=request.url.path,
@@ -61,7 +67,9 @@ def setup_exception_handlers(app: FastAPI) -> None:
         )
 
     @app.exception_handler(ValueError)
-    async def value_error_exception_handler(request: Request, exc: ValueError) -> JSONResponse:
+    async def value_error_exception_handler(
+        request: Request, exc: ValueError
+    ) -> JSONResponse:
         logfire.error(
             "Value error",
             path=request.url.path,
@@ -77,7 +85,9 @@ def setup_exception_handlers(app: FastAPI) -> None:
         )
 
     @app.exception_handler(Exception)
-    async def generic_exception_handler(request: Request, exc: Exception) -> JSONResponse:
+    async def generic_exception_handler(
+        request: Request, exc: Exception
+    ) -> JSONResponse:
         logfire.exception(
             "Unhandled exception",
             path=request.url.path,
