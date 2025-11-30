@@ -1,0 +1,2 @@
+export { mockPlacesResponse } from './placesData'
+
