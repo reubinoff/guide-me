@@ -12,9 +12,10 @@ app = FastAPI(
     description="A guide for the user",
     version="0.1.0",
 )
+setup_logfire(app)
+setup_exception_handlers(app)
 
 for router in routers:
     app.include_router(router)
 
-setup_exception_handlers(app)
-setup_logfire(app)
+

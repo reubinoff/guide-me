@@ -16,9 +16,9 @@ from service.models.location import (
 
 class GoogleMapsService:
     def __init__(self):
-        self.places_client = PlacesClient(api_key=self.api_key)
         self.cfg = get_config()
         self.api_key = self.cfg.google_maps_api_key
+        self.places_client = PlacesClient(api_key=self.api_key)
 
         logfire.info(
             "GoogleMapsService initialized",

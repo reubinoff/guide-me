@@ -86,7 +86,7 @@ class PlacesClient:
 
         request_body = request.model_dump(by_alias=True, exclude_none=True)
 
-        logfire.debug("Places API (New) request", request_body=request_body, types=included_types)
+        logfire.debug("Places API request", request_body=request_body, types=included_types)
 
         result = await self._make_request(
             method="POST",
@@ -97,7 +97,7 @@ class PlacesClient:
         )
 
         places_data = result.get("places", [])
-        logfire.info("Places API (New) returned results", count=len(places_data), types=included_types)
+        logfire.info("Places API returned results", count=len(places_data), types=included_types)
 
         return result
 
