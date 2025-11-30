@@ -46,7 +46,7 @@ def lint() -> None:
     results: dict[str, bool] = {}
 
     # Run ty (type checking)
-    results["mypy"] = _run_command(["uv", "run", "--no-sync", "mypy", "src/service"], "mypy (type checking)")
+    results["ty"] = _run_command(["uv", "run", "--no-sync", "ty", "check", "src"], "ty (type checking)")
 
     # Run ruff check
     results["ruff check"] = _run_command(["uv", "run", "--no-sync", "ruff", "check", "src"], "ruff check")
