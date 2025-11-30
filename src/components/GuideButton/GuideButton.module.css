@@ -1,36 +1,5 @@
-/* Wrapper container */
-.wrapper {
-  position: relative;
-  display: flex;
-  align-items: center;
-  justify-content: center;
-
-  /* Entrance animation */
-  animation: scaleIn 0.5s cubic-bezier(0.34, 1.56, 0.64, 1) forwards;
-}
-
-/* Blurred background image behind button */
-.backgroundImage {
-  position: absolute;
-  width: 240px;
-  height: 240px;
-  border-radius: 50%;
-  overflow: hidden;
-  z-index: 0;
-}
-
-.backgroundImage img {
-  width: 100%;
-  height: 100%;
-  object-fit: cover;
-  filter: blur(4px);
-  transform: scale(1.1); /* Prevent blur edges */
-}
-
-/* The red button */
 .button {
   position: relative;
-  z-index: 1;
   width: 160px;
   height: 160px;
   border-radius: 50%;
@@ -46,8 +15,10 @@
   transition: all 0.3s cubic-bezier(0.4, 0, 0.2, 1);
   overflow: hidden;
 
-  /* Pulse animation */
-  animation: pulseRing 2.5s ease-in-out 0.5s infinite;
+  /* Entrance animation followed by pulse */
+  animation:
+    scaleIn 0.5s cubic-bezier(0.34, 1.56, 0.64, 1) forwards,
+    pulseRing 2.5s ease-in-out 0.5s infinite;
 
   /* Center content */
   display: flex;

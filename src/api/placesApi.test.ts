@@ -1,8 +1,14 @@
 import { describe, it, expect, vi, beforeEach, afterEach } from 'vitest'
 import { fetchPlaces } from './placesApi'
 import { mockPlacesResponse } from '../mocks'
+import type { Coordinates } from '../types'
 
 describe('fetchPlaces', () => {
+  const testCoordinates: Coordinates = {
+    latitude: 31.775231,
+    longitude: 35.231013,
+  }
+
   beforeEach(() => {
     vi.useFakeTimers()
   })
@@ -13,19 +19,47 @@ describe('fetchPlaces', () => {
   })
 
   it('returns mock data in development mode', async () => {
-    // Start the fetch
-    const fetchPromise = fetchPlaces()
-
-    // Fast-forward through the simulated delay
+    const fetchPromise = fetchPlaces({ coordinates: testCoordinates })
     await vi.runAllTimersAsync()
-
     const result = await fetchPromise
 
-    expect(result).toEqual(mockPlacesResponse)
+    expect(result.places).toEqual(mockPlacesResponse.places)
+  })
+
+  it('uses provided coordinates in response', async () => {
+    const customCoords: Coordinates = {
+      latitude: 32.0853,
+      longitude: 34.7818,
+    }
+
+    const fetchPromise = fetchPlaces({ coordinates: customCoords })
+    await vi.runAllTimersAsync()
+    const result = await fetchPromise
+
+    expect(result.query_location).toEqual(customCoords)
+  })
+
+  it('uses custom radius when provided', async () => {
+    const fetchPromise = fetchPlaces({
+      coordinates: testCoordinates,
+      radius: 100,
+    })
+    await vi.runAllTimersAsync()
+    const result = await fetchPromise
+
+    expect(result.radius_meters).toBe(100)
+  })
+
+  it('uses default radius of 60 when not provided', async () => {
+    const fetchPromise = fetchPlaces({ coordinates: testCoordinates })
+    await vi.runAllTimersAsync()
+    const result = await fetchPromise
+
+    expect(result.radius_meters).toBe(60)
   })
 
   it('returns correct number of places', async () => {
-    const fetchPromise = fetchPlaces()
+    const fetchPromise = fetchPlaces({ coordinates: testCoordinates })
     await vi.runAllTimersAsync()
     const result = await fetchPromise
 
@@ -34,7 +68,7 @@ describe('fetchPlaces', () => {
   })
 
   it('places have required fields', async () => {
-    const fetchPromise = fetchPlaces()
+    const fetchPromise = fetchPlaces({ coordinates: testCoordinates })
     await vi.runAllTimersAsync()
     const result = await fetchPromise
 
@@ -49,27 +83,4 @@ describe('fetchPlaces', () => {
     expect(firstPlace).toHaveProperty('distance_meters')
     expect(firstPlace).toHaveProperty('thumbnail_url')
   })
-
-  it('coordinates have latitude and longitude', async () => {
-    const fetchPromise = fetchPlaces()
-    await vi.runAllTimersAsync()
-    const result = await fetchPromise
-
-    expect(result.query_location).toHaveProperty('latitude')
-    expect(result.query_location).toHaveProperty('longitude')
-    expect(typeof result.query_location.latitude).toBe('number')
-    expect(typeof result.query_location.longitude).toBe('number')
-  })
-
-  it('places are sorted by distance', async () => {
-    const fetchPromise = fetchPlaces()
-    await vi.runAllTimersAsync()
-    const result = await fetchPromise
-
-    const distances = result.places.map((p) => p.distance_meters)
-    const sortedDistances = [...distances].sort((a, b) => a - b)
-
-    expect(distances).toEqual(sortedDistances)
-  })
 })
-

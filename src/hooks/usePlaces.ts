@@ -1,11 +1,12 @@
 import { useState, useCallback } from 'react'
 import type { PlacesResponse } from '../types'
 import { fetchPlaces } from '../api'
+import { useGeolocation } from './useGeolocation'
 
 interface UsePlacesState {
   data: PlacesResponse | null
   isLoading: boolean
-  error: Error | null
+  error: string | null
 }
 
 interface UsePlacesReturn extends UsePlacesState {
@@ -13,7 +14,23 @@ interface UsePlacesReturn extends UsePlacesState {
   reset: () => void
 }
 
+// Type guard for geolocation error
+interface GeolocationErrorLike {
+  message: string
+  code?: number
+}
+
+function isGeolocationError(err: unknown): err is GeolocationErrorLike {
+  return (
+    typeof err === 'object' &&
+    err !== null &&
+    'message' in err &&
+    typeof (err as GeolocationErrorLike).message === 'string'
+  )
+}
+
 export function usePlaces(): UsePlacesReturn {
+  const { getCurrentPosition } = useGeolocation()
   const [state, setState] = useState<UsePlacesState>({
     data: null,
     isLoading: false,
@@ -24,13 +41,24 @@ export function usePlaces(): UsePlacesReturn {
     setState((prev) => ({ ...prev, isLoading: true, error: null }))
 
     try {
-      const response = await fetchPlaces()
+      // First, get user's current location
+      const coordinates = await getCurrentPosition()
+
+      // Then fetch places near that location
+      const response = await fetchPlaces({ coordinates })
       setState({ data: response, isLoading: false, error: null })
     } catch (err) {
-      const error = err instanceof Error ? err : new Error('Unknown error')
-      setState((prev) => ({ ...prev, isLoading: false, error }))
+      let errorMessage = 'An unknown error occurred'
+
+      if (err instanceof Error) {
+        errorMessage = err.message
+      } else if (isGeolocationError(err)) {
+        errorMessage = err.message
+      }
+
+      setState((prev) => ({ ...prev, isLoading: false, error: errorMessage }))
     }
-  }, [])
+  }, [getCurrentPosition])
 
   const reset = useCallback(() => {
     setState({ data: null, isLoading: false, error: null })
@@ -42,4 +70,3 @@ export function usePlaces(): UsePlacesReturn {
     reset,
   }
 }
-

@@ -1,4 +1,3 @@
-import guideButtonBg from '../../assets/guide-button-bg.png'
 import styles from './GuideButton.module.css'
 
 interface GuideButtonProps {
@@ -15,28 +14,20 @@ export function GuideButton({
   disabled = false,
 }: GuideButtonProps) {
   return (
-    <div className={styles.wrapper}>
-      {/* Blurred background image */}
-      <div className={styles.backgroundImage}>
-        <img src={guideButtonBg} alt="" aria-hidden="true" />
-      </div>
-
-      {/* The actual button */}
-      <button
-        className={`${styles.button} ${isLoading ? styles.loading : ''}`}
-        onClick={onClick}
-        type="button"
-        disabled={disabled || isLoading}
-      >
-        {isLoading ? (
-          <span className={styles.spinner} aria-label="Loading" />
-        ) : (
-          <>
-            <span className={styles.text}>{label}</span>
-            <span className={styles.glow} aria-hidden="true" />
-          </>
-        )}
-      </button>
-    </div>
+    <button
+      className={`${styles.button} ${isLoading ? styles.loading : ''}`}
+      onClick={onClick}
+      type="button"
+      disabled={disabled || isLoading}
+    >
+      {isLoading ? (
+        <span className={styles.spinner} aria-label="Loading" />
+      ) : (
+        <>
+          <span className={styles.text}>{label}</span>
+          <span className={styles.glow} aria-hidden="true" />
+        </>
+      )}
+    </button>
   )
 }

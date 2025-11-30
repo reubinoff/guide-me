@@ -1,5 +1,5 @@
-import { useCallback, useState } from 'react'
-import { BackButton, GuideButton, MapBackground } from '../../components'
+import { useCallback, useState, useEffect } from 'react'
+import { Alert, BackButton, GuideButton, MapBackground } from '../../components'
 import { usePlaces } from '../../hooks'
 import styles from './HomePage.module.css'
 
@@ -7,6 +7,17 @@ export function HomePage() {
   const { data, isLoading, error, fetchData, reset } = usePlaces()
   // Key to force GuideButton re-mount and replay animation
   const [buttonKey, setButtonKey] = useState(0)
+  // Alert state
+  const [showAlert, setShowAlert] = useState(false)
+  const [alertMessage, setAlertMessage] = useState('')
+
+  // Show alert when there's an error
+  useEffect(() => {
+    if (error) {
+      setAlertMessage(error)
+      setShowAlert(true)
+    }
+  }, [error])
 
   const handleGuideMe = useCallback(() => {
     fetchData()
@@ -15,6 +26,13 @@ export function HomePage() {
   const handleBack = useCallback(() => {
     reset()
     // Increment key to force re-mount and replay entrance animation
+    setButtonKey((prev) => prev + 1)
+  }, [reset])
+
+  const handleAlertClose = useCallback(() => {
+    setShowAlert(false)
+    reset()
+    // Increment key to replay button animation after alert
     setButtonKey((prev) => prev + 1)
   }, [reset])
 
@@ -53,15 +71,21 @@ export function HomePage() {
       <MapBackground />
 
       <div className={styles.overlay}>
-        {error && (
-          <p className={styles.error}>Something went wrong. Please try again.</p>
-        )}
         <GuideButton
           key={buttonKey}
           onClick={handleGuideMe}
           isLoading={isLoading}
         />
       </div>
+
+      {showAlert && (
+        <Alert
+          title="Location Required"
+          message={alertMessage}
+          buttonText="Got it"
+          onClose={handleAlertClose}
+        />
+      )}
     </div>
   )
 }
