@@ -1,4 +1,3 @@
-# flake8: noqa: E501
 from functools import cache
 
 from pydantic import Field

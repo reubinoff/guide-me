@@ -1,4 +1,3 @@
-# flake8: noqa: E501
 from typing import Annotated
 
 from pydantic import BaseModel, Field

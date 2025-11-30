@@ -13,9 +13,7 @@ from service.models.location import Coordinates
 
 
 @pytest.mark.asyncio
-async def test_reverse_geocode(
-    google_maps_service: GoogleMapsService, test_coordinates: Coordinates
-):
+async def test_reverse_geocode(google_maps_service: GoogleMapsService, test_coordinates: Coordinates):
     """Test reverse geocoding with mocked HTTP response."""
     result = await google_maps_service.reverse_geocode(test_coordinates)
 
@@ -27,9 +25,7 @@ async def test_reverse_geocode(
 
 
 @pytest.mark.asyncio
-async def test_find_nearby_places(
-    google_maps_service: GoogleMapsService, test_coordinates: Coordinates
-):
+async def test_find_nearby_places(google_maps_service: GoogleMapsService, test_coordinates: Coordinates):
     """Test finding nearby places with mocked HTTP responses."""
     result = await google_maps_service.find_nearby_places(test_coordinates)
 
@@ -50,9 +46,7 @@ async def test_find_nearby_places(
 
 
 @pytest.mark.asyncio
-async def test_reverse_geocode_address_parsing(
-    google_maps_service: GoogleMapsService, test_coordinates: Coordinates
-):
+async def test_reverse_geocode_address_parsing(google_maps_service: GoogleMapsService, test_coordinates: Coordinates):
     """Test that address is properly parsed from geocoding results."""
     result = await google_maps_service.reverse_geocode(test_coordinates)
 
@@ -80,9 +74,7 @@ async def test_find_nearby_places_filters_by_rating(
         assert place.user_ratings_total is not None
         # The mock data should already be filtered by the service
         assert place.rating >= google_maps_service.cfg.min_rating
-        assert (
-            place.user_ratings_total >= google_maps_service.cfg.min_user_ratings_total
-        )
+        assert place.user_ratings_total >= google_maps_service.cfg.min_user_ratings_total
 
 
 @pytest.mark.asyncio
@@ -116,9 +108,7 @@ async def test_find_nearby_places_includes_photo_urls(
 
 
 @pytest.mark.asyncio
-async def test_find_nearby_places_deduplicates(
-    google_maps_service: GoogleMapsService, test_coordinates: Coordinates
-):
+async def test_find_nearby_places_deduplicates(google_maps_service: GoogleMapsService, test_coordinates: Coordinates):
     """Test that duplicate places are removed from results."""
     result = await google_maps_service.find_nearby_places(test_coordinates)
 
@@ -128,9 +118,7 @@ async def test_find_nearby_places_deduplicates(
 
 
 @pytest.mark.asyncio
-async def test_places_client_search_nearby(
-    google_maps_service: GoogleMapsService, test_coordinates: Coordinates
-):
+async def test_places_client_search_nearby(google_maps_service: GoogleMapsService, test_coordinates: Coordinates):
     """Test the PlacesClient search_nearby method directly."""
     result = await google_maps_service.places_client.search_nearby(
         coordinates=test_coordinates,
@@ -152,9 +140,7 @@ async def test_places_client_search_nearby(
 
 
 @pytest.mark.asyncio
-async def test_places_client_reverse_geocode(
-    google_maps_service: GoogleMapsService, test_coordinates: Coordinates
-):
+async def test_places_client_reverse_geocode(google_maps_service: GoogleMapsService, test_coordinates: Coordinates):
     """Test the PlacesClient reverse_geocode method directly."""
     result = await google_maps_service.places_client.reverse_geocode(test_coordinates)
 
@@ -181,8 +167,6 @@ async def test_get_photo_url_format(google_maps_service: GoogleMapsService):
     assert "key=" in url
 
     # Test with both width and height
-    url_with_height = google_maps_service.places_client.get_photo_url(
-        photo_name, max_width=400, max_height=300
-    )
+    url_with_height = google_maps_service.places_client.get_photo_url(photo_name, max_width=400, max_height=300)
     assert "maxWidthPx=400" in url_with_height
     assert "maxHeightPx=300" in url_with_height

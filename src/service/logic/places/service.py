@@ -1,4 +1,3 @@
-# flake8: noqa: E501
 from typing import Any
 
 import logfire
@@ -116,9 +115,7 @@ class GoogleMapsService:
             logfire.exception("Error finding nearby places", error=str(e))
             raise PlacesSearchError(f"Failed to find nearby places: {e}") from e
 
-    async def _search_all_place_types(
-        self, coordinates: Coordinates
-    ) -> list[PlaceDetails]:
+    async def _search_all_place_types(self, coordinates: Coordinates) -> list[PlaceDetails]:
         all_places: list[PlaceDetails] = []
 
         result = await self.places_client.search_nearby(
@@ -152,11 +149,7 @@ class GoogleMapsService:
 
     def _filter_excluded_types(self, places: list[PlaceDetails]) -> list[PlaceDetails]:
         excluded_types = set(self.cfg.excluded_place_types)
-        filtered = [
-            place
-            for place in places
-            if not any(place_type in excluded_types for place_type in place.types)
-        ]
+        filtered = [place for place in places if not any(place_type in excluded_types for place_type in place.types)]
         logfire.info(
             f"Filtered {len(filtered)} places by excluded types from {len(places)}",
             filtered_count=len(filtered),
@@ -166,25 +159,19 @@ class GoogleMapsService:
 
     @staticmethod
     def _parse_address(geocode_result: dict[str, Any]) -> Address:
-        components = {
-            comp["types"][0]: comp["long_name"]
-            for comp in geocode_result.get("address_components", [])
-        }
+        components = {comp["types"][0]: comp["long_name"] for comp in geocode_result.get("address_components", [])}
 
         return Address(
             formatted_address=geocode_result["formatted_address"],
             street_number=components.get("street_number"),
             street_name=components.get("route"),
-            city=components.get("locality")
-            or components.get("administrative_area_level_2"),
+            city=components.get("locality") or components.get("administrative_area_level_2"),
             state=components.get("administrative_area_level_1"),
             country=components.get("country"),
             postal_code=components.get("postal_code"),
         )
 
-    def _parse_place_new(
-        self, place: dict[str, Any], query_coords: Coordinates
-    ) -> PlaceDetails:
+    def _parse_place_new(self, place: dict[str, Any], query_coords: Coordinates) -> PlaceDetails:
         location = place.get("location", {})
         place_coords = Coordinates(
             latitude=location.get("latitude", 0.0),
@@ -197,11 +184,7 @@ class GoogleMapsService:
         ).meters
 
         display_name = place.get("displayName", {})
-        name = (
-            display_name.get("text", "Unknown")
-            if isinstance(display_name, dict)
-            else "Unknown"
-        )
+        name = display_name.get("text", "Unknown") if isinstance(display_name, dict) else "Unknown"
 
         types = place.get("types", [])
         category = types[0] if types else "unknown"
@@ -213,9 +196,7 @@ class GoogleMapsService:
         if photos:
             photo_name = photos[0].get("name")
             if photo_name:
-                thumbnail_url = self.places_client.get_photo_url(
-                    photo_name, max_width=400
-                )
+                thumbnail_url = self.places_client.get_photo_url(photo_name, max_width=400)
 
         return PlaceDetails(
             place_id=place_id,
@@ -241,8 +222,6 @@ class GoogleMapsService:
                 seen_ids.add(place.place_id)
                 unique.append(place)
             else:
-                logfire.debug(
-                    "Removed duplicate place", place_id=place.place_id, name=place.name
-                )
+                logfire.debug("Removed duplicate place", place_id=place.place_id, name=place.name)
 
         return unique

@@ -31,9 +31,7 @@ def _run_command(command: list[str], description: str) -> bool:
             return False
 
     except Exception as e:
-        typer.secho(
-            f"\n✗ Error running {description}: {e}\n", fg=typer.colors.RED, bold=True
-        )
+        typer.secho(f"\n✗ Error running {description}: {e}\n", fg=typer.colors.RED, bold=True)
         return False
 
 
@@ -44,14 +42,10 @@ def lint() -> None:
     results: dict[str, bool] = {}
 
     # Run ty (type checking)
-    results["mypy"] = _run_command(
-        ["uv", "run", "--no-sync", "mypy", "src/service"], "mypy (type checking)"
-    )
+    results["mypy"] = _run_command(["uv", "run", "--no-sync", "mypy", "src/service"], "mypy (type checking)")
 
     # Run ruff check
-    results["ruff check"] = _run_command(
-        ["uv", "run", "--no-sync", "ruff", "check", "src"], "ruff check"
-    )
+    results["ruff check"] = _run_command(["uv", "run", "--no-sync", "ruff", "check", "src"], "ruff check")
 
     # Run ruff format check
     results["ruff format"] = _run_command(
