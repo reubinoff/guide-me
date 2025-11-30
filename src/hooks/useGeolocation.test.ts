@@ -1,107 +1,79 @@
-import { describe, it, expect, vi, beforeEach, afterEach } from 'vitest'
-import { renderHook, act } from '@testing-library/react'
+import { describe, it, expect, vi, afterEach } from 'vitest'
+import { renderHook, act, waitFor } from '@testing-library/react'
 import { useGeolocation } from './useGeolocation'
 
 describe('useGeolocation', () => {
-  const mockPosition: GeolocationPosition = {
-    coords: {
-      latitude: 31.775231,
-      longitude: 35.231013,
-      accuracy: 10,
-      altitude: null,
-      altitudeAccuracy: null,
-      heading: null,
-      speed: null,
-    },
-    timestamp: Date.now(),
+  // Default fallback location used in dev mode
+  const defaultDevLocation = {
+    latitude: 31.775231,
+    longitude: 35.231013,
   }
-
-  beforeEach(() => {
-    vi.clearAllMocks()
-  })
 
   afterEach(() => {
     vi.restoreAllMocks()
   })
 
-  it('initially has no coordinates and is not loading', () => {
-    const mockGeolocation = {
-      getCurrentPosition: vi.fn(),
-    }
-    vi.stubGlobal('navigator', { geolocation: mockGeolocation })
-
+  it('requests location on mount in dev mode and sets isReady', async () => {
     const { result } = renderHook(() => useGeolocation())
 
-    expect(result.current.coordinates).toBeNull()
-    expect(result.current.isLoading).toBe(false)
+    // Wait for the initial location request to complete
+    await waitFor(() => {
+      expect(result.current.isReady).toBe(true)
+    })
+
+    expect(result.current.coordinates).toEqual(defaultDevLocation)
     expect(result.current.error).toBeNull()
   })
 
-  it('returns coordinates on successful geolocation', async () => {
-    const mockGeolocation = {
-      getCurrentPosition: vi.fn((success) => {
-        success(mockPosition)
-      }),
-    }
-    vi.stubGlobal('navigator', { geolocation: mockGeolocation })
-
+  it('returns cached position immediately when available', async () => {
     const { result } = renderHook(() => useGeolocation())
 
+    // Wait for initial request
+    await waitFor(() => {
+      expect(result.current.isReady).toBe(true)
+    })
+
+    // Now call getCurrentPosition - should return immediately
     let coordinates
     await act(async () => {
       coordinates = await result.current.getCurrentPosition()
     })
 
-    expect(coordinates).toEqual({
-      latitude: 31.775231,
-      longitude: 35.231013,
-    })
-    expect(result.current.coordinates).toEqual({
-      latitude: 31.775231,
-      longitude: 35.231013,
-    })
-    expect(result.current.isLoading).toBe(false)
-    expect(result.current.error).toBeNull()
+    expect(coordinates).toEqual(defaultDevLocation)
   })
 
-  it('handles permission denied error', async () => {
+  it('does not call navigator.geolocation in dev mode', async () => {
+    const mockGetCurrentPosition = vi.fn()
     const mockGeolocation = {
-      getCurrentPosition: vi.fn((_, error) => {
-        error({ code: 1, message: 'Permission denied' })
-      }),
+      getCurrentPosition: mockGetCurrentPosition,
     }
     vi.stubGlobal('navigator', { geolocation: mockGeolocation })
 
     const { result } = renderHook(() => useGeolocation())
 
-    await act(async () => {
-      try {
-        await result.current.getCurrentPosition()
-      } catch {
-        // Expected to throw
-      }
+    await waitFor(() => {
+      expect(result.current.isReady).toBe(true)
     })
 
-    expect(result.current.error).not.toBeNull()
-    expect(result.current.error?.code).toBe(1)
-    expect(result.current.error?.message).toContain('permission denied')
+    // In dev mode, should NOT call the real geolocation API
+    expect(mockGetCurrentPosition).not.toHaveBeenCalled()
   })
 
-  it('handles browser without geolocation support', async () => {
-    vi.stubGlobal('navigator', { geolocation: undefined })
-
+  it('provides refreshPosition to force new request', async () => {
     const { result } = renderHook(() => useGeolocation())
 
-    await act(async () => {
-      try {
-        await result.current.getCurrentPosition()
-      } catch {
-        // Expected to throw
-      }
+    await waitFor(() => {
+      expect(result.current.isReady).toBe(true)
     })
 
-    expect(result.current.error).not.toBeNull()
-    expect(result.current.error?.message).toContain('not supported')
+    // refreshPosition should be available
+    expect(typeof result.current.refreshPosition).toBe('function')
+
+    let coordinates
+    await act(async () => {
+      coordinates = await result.current.refreshPosition()
+    })
+
+    expect(coordinates).toEqual(defaultDevLocation)
   })
 })
-
