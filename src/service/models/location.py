@@ -33,6 +33,7 @@ class PlaceDetails(BaseModel):
     distance_meters: float
     vicinity: str | None = None
     types: list[str] = Field(default_factory=list)
+    thumbnail_url: str | None = None
 
 
 class GeocodingResult(BaseModel):
