@@ -23,8 +23,10 @@ jobs:
         uses: actions/setup-node@v6
         with:
           node-version: ${{ env.NODE_VERSION }}
+          cache: "yarn"
       - name: Install dependencies
         run: yarn install
+
       - name: Run tests
         run: yarn run test:run
 
@@ -37,6 +39,7 @@ jobs:
         uses: actions/setup-node@v6
         with:
           node-version: ${{ env.NODE_VERSION }}
+          cache: "yarn"
       - name: Install dependencies
         run: yarn install
       - name: Build
