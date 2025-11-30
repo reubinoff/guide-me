@@ -17,5 +17,3 @@ setup_exception_handlers(app)
 
 for router in routers:
     app.include_router(router)
-
-

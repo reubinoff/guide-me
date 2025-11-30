@@ -1,6 +1,8 @@
 # flake8: noqa: E501
+from typing import Any
+
 import logfire
-from geopy.distance import geodesic
+from geopy.distance import geodesic  # type: ignore[import-not-found]
 
 from service.config import get_config
 from service.logic.places.places_client import PlacesClient
@@ -15,7 +17,7 @@ from service.models.location import (
 
 
 class GoogleMapsService:
-    def __init__(self):
+    def __init__(self) -> None:
         self.cfg = get_config()
         self.api_key = self.cfg.google_maps_api_key
         self.places_client = PlacesClient(api_key=self.api_key)
@@ -119,7 +121,7 @@ class GoogleMapsService:
 
         return all_places
 
-    def _should_filtered_new(self, place: dict) -> bool:
+    def _should_filtered_new(self, place: dict[str, Any]) -> bool:
         user_rating_count = place.get("userRatingCount")
         rating = place.get("rating")
 
@@ -141,7 +143,7 @@ class GoogleMapsService:
         return filtered
 
     @staticmethod
-    def _parse_address(geocode_result: dict) -> Address:
+    def _parse_address(geocode_result: dict[str, Any]) -> Address:
         components = {comp["types"][0]: comp["long_name"] for comp in geocode_result.get("address_components", [])}
 
         return Address(
@@ -154,7 +156,7 @@ class GoogleMapsService:
             postal_code=components.get("postal_code"),
         )
 
-    def _parse_place_new(self, place: dict, query_coords: Coordinates) -> PlaceDetails:
+    def _parse_place_new(self, place: dict[str, Any], query_coords: Coordinates) -> PlaceDetails:
         location = place.get("location", {})
         place_coords = Coordinates(latitude=location.get("latitude", 0.0), longitude=location.get("longitude", 0.0))
 

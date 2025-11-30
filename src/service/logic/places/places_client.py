@@ -1,3 +1,5 @@
+from typing import Any
+
 import aiohttp
 import logfire
 
@@ -13,7 +15,7 @@ class PlacesClient:
     BASE_URL = "https://places.googleapis.com/v1"
     GEOCODING_URL = "https://maps.googleapis.com/maps/api/geocode/json"
 
-    def __init__(self, api_key: str):
+    def __init__(self, api_key: str) -> None:
         self.api_key = api_key
 
     async def _make_request(
@@ -101,7 +103,7 @@ class PlacesClient:
 
         return result
 
-    @logfire.instrument("places_api_get_details")
+    @logfire.instrument("places_api_get_details")  # ignore: misc
     async def get_place_details(self, place_id: str, fields: list[str] | None = None) -> dict:
         if fields is None:
             fields = ["id", "displayName", "photos"]
@@ -129,7 +131,7 @@ class PlacesClient:
         return result
 
     @logfire.instrument("geocoding_api_reverse_geocode")
-    async def reverse_geocode(self, coordinates: Coordinates) -> dict:
+    async def reverse_geocode(self, coordinates: Coordinates) -> dict[str, Any]:
         logfire.info("Starting reverse geocoding", lat=coordinates.latitude, lng=coordinates.longitude)
 
         params = {
