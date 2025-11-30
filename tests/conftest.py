@@ -4,12 +4,18 @@ from pathlib import Path
 import logfire
 import pytest
 from aioresponses import aioresponses
+from dotenv import load_dotenv
 
 from service.logic import GoogleMapsService
 from service.models.location import Coordinates
 
 # Test data directory
 RESOURCES_DIR = Path(__file__).parent / "resources"
+
+# Load test environment variables
+TEST_ENV_FILE = Path(__file__).parent / "test.env"
+if TEST_ENV_FILE.exists():
+    load_dotenv(TEST_ENV_FILE)
 
 logfire.configure(send_to_logfire=False, service_name="tests")
 
