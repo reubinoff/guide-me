@@ -1,5 +1,6 @@
 import subprocess
 import sys
+import tomllib
 from pathlib import Path
 
 import typer
@@ -35,7 +36,10 @@ def _run_command(command: list[str], description: str) -> bool:
         return False
 
 
-@app.command()
+@app.command(
+    name="lint",
+    help="Run lint checks (ty and ruff).",
+)
 def lint() -> None:
     typer.secho("Starting lint checks...\n", fg=typer.colors.BLUE, bold=True)
 
@@ -77,6 +81,32 @@ def lint() -> None:
             fg=typer.colors.RED,
             bold=True,
         )
+        sys.exit(1)
+
+
+@app.command()
+def get_version() -> None:
+    project_root = Path(__file__).parent.parent.parent
+    pyproject_path = project_root / "pyproject.toml"
+
+    try:
+        with open(pyproject_path, "rb") as f:
+            pyproject_data = tomllib.load(f)
+
+        version = pyproject_data.get("project", {}).get("version", "unknown")
+        name = pyproject_data.get("project", {}).get("name", "guide-me")
+        description = pyproject_data.get("project", {}).get("description", "")
+
+        typer.secho(f"{name}", fg=typer.colors.BLUE, bold=True)
+        typer.echo(f"Version: {version}")
+        if description:
+            typer.echo(f"Description: {description}")
+
+    except FileNotFoundError:
+        typer.secho("Error: pyproject.toml not found", fg=typer.colors.RED, bold=True)
+        sys.exit(1)
+    except Exception as e:
+        typer.secho(f"Error reading version: {e}", fg=typer.colors.RED, bold=True)
         sys.exit(1)
 
 

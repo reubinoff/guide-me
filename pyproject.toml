@@ -1,7 +1,7 @@
 [project]
 name = "guide-me"
 version = "0.1.0"
-description = "Add your description here"
+description = "A location-based service that helps you discover points of interest near any coordinates."
 readme = "README.md"
 requires-python = ">=3.13"
 authors = [
