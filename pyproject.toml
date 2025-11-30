@@ -26,3 +26,7 @@ dev = [
     "ty>=0.0.1a29",
     "uvicorn>=0.38.0",
 ]
+
+[[tool.mypy.overrides]]
+module = ["logfire"]
+ignore_missing_imports = true

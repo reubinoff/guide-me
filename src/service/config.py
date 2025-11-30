@@ -85,4 +85,4 @@ class ServiceConfig(BaseSettings):
 
 @cache
 def get_config() -> ServiceConfig:
-    return ServiceConfig()
+    return ServiceConfig()  # type: ignore
