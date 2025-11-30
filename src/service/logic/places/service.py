@@ -2,10 +2,10 @@
 import logfire
 from geopy.distance import geodesic
 
-from src.service.config import get_config
-from src.service.logic.places.places_client import PlacesClient
-from src.service.models.exceptions import GeocodingError, PlacesSearchError
-from src.service.models.location import (
+from service.config import get_config
+from service.logic.places.places_client import PlacesClient
+from service.models.exceptions import GeocodingError, PlacesSearchError
+from service.models.location import (
     Address,
     Coordinates,
     GeocodingResult,
@@ -16,9 +16,9 @@ from src.service.models.location import (
 
 class GoogleMapsService:
     def __init__(self):
-        self.places_client = PlacesClient(api_key=self.api_key)
         self.cfg = get_config()
         self.api_key = self.cfg.google_maps_api_key
+        self.places_client = PlacesClient(api_key=self.api_key)
 
         logfire.info(
             "GoogleMapsService initialized",

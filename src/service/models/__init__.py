@@ -1,4 +1,4 @@
-from src.service.models.location import (
+from service.models.location import (
     Address,
     Coordinates,
     GeocodingResult,

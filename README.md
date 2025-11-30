@@ -80,8 +80,8 @@ curl http://localhost:8000/health/
 ### Python SDK
 
 ```python
-from src.service.services import GoogleMapsService
-from src.service.models import Coordinates
+from service.services import GoogleMapsService
+from service.models import Coordinates
 
 # Initialize service
 service = GoogleMapsService()

@@ -2,7 +2,7 @@ from typing import Literal
 
 from pydantic import BaseModel, Field
 
-from src.service.models.location import Coordinates
+from service.models.location import Coordinates
 
 
 class CircleLocation(BaseModel):

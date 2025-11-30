@@ -2,7 +2,7 @@
 import logfire
 from fastapi import FastAPI
 
-from src.service.config import get_config
+from service.config import get_config
 
 
 def setup_logfire(app: FastAPI) -> None:

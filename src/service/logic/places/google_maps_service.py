@@ -2,10 +2,10 @@
 import logfire
 from geopy.distance import geodesic
 
-from src.service.config import get_config
-from src.service.logic.places.places_client import PlacesClient
-from src.service.models.exceptions import GeocodingError, PlacesSearchError
-from src.service.models.location import (
+from service.config import get_config
+from service.logic.places.places_client import PlacesClient
+from service.models.exceptions import GeocodingError, PlacesSearchError
+from service.models.location import (
     Address,
     Coordinates,
     GeocodingResult,
@@ -70,7 +70,9 @@ class GoogleMapsService:
                 types=self.cfg.default_place_types,
             )
 
-            all_places = await self._search_all_place_types(coordinates)
+            all_places = await self._search_all_place_types(
+                coordinates, self.cfg.radius_in_meters, self.cfg.default_place_types
+            )
 
             filtered_places = self._filter_excluded_types(all_places)
 

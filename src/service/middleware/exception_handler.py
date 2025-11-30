@@ -5,7 +5,7 @@ from fastapi.exceptions import RequestValidationError
 from fastapi.responses import JSONResponse
 from pydantic import ValidationError
 
-from src.service.models.exceptions import GoogleMapsAPIError
+from service.models.exceptions import GoogleMapsAPIError
 
 
 def setup_exception_handlers(app: FastAPI) -> None:
