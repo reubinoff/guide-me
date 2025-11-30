@@ -1,8 +1,8 @@
 from fastapi import APIRouter, Query
 
-from src.service.logic.places.google_maps_service import GoogleMapsService
-from src.service.models import Coordinates, GeocodingResult, NearbySearchResult
-from src.service.models.location import LatitudeType, LongitudeType
+from service.logic.places.service import GoogleMapsService
+from service.models import Coordinates, GeocodingResult, NearbySearchResult
+from service.models.location import LatitudeType, LongitudeType
 
 location_router = APIRouter(prefix="/location", tags=["location"])
 

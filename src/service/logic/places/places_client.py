@@ -51,10 +51,12 @@ class PlacesClient:
     async def _handle_response(response: aiohttp.ClientResponse, error_context: dict | None = None) -> dict:
         if response.status != 200:
             error_text = await response.text()
-            log_context = {"status_code": response.status, "error_body": error_text}
-            if error_context:
-                log_context.update(error_context)
-            logfire.error("Places API returned error", **log_context)
+            logfire.error(
+                "Places API returned error",
+                status_code=response.status,
+                error_body=error_text,
+                **(error_context or {}),
+            )
             response.raise_for_status()
 
         return await response.json()
