@@ -70,9 +70,7 @@ class GoogleMapsService:
                 types=self.cfg.default_place_types,
             )
 
-            all_places = await self._search_all_place_types(
-                coordinates, self.cfg.radius_in_meters, self.cfg.default_place_types
-            )
+            all_places = await self._search_all_place_types(coordinates)
 
             filtered_places = self._filter_excluded_types(all_places)
 
