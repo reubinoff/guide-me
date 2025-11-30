@@ -20,18 +20,19 @@ class PlacesClient:
         self,
         method: str,
         url: str,
-        headers: dict[str, str],
+        headers: dict[str, str] | None = None,
         json_body: dict | None = None,
+        params: dict[str, str] | None = None,
         error_context: dict | None = None,
     ) -> dict:
         try:
             timeout = aiohttp.ClientTimeout(total=30.0)
             async with aiohttp.ClientSession(timeout=timeout) as session:
                 if method.upper() == "GET":
-                    async with session.get(url, headers=headers) as response:
+                    async with session.get(url, headers=headers, params=params) as response:
                         return await self._handle_response(response, error_context)
                 elif method.upper() == "POST":
-                    async with session.post(url, json=json_body, headers=headers) as response:
+                    async with session.post(url, json=json_body, headers=headers, params=params) as response:
                         return await self._handle_response(response, error_context)
                 else:
                     raise ValueError(f"Unsupported HTTP method: {method}")
@@ -134,40 +135,20 @@ class PlacesClient:
             "key": self.api_key,
         }
 
-        try:
-            timeout = aiohttp.ClientTimeout(total=30.0)
-            async with aiohttp.ClientSession(timeout=timeout) as session:
-                async with session.get(self.GEOCODING_URL, params=params) as response:
-                    if response.status != 200:
-                        error_text = await response.text()
-                        logfire.error(
-                            "Geocoding API returned error",
-                            status_code=response.status,
-                            error_body=error_text,
-                            lat=coordinates.latitude,
-                            lng=coordinates.longitude,
-                        )
-                        response.raise_for_status()
+        result = await self._make_request(
+            method="GET",
+            url=self.GEOCODING_URL,
+            params=params,
+            error_context={"lat": coordinates.latitude, "lng": coordinates.longitude},
+        )
 
-                    result = await response.json()
+        if result.get("status") != "OK":
+            logfire.error("Geocoding API error status", status=result.get("status"), result=result)
+            raise ValueError(f"Geocoding API error: {result.get('status')}")
 
-                    if result.get("status") != "OK":
-                        logfire.error("Geocoding API error status", status=result.get("status"), result=result)
-                        raise ValueError(f"Geocoding API error: {result.get('status')}")
+        logfire.info("Reverse geocoding successful", results_count=len(result.get("results", [])))
 
-                    logfire.info("Reverse geocoding successful", results_count=len(result.get("results", [])))
-
-                    return result
-
-        except aiohttp.ClientResponseError as e:
-            logfire.exception("HTTP error from Geocoding API", status_code=e.status, error=str(e))
-            raise
-        except aiohttp.ClientError as e:
-            logfire.exception("Request error from Geocoding API", error=str(e))
-            raise
-        except Exception as e:
-            logfire.exception("Unexpected error in Geocoding API", error=str(e))
-            raise
+        return result
 
     def get_photo_url(self, photo_name: str, max_width: int = 400, max_height: int | None = None) -> str:
         params = [f"maxWidthPx={max_width}"]

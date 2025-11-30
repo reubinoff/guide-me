@@ -16,15 +16,14 @@ from src.service.models.location import (
 
 class GoogleMapsService:
     def __init__(self):
-        config = get_config()
-        self.api_key = config.google_maps_api_key
         self.places_client = PlacesClient(api_key=self.api_key)
-        self.config = config
+        self.cfg = get_config()
+        self.api_key = self.cfg.google_maps_api_key
 
         logfire.info(
             "GoogleMapsService initialized",
-            radius_meters=config.radius_in_meters,
-            max_results=config.max_results_per_location,
+            radius_meters=self.cfg.radius_in_meters,
+            max_results=self.cfg.max_results_per_location,
         )
 
     async def reverse_geocode(self, coordinates: Coordinates) -> GeocodingResult:
@@ -62,16 +61,18 @@ class GoogleMapsService:
         self,
         coordinates: Coordinates,
     ) -> NearbySearchResult:
-        radius = self.config.radius_in_meters
-        types = self.config.default_place_types
-        max_res = self.config.max_results_per_location
-
         try:
             geocoding = await self.reverse_geocode(coordinates)
 
-            logfire.debug("Searching for nearby places", address=geocoding.address.formatted_address, types=types)
+            logfire.debug(
+                "Searching for nearby places",
+                address=geocoding.address.formatted_address,
+                types=self.cfg.default_place_types,
+            )
 
-            all_places = await self._search_all_place_types(coordinates, radius, types)
+            all_places = await self._search_all_place_types(
+                coordinates, self.cfg.radius_in_meters, self.cfg.default_place_types
+            )
 
             filtered_places = self._filter_excluded_types(all_places)
 
@@ -79,12 +80,12 @@ class GoogleMapsService:
 
             unique_places.sort(key=lambda p: p.distance_meters)
 
-            limited_places = unique_places[:max_res]
+            limited_places = unique_places[: self.cfg.max_results_per_location]
 
             result = NearbySearchResult(
                 query_location=coordinates,
                 query_address=geocoding.address.formatted_address,
-                radius_meters=radius,
+                radius_meters=self.cfg.radius_in_meters,
                 places=limited_places,
                 total_found=len(limited_places),
             )
@@ -99,17 +100,15 @@ class GoogleMapsService:
             logfire.exception("Error finding nearby places", error=str(e))
             raise PlacesSearchError(f"Failed to find nearby places: {e}") from e
 
-    async def _search_all_place_types(
-        self, coordinates: Coordinates, radius: int, types: list[str]
-    ) -> list[PlaceDetails]:
+    async def _search_all_place_types(self, coordinates: Coordinates) -> list[PlaceDetails]:
         all_places: list[PlaceDetails] = []
 
         result = await self.places_client.search_nearby(
             coordinates=coordinates,
-            radius=radius,
-            included_types=types,
-            excluded_types=self.config.excluded_place_types,
-            max_results=20,
+            radius=self.cfg.radius_in_meters,
+            included_types=self.cfg.default_place_types,
+            excluded_types=self.cfg.excluded_place_types,
+            max_results=self.cfg.max_results_per_location,
         )
 
         places_data = result.get("places", [])
@@ -129,12 +128,12 @@ class GoogleMapsService:
         return (
             not user_rating_count
             or not rating
-            or user_rating_count < self.config.min_user_ratings_total
-            or rating < self.config.min_rating
+            or user_rating_count < self.cfg.min_user_ratings_total
+            or rating < self.cfg.min_rating
         )
 
     def _filter_excluded_types(self, places: list[PlaceDetails]) -> list[PlaceDetails]:
-        excluded_types = set(self.config.excluded_place_types)
+        excluded_types = set(self.cfg.excluded_place_types)
         filtered = [place for place in places if not any(place_type in excluded_types for place_type in place.types)]
         logfire.info(
             f"Filtered {len(filtered)} places by excluded types from {len(places)}",
@@ -194,34 +193,6 @@ class GoogleMapsService:
             types=types,
             thumbnail_url=thumbnail_url,
         )
-
-    async def _find_thumbnail(self, place_id: str) -> str | None:
-        try:
-            logfire.debug("Fetching photo for place", place_id=place_id)
-
-            place_details = await self.places_client.get_place_details(place_id, fields=["photos"])
-
-            photos = place_details.get("photos", [])
-
-            if not photos:
-                logfire.debug("No photos found for place", place_id=place_id)
-                return None
-
-            photo_name = photos[0].get("name")
-
-            if not photo_name:
-                logfire.debug("No photo name found", place_id=place_id)
-                return None
-
-            thumbnail_url = self.places_client.get_photo_url(photo_name, max_width=400)
-
-            logfire.info("Thumbnail found for place", place_id=place_id, url=thumbnail_url)
-
-            return thumbnail_url
-
-        except Exception as e:
-            logfire.exception("Error fetching thumbnail for place", place_id=place_id, error=str(e))
-            return None
 
     @staticmethod
     def _deduplicate_places(places: list[PlaceDetails]) -> list[PlaceDetails]:

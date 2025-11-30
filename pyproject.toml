@@ -23,5 +23,6 @@ packages = ["src/service"]
 [dependency-groups]
 dev = [
     "pytest>=9.0.1",
+    "ty>=0.0.1a29",
     "uvicorn>=0.38.0",
 ]
