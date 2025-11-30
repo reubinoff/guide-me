@@ -1,27 +1,29 @@
 name: Guide Me Service CI
 
 on:
-    push:
-        branches:
-            - main
+  push:
+    branches:
+      - main
 
 env:
-    PYTHON_VERSION: ${{ vars.PYTHON_VERSION }}
+  PYTHON_VERSION: ${{ vars.PYTHON_VERSION }}
 
 jobs:
-    tests:
-        runs-on: ubuntu-latest
-        steps:
-            - name: Checkout code
-              uses: actions/checkout@v6
-            - name: Set up Python
-              uses: actions/setup-python@v6
-              with:
-                  python-version: ${{ env.PYTHON_VERSION }}
-                  cache: "pip"
-            - name: Install dependencies
-              run: uv sync
-            - name: Run tests
-              run: uv run pytest
-            - name: lint
-              run: uv run cli lint
+  tests:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout code
+        uses: actions/checkout@v6
+      - name: Set up Python
+        uses: actions/setup-python@v6
+        with:
+          python-version: ${{ env.PYTHON_VERSION }}
+          cache: "pip"
+      - name: Install uv
+        uses: astral-sh/setup-uv@v7
+      - name: Install dependencies
+        run: uv sync
+      - name: Run tests
+        run: uv run pytest
+      - name: lint
+        run: uv run cli lint
