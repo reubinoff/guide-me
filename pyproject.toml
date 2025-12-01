@@ -8,7 +8,7 @@ authors = [
     { name="Moshe Reubinoff", email="reubinoff@gmail.com" }
 ]
 dependencies = [
-    "fastapi>=0.115.0,<0.122.0",
+    "fastapi[standard]>=0.115.0,<0.122.0",
     "logfire[fastapi]>=4.15.1",
     "pydantic-settings>=2.12.0",
     "geopy>=2.4.1",
