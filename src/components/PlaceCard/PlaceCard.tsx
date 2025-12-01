@@ -23,15 +23,45 @@ export function PlaceCard({ place, index, radiusMeters, onGenAI, onWiki, onMaps 
     return `${Math.round(meters)} m`
   }
   
-  // Calculate distance color: green (close) to red (far)
+  // Calculate distance color with multi-stop gradient
+  // 8 color stops: 3 greens → 2 yellows → 3 reds
   const getDistanceColor = (distance: number, maxRadius: number) => {
-    // Clamp ratio between 0 and 1
     const ratio = Math.min(distance / maxRadius, 1)
     
-    // Interpolate from green to yellow to red
-    // Green: hsl(120, 70%, 50%) -> Yellow: hsl(60, 70%, 50%) -> Red: hsl(0, 70%, 50%)
-    const hue = 120 * (1 - ratio) // 120 (green) to 0 (red)
-    return `hsl(${hue}, 70%, 50%)`
+    // Define color stops: [position, hue, saturation, lightness]
+    const colorStops: [number, number, number, number][] = [
+      [0.00, 140, 75, 45],  // Dark green (very close)
+      [0.15, 120, 70, 50],  // Green
+      [0.30, 100, 65, 52],  // Light green
+      [0.45, 65, 80, 50],   // Yellow-green
+      [0.60, 50, 85, 50],   // Yellow-orange
+      [0.75, 35, 90, 50],   // Orange
+      [0.88, 15, 85, 48],   // Orange-red
+      [1.00, 0, 80, 45],    // Red (far)
+    ]
+    
+    // Find the two stops to interpolate between
+    let lowerIdx = 0
+    for (let i = 0; i < colorStops.length - 1; i++) {
+      if (ratio >= colorStops[i][0] && ratio <= colorStops[i + 1][0]) {
+        lowerIdx = i
+        break
+      }
+    }
+    
+    const lower = colorStops[lowerIdx]
+    const upper = colorStops[lowerIdx + 1]
+    
+    // Calculate interpolation factor between the two stops
+    const range = upper[0] - lower[0]
+    const t = range > 0 ? (ratio - lower[0]) / range : 0
+    
+    // Interpolate HSL values
+    const h = lower[1] + (upper[1] - lower[1]) * t
+    const s = lower[2] + (upper[2] - lower[2]) * t
+    const l = lower[3] + (upper[3] - lower[3]) * t
+    
+    return `hsl(${Math.round(h)}, ${Math.round(s)}%, ${Math.round(l)}%)`
   }
   
   // Format rating

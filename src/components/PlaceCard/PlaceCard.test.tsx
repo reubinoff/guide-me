@@ -95,7 +95,8 @@ describe('PlaceCard', () => {
     render(<PlaceCard place={closePlace} index={0} radiusMeters={1000} />)
     
     const badge = screen.getByText('100 m').closest('span')
-    expect(badge).toHaveStyle({ color: 'hsl(108, 70%, 50%)' })
+    // Should be a shade of green (hue around 130)
+    expect(badge).toHaveStyle({ color: 'hsl(130, 72%, 48%)' })
   })
 
   it('shows red color for far places', () => {
@@ -103,6 +104,7 @@ describe('PlaceCard', () => {
     render(<PlaceCard place={farPlace} index={0} radiusMeters={900} />)
     
     const badge = screen.getByText('900 m').closest('span')
-    expect(badge).toHaveStyle({ color: 'hsl(0, 70%, 50%)' })
+    // Should be red (hue 0)
+    expect(badge).toHaveStyle({ color: 'hsl(0, 80%, 45%)' })
   })
 })
