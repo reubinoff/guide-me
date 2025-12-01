@@ -37,6 +37,19 @@ def _run_command(command: list[str], description: str) -> bool:
 
 
 @app.command(
+    name="test",
+    help="Run tests.",
+)
+def test() -> None:
+    result = _run_command(["uv", "run", "--no-sync", "pytest", "tests"], "pytest")
+    if not result:
+        sys.exit(1)
+    else:
+        typer.secho("Tests passed! 🎉", fg=typer.colors.GREEN, bold=True)
+        sys.exit(0)
+
+
+@app.command(
     name="lint",
     help="Run lint checks (ty and ruff).",
 )

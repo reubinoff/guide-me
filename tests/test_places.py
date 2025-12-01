@@ -8,7 +8,6 @@ defined in conftest.py, ensuring maximum code coverage without real API calls.
 import pytest
 
 from service.logic import GoogleMapsService
-from service.models.exceptions import GeocodingError
 from service.models.location import Coordinates
 
 

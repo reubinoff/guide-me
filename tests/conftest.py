@@ -10,8 +10,8 @@ TEST_ENV_FILE = Path(__file__).parent / "test.env"
 if TEST_ENV_FILE.exists():
     load_dotenv(TEST_ENV_FILE)
 
-from service.logic import GoogleMapsService
-from service.models.location import Coordinates
+from service.logic import GoogleMapsService  # noqa: E402
+from service.models.location import Coordinates  # noqa: E402
 
 # Test data directory
 RESOURCES_DIR = Path(__file__).parent / "resources"
