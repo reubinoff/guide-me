@@ -37,6 +37,19 @@ def _run_command(command: list[str], description: str) -> bool:
 
 
 @app.command(
+    name="pre-commit",
+    help="Run pre-commit checks.",
+)
+def pre_commit() -> None:
+    result = _run_command(["uv", "run", "--no-sync", "pre-commit", "run", "--all-files"], "pre-commit")
+    if not result:
+        sys.exit(1)
+    else:
+        typer.secho("Pre-commit checks passed! 🎉", fg=typer.colors.GREEN, bold=True)
+        sys.exit(0)
+
+
+@app.command(
     name="test",
     help="Run tests.",
 )
