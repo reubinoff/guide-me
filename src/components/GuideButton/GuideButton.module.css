@@ -1,395 +1,164 @@
 .button {
   position: relative;
-  width: 200px;
-  height: 200px;
+  width: 180px;
+  height: 180px;
   border-radius: 50%;
   border: none;
   cursor: pointer;
-  background: linear-gradient(135deg, #ff4757 0%, #c0392b 50%, #e74c3c 100%);
+  
+  /* Cinematic gradient - coral to orange */
+  background: linear-gradient(135deg, #FF6B5B 0%, #EA580C 100%);
+  
+  /* Ultra-thin glass effect with refined shadow */
   box-shadow:
-    0 0 0 10px rgba(231, 76, 60, 0.2),
-    0 0 0 20px rgba(231, 76, 60, 0.1),
-    0 10px 40px rgba(0, 0, 0, 0.4),
-    inset 0 -5px 15px rgba(0, 0, 0, 0.3),
-    inset 0 5px 15px rgba(255, 255, 255, 0.2);
-  transition: all 0.3s cubic-bezier(0.4, 0, 0.2, 1);
-  overflow: hidden;
-
-  /* Entrance animation followed by pulse */
-  animation:
-    scaleIn 0.5s cubic-bezier(0.34, 1.56, 0.64, 1) forwards,
-    pulseRing 2.5s ease-in-out 0.5s infinite;
-
+    0 0 40px -10px rgba(234, 88, 12, 0.5),
+    0 8px 32px rgba(0, 0, 0, 0.4),
+    inset 0 -4px 12px rgba(0, 0, 0, 0.2),
+    inset 0 4px 12px rgba(255, 255, 255, 0.1);
+  
+  /* Enable 3D transforms */
+  transform-style: preserve-3d;
+  perspective: 1000px;
+  
   /* Center content */
   display: flex;
   align-items: center;
   justify-content: center;
+  flex-direction: column;
+  gap: 4px;
+  
+  /* Smooth transitions */
+  transition: filter 0.2s ease;
 }
 
-/* Scale in from center animation */
-@keyframes scaleIn {
-  0% {
-    transform: scale(0);
-    opacity: 0;
-  }
-  100% {
-    transform: scale(1);
-    opacity: 1;
-  }
-}
-
+/* Inner border for light catch */
 .button::before {
   content: '';
   position: absolute;
-  inset: 8px;
+  inset: 6px;
   border-radius: 50%;
-  border: 2px solid rgba(255, 255, 255, 0.3);
+  border: 1px solid rgba(255, 255, 255, 0.2);
   pointer-events: none;
 }
 
-.button::after {
-  content: '';
+/* Noise texture overlay */
+.noiseOverlay {
   position: absolute;
-  inset: 15px;
+  inset: 0;
   border-radius: 50%;
-  border: 1px solid rgba(255, 255, 255, 0.15);
+  opacity: 0.08;
+  background-image: url("data:image/svg+xml,%3Csvg viewBox='0 0 200 200' xmlns='http://www.w3.org/2000/svg'%3E%3Cfilter id='noise'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='0.9' numOctaves='4' stitchTiles='stitch'/%3E%3C/filter%3E%3Crect width='100%25' height='100%25' filter='url(%23noise)'/%3E%3C/svg%3E");
+  background-size: 200px 200px;
+  mix-blend-mode: overlay;
   pointer-events: none;
 }
 
 .text {
   position: relative;
   z-index: 2;
-  font-family: 'SF Pro Display', 'Segoe UI', 'Roboto', sans-serif;
-  font-size: 1.875rem;
+  font-family: 'Inter Variable', sans-serif;
+  font-size: 1.5rem;
   font-weight: 700;
-  color: #ffffff;
-  text-shadow:
-    0 2px 4px rgba(0, 0, 0, 0.3),
-    0 0 20px rgba(255, 255, 255, 0.2);
+  color: #EDEDED;
+  text-shadow: 0 2px 8px rgba(0, 0, 0, 0.3);
   letter-spacing: 0.5px;
-}
-
-.glow {
-  position: absolute;
-  top: 50%;
-  left: 50%;
-  width: 60%;
-  height: 30%;
-  background: radial-gradient(
-    ellipse at center,
-    rgba(255, 255, 255, 0.4) 0%,
-    transparent 70%
-  );
-  transform: translate(-50%, -80%);
-  pointer-events: none;
 }
 
 /* Loading state */
 .loading {
   cursor: wait;
-  animation: buttonBreath 2s ease-in-out infinite;
-  overflow: visible;
 }
 
-/* Wave ripple container */
-.waveRipple {
+.loadingContainer {
+  position: absolute;
+  inset: 0;
+  z-index: 2;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 8px;
+}
+
+/* Radar effect container - full button size */
+.radarContainer {
   position: absolute;
   inset: 0;
   border-radius: 50%;
-  pointer-events: none;
   display: flex;
   align-items: center;
   justify-content: center;
+  overflow: hidden;
 }
 
-/* Individual wave circles that radiate outward */
-.wave {
+/* Radar concentric circles */
+.radarCircle {
   position: absolute;
   border-radius: 50%;
-  border: 3px solid rgba(255, 255, 255, 0.8);
-  box-shadow:
-    0 0 10px rgba(255, 255, 255, 0.6),
-    0 0 20px rgba(255, 200, 150, 0.4),
-    inset 0 0 10px rgba(255, 255, 255, 0.3);
-  animation: waveExpand 2.4s ease-out infinite;
+  border: 1px solid rgba(255, 255, 255, 0.2);
+  box-shadow: 0 0 10px rgba(255, 255, 255, 0.1);
+  top: 50%;
+  left: 50%;
+  transform: translate(-50%, -50%);
 }
 
-/* Stagger each wave */
-.wave:nth-child(1) {
-  animation-delay: 0s;
-}
-
-.wave:nth-child(2) {
-  animation-delay: 0.6s;
-}
-
-.wave:nth-child(3) {
-  animation-delay: 1.2s;
-}
-
-.wave:nth-child(4) {
-  animation-delay: 1.8s;
-}
-
-@keyframes waveExpand {
-  0% {
-    width: 20px;
-    height: 20px;
-    opacity: 1;
-    border-width: 4px;
-    box-shadow:
-      0 0 15px rgba(255, 255, 255, 0.9),
-      0 0 30px rgba(255, 200, 150, 0.6),
-      inset 0 0 15px rgba(255, 255, 255, 0.5);
-  }
-  100% {
-    width: 180px;
-    height: 180px;
-    opacity: 0;
-    border-width: 1px;
-    box-shadow:
-      0 0 5px rgba(255, 255, 255, 0.2),
-      0 0 10px rgba(255, 200, 150, 0.1),
-      inset 0 0 5px rgba(255, 255, 255, 0.1);
-  }
-}
-
-/* Primary living beam - main energy ring */
-.orbitRing {
+/* Rotating radar sweep - full size */
+.radarSweep {
   position: absolute;
-  inset: -8px;
+  inset: 0;
   border-radius: 50%;
-  pointer-events: none;
-  
-  /* Gradient beam effect */
   background: conic-gradient(
     from 0deg,
     transparent 0deg,
-    rgba(255, 255, 255, 0.1) 30deg,
-    rgba(255, 220, 180, 0.6) 60deg,
-    rgba(255, 255, 255, 1) 90deg,
-    rgba(255, 220, 180, 0.6) 120deg,
-    rgba(255, 255, 255, 0.1) 150deg,
-    transparent 180deg,
-    transparent 360deg
+    transparent 270deg,
+    rgba(255, 107, 91, 0.2) 300deg,
+    rgba(255, 107, 91, 0.4) 330deg,
+    rgba(255, 255, 255, 0.6) 345deg,
+    rgba(255, 255, 255, 0.9) 360deg
   );
-  
-  /* Mask to create ring shape */
-  mask: radial-gradient(
-    circle,
-    transparent 88px,
-    black 89px,
-    black 100px,
-    transparent 101px
-  );
-  -webkit-mask: radial-gradient(
-    circle,
-    transparent 88px,
-    black 89px,
-    black 100px,
-    transparent 101px
-  );
-  
-  /* Living glow effect */
-  filter: drop-shadow(0 0 8px rgba(255, 255, 255, 0.9))
-          drop-shadow(0 0 15px rgba(255, 200, 120, 0.7))
-          drop-shadow(0 0 25px rgba(255, 150, 100, 0.5));
-  
-  /* Rotation + pulse animation */
-  animation: 
-    beamSpin 1.5s linear infinite,
-    beamPulse 1s ease-in-out infinite;
+  filter: blur(3px);
 }
 
-/* Secondary energy ring - counter-rotating */
-.orbitRing::before {
-  content: '';
-  position: absolute;
-  inset: 3px;
+/* Center dot with pulse */
+.radarCenter {
+  position: relative;
+  width: 14px;
+  height: 14px;
   border-radius: 50%;
-  
-  background: conic-gradient(
-    from 180deg,
-    transparent 0deg,
-    rgba(255, 180, 130, 0.1) 20deg,
-    rgba(255, 200, 150, 0.5) 45deg,
-    rgba(255, 255, 255, 0.8) 70deg,
-    rgba(255, 200, 150, 0.5) 95deg,
-    rgba(255, 180, 130, 0.1) 120deg,
-    transparent 140deg,
-    transparent 360deg
-  );
-  
-  mask: radial-gradient(
-    circle,
-    transparent 82px,
-    black 83px,
-    black 90px,
-    transparent 91px
-  );
-  -webkit-mask: radial-gradient(
-    circle,
-    transparent 82px,
-    black 83px,
-    black 90px,
-    transparent 91px
-  );
-  
-  filter: drop-shadow(0 0 6px rgba(255, 200, 150, 0.8));
-  animation: beamSpinReverse 2s linear infinite;
+  background: linear-gradient(135deg, #FFFFFF 0%, rgba(255, 255, 255, 0.9) 100%);
+  z-index: 3;
 }
 
-/* Outer energy aura */
-.orbitRing::after {
-  content: '';
+/* Scanning blips (detected points) - positioned across button */
+.radarBlip {
   position: absolute;
-  inset: -12px;
+  width: 8px;
+  height: 8px;
   border-radius: 50%;
-  
-  background: conic-gradient(
-    from 90deg,
-    transparent 0deg,
-    rgba(255, 150, 100, 0.05) 40deg,
-    rgba(255, 200, 150, 0.3) 70deg,
-    rgba(255, 150, 100, 0.05) 100deg,
-    transparent 140deg,
-    transparent 220deg,
-    rgba(255, 150, 100, 0.05) 260deg,
-    rgba(255, 200, 150, 0.2) 290deg,
-    rgba(255, 150, 100, 0.05) 320deg,
-    transparent 360deg
-  );
-  
-  mask: radial-gradient(
-    circle,
-    transparent 98px,
-    black 99px,
-    black 115px,
-    transparent 116px
-  );
-  -webkit-mask: radial-gradient(
-    circle,
-    transparent 98px,
-    black 99px,
-    black 115px,
-    transparent 116px
-  );
-  
-  filter: blur(2px);
-  animation: 
-    beamSpin 3s linear infinite,
-    auraPulse 1.5s ease-in-out infinite;
+  background: rgba(255, 255, 255, 0.9);
+  box-shadow: 0 0 12px rgba(255, 255, 255, 0.9), 0 0 24px rgba(255, 107, 91, 0.7);
+  z-index: 2;
 }
 
-@keyframes beamSpin {
-  from {
-    transform: rotate(0deg);
-  }
-  to {
-    transform: rotate(360deg);
-  }
+.loadingText {
+  position: relative;
+  z-index: 3;
+  font-family: 'Inter Variable', sans-serif;
+  font-size: 0.875rem;
+  font-weight: 600;
+  color: #EDEDED;
+  text-shadow: 0 2px 8px rgba(0, 0, 0, 0.6), 0 0 20px rgba(0, 0, 0, 0.4);
+  letter-spacing: 0.5px;
 }
 
-@keyframes beamSpinReverse {
-  from {
-    transform: rotate(360deg);
-  }
-  to {
-    transform: rotate(0deg);
-  }
-}
-
-@keyframes beamPulse {
-  0%, 100% {
-    filter: drop-shadow(0 0 8px rgba(255, 255, 255, 0.9))
-            drop-shadow(0 0 15px rgba(255, 200, 120, 0.7))
-            drop-shadow(0 0 25px rgba(255, 150, 100, 0.5));
-  }
-  50% {
-    filter: drop-shadow(0 0 12px rgba(255, 255, 255, 1))
-            drop-shadow(0 0 22px rgba(255, 200, 120, 0.9))
-            drop-shadow(0 0 35px rgba(255, 150, 100, 0.7));
-  }
-}
-
-@keyframes auraPulse {
-  0%, 100% {
-    opacity: 0.6;
-  }
-  50% {
-    opacity: 1;
-  }
-}
-
-@keyframes buttonBreath {
-  0%, 100% {
-    box-shadow:
-      0 0 0 10px rgba(231, 76, 60, 0.2),
-      0 0 0 20px rgba(231, 76, 60, 0.1),
-      0 10px 40px rgba(0, 0, 0, 0.4),
-      inset 0 -5px 15px rgba(0, 0, 0, 0.3),
-      inset 0 5px 15px rgba(255, 255, 255, 0.2);
-  }
-  50% {
-    box-shadow:
-      0 0 0 14px rgba(231, 76, 60, 0.3),
-      0 0 0 28px rgba(231, 76, 60, 0.15),
-      0 10px 50px rgba(0, 0, 0, 0.5),
-      inset 0 -5px 15px rgba(0, 0, 0, 0.3),
-      inset 0 5px 15px rgba(255, 255, 255, 0.25);
-  }
-}
-
-
-/* Hover & Active states */
-.button:hover:not(:disabled) {
-  transform: scale(1.05);
-  animation: none;
-  box-shadow:
-    0 0 0 12px rgba(231, 76, 60, 0.25),
-    0 0 0 25px rgba(231, 76, 60, 0.15),
-    0 15px 50px rgba(0, 0, 0, 0.5),
-    inset 0 -5px 15px rgba(0, 0, 0, 0.3),
-    inset 0 5px 15px rgba(255, 255, 255, 0.2);
-}
-
-.button:active:not(:disabled) {
-  transform: scale(0.95);
-  box-shadow:
-    0 0 0 8px rgba(231, 76, 60, 0.2),
-    0 0 0 15px rgba(231, 76, 60, 0.1),
-    0 5px 20px rgba(0, 0, 0, 0.4),
-    inset 0 5px 15px rgba(0, 0, 0, 0.4),
-    inset 0 -3px 10px rgba(255, 255, 255, 0.1);
-}
-
+/* Disabled state */
 .button:disabled {
-  opacity: 0.8;
+  opacity: 0.6;
+  cursor: not-allowed;
 }
 
 /* Focus styles for accessibility */
 .button:focus-visible {
-  outline: 3px solid #ff6b5b;
-  outline-offset: 4px;
-}
-
-/* Pulse animation */
-@keyframes pulseRing {
-  0%,
-  100% {
-    box-shadow:
-      0 0 0 10px rgba(231, 76, 60, 0.2),
-      0 0 0 20px rgba(231, 76, 60, 0.1),
-      0 10px 40px rgba(0, 0, 0, 0.4),
-      inset 0 -5px 15px rgba(0, 0, 0, 0.3),
-      inset 0 5px 15px rgba(255, 255, 255, 0.2);
-  }
-  50% {
-    box-shadow:
-      0 0 0 15px rgba(231, 76, 60, 0.3),
-      0 0 0 30px rgba(231, 76, 60, 0.15),
-      0 10px 40px rgba(0, 0, 0, 0.4),
-      inset 0 -5px 15px rgba(0, 0, 0, 0.3),
-      inset 0 5px 15px rgba(255, 255, 255, 0.2);
-  }
+  outline: 3px solid #FF6B5B;
+  outline-offset: 6px;
 }

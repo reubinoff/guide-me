@@ -6,7 +6,7 @@ describe('GuideButton', () => {
   it('renders with default label', () => {
     render(<GuideButton />)
 
-    expect(screen.getByRole('button', { name: /guide-me/i })).toBeInTheDocument()
+    expect(screen.getByRole('button', { name: /guide me/i })).toBeInTheDocument()
   })
 
   it('renders with custom label', () => {
@@ -24,11 +24,11 @@ describe('GuideButton', () => {
     expect(handleClick).toHaveBeenCalledTimes(1)
   })
 
-  it('shows loading spinner when isLoading is true', () => {
+  it('shows loading text when isLoading is true', () => {
     render(<GuideButton isLoading />)
 
-    expect(screen.getByLabelText(/loading/i)).toBeInTheDocument()
-    expect(screen.queryByText(/guide-me/i)).not.toBeInTheDocument()
+    expect(screen.getByText(/searching/i)).toBeInTheDocument()
+    expect(screen.queryByText(/guide me/i)).not.toBeInTheDocument()
   })
 
   it('is disabled when isLoading is true', () => {
@@ -52,8 +52,3 @@ describe('GuideButton', () => {
     expect(handleClick).not.toHaveBeenCalled()
   })
 })
-
-
-
-
-

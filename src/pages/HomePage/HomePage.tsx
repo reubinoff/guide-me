@@ -1,5 +1,6 @@
 import { useCallback, useState } from 'react'
-import { Alert, BackButton, GuideButton, MapBackground, PlaceCard, RadiusSlider } from '../../components'
+import { motion, AnimatePresence } from 'framer-motion'
+import { Alert, BackButton, BottomSheet, GuideButton, MapBackground, PlaceCard, RadiusSlider } from '../../components'
 import { usePlaces } from '../../hooks'
 import type { Place } from '../../types'
 import styles from './HomePage.module.css'
@@ -11,8 +12,6 @@ export function HomePage() {
   // Key to force GuideButton re-mount and replay animation
   const [buttonKey, setButtonKey] = useState(0)
   const [radius, setRadius] = useState(DEFAULT_RADIUS)
-  // Track which place has its menu open (by place_id)
-  const [openMenuPlaceId, setOpenMenuPlaceId] = useState<string | null>(null)
 
   const handleGuideMe = useCallback(() => {
     fetchData(radius)
@@ -53,63 +52,74 @@ export function HomePage() {
     )
   }, [])
 
-  const handleToggleMenu = useCallback((placeId: string) => {
-    setOpenMenuPlaceId((prev) => (prev === placeId ? null : placeId))
-  }, [])
-
-  // Show places result
-  if (data) {
-    return (
-      <div className={styles.container}>
-        <MapBackground blur={3} brightness={0.7} />
-        <div className={styles.overlay}>
-          <div className={styles.header}>
-            <BackButton onClick={handleBack} />
-          </div>
-          <div className={styles.resultCard}>
-            <h2 className={styles.resultTitle}>
-              Found {data.total_found} places
-            </h2>
-            <p className={styles.resultAddress}>{data.query_address}</p>
-            <ul className={styles.placesList}>
-              {data.places.map((place) => (
-                <PlaceCard
-                  key={place.place_id}
-                  place={place}
-                  isOpen={openMenuPlaceId === place.place_id}
-                  onToggle={handleToggleMenu}
-                  onGenAI={handleGenAI}
-                  onWiki={handleWiki}
-                  onMaps={handleMaps}
-                />
-              ))}
-            </ul>
-          </div>
-        </div>
-      </div>
-    )
-  }
-
   return (
     <div className={styles.container}>
-      <MapBackground />
+      <MapBackground blur={data ? 3 : 0} brightness={data ? 0.7 : 0.4} />
 
-      <div className={styles.overlay}>
-        <GuideButton
-          key={buttonKey}
-          onClick={handleGuideMe}
-          isLoading={isLoading}
-        />
-      </div>
+      <AnimatePresence mode="wait">
+        {data ? (
+          <motion.div
+            key="header"
+            className={styles.header}
+            initial={{ opacity: 0, y: -20 }}
+            animate={{ opacity: 1, y: 0 }}
+            exit={{ opacity: 0, y: -20 }}
+          >
+            <BackButton onClick={handleBack} />
+          </motion.div>
+        ) : (
+          <motion.div
+            key="main-ui"
+            className={styles.overlay}
+            initial={{ opacity: 0 }}
+            animate={{ opacity: 1 }}
+            exit={{ opacity: 0 }}
+          >
+            <GuideButton
+              key={buttonKey}
+              onClick={handleGuideMe}
+              isLoading={isLoading}
+            />
+          </motion.div>
+        )}
+      </AnimatePresence>
 
-      {!isLoading && (
-        <div className={styles.sliderContainer}>
+      {!isLoading && !data && (
+        <motion.div
+          className={styles.sliderContainer}
+          initial={{ opacity: 0, y: 20 }}
+          animate={{ opacity: 1, y: 0 }}
+          transition={{ delay: 0.3 }}
+        >
           <RadiusSlider
             value={radius}
             onChange={setRadius}
           />
-        </div>
+        </motion.div>
       )}
+
+      {/* Bottom Sheet for results */}
+      <BottomSheet
+        isOpen={!!data}
+        onClose={handleBack}
+        title={data ? `Found ${data.total_found} places` : undefined}
+        subtitle={data?.query_address}
+      >
+        {data && (
+          <ul className={styles.placesList}>
+            {data.places.map((place, index) => (
+              <PlaceCard
+                key={place.place_id}
+                place={place}
+                index={index}
+                onGenAI={handleGenAI}
+                onWiki={handleWiki}
+                onMaps={handleMaps}
+              />
+            ))}
+          </ul>
+        )}
+      </BottomSheet>
 
       {error && (
         <Alert

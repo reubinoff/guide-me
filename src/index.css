@@ -1,3 +1,11 @@
+/* Import Inter font */
+@import '@fontsource/inter/index.css';
+
+/* Tailwind directives */
+@tailwind base;
+@tailwind components;
+@tailwind utilities;
+
 /* Reset and base styles */
 *,
 *::before,
@@ -8,18 +16,37 @@
 }
 
 :root {
-  /* Color palette */
-  --color-primary: #e74c3c;
-  --color-primary-dark: #c0392b;
-  --color-primary-light: #ff6b5b;
-  --color-bg-dark: #1a2a3a;
-  --color-bg-medium: #2a3d4f;
+  /* Cinematic Reality color palette */
+  --color-primary: #FF6B5B;
+  --color-primary-dark: #EA580C;
+  --color-primary-light: #ff8b6d;
+  --color-bg-dark: #0e1117;
+  --color-bg-elevated: #161b22;
+  --color-bg-overlay: #1f2937;
+  
+  /* Soft text colors */
+  --color-text-primary: #EDEDED;
+  --color-text-secondary: #A1A1AA;
+  --color-text-tertiary: #71717A;
+  
+  /* Glass tokens */
+  --glass-border: rgba(255, 255, 255, 0.1);
+  --glass-border-light: rgba(255, 255, 255, 0.06);
+  --glass-fill: rgba(255, 255, 255, 0.05);
 
-  /* Typography */
-  font-family: 'SF Pro Display', -apple-system, BlinkMacSystemFont, 'Segoe UI',
-    'Roboto', 'Oxygen', 'Ubuntu', sans-serif;
+  /* Typography - Inter Variable with fluid scaling */
+  font-family: 'Inter Variable', 'Inter', -apple-system, BlinkMacSystemFont, 'Segoe UI', sans-serif;
   line-height: 1.5;
   font-weight: 400;
+  
+  /* Fluid type scale */
+  --text-xs: clamp(0.75rem, 2vw, 0.875rem);
+  --text-sm: clamp(0.875rem, 2.5vw, 1rem);
+  --text-base: clamp(1rem, 3vw, 1.125rem);
+  --text-lg: clamp(1.125rem, 3.5vw, 1.25rem);
+  --text-xl: clamp(1.25rem, 4vw, 1.5rem);
+  --text-2xl: clamp(1.5rem, 5vw, 2rem);
+  --text-3xl: clamp(2rem, 6vw, 2.5rem);
 
   /* Rendering */
   font-synthesis: none;
@@ -31,14 +58,17 @@
   /* Touch optimization */
   -webkit-tap-highlight-color: transparent;
   touch-action: manipulation;
+  
+  /* Enable tabular figures for numbers */
+  font-variant-numeric: tabular-nums;
 }
 
 html,
 body {
   width: 100%;
-  height: 100%;
-  overflow: hidden;
-  background-color: #0a0a0a;
+  min-height: 100%;
+  background-color: var(--color-bg-dark);
+  color: var(--color-text-primary);
 }
 
 body {
@@ -49,7 +79,7 @@ body {
 
 #root {
   width: 100%;
-  height: 100%;
+  min-height: 100vh;
   display: flex;
   justify-content: center;
 }
@@ -78,4 +108,70 @@ button {
     padding-top: env(safe-area-inset-top);
     padding-bottom: env(safe-area-inset-bottom);
   }
+}
+
+/* Ultra-thin Glassmorphism utilities */
+@layer utilities {
+  .glass-card {
+    background: rgba(22, 27, 34, 0.4);
+    backdrop-filter: blur(24px);
+    border: 1px solid var(--glass-border);
+    box-shadow: var(--tw-shadow, 0 8px 32px 0 rgba(0, 0, 0, 0.37));
+  }
+  
+  .glass-elevated {
+    background: rgba(31, 41, 59, 0.5);
+    backdrop-filter: blur(16px);
+    border: 1px solid var(--glass-border-light);
+  }
+  
+  .glass-overlay {
+    background: rgba(14, 17, 23, 0.75);
+    backdrop-filter: blur(8px);
+  }
+  
+  .noise-texture {
+    position: relative;
+  }
+  
+  .noise-texture::before {
+    content: '';
+    position: absolute;
+    inset: 0;
+    opacity: 0.1;
+    background-image: url("data:image/svg+xml,%3Csvg viewBox='0 0 200 200' xmlns='http://www.w3.org/2000/svg'%3E%3Cfilter id='noise'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='0.9' numOctaves='4' stitchTiles='stitch'/%3E%3C/filter%3E%3Crect width='100%25' height='100%25' filter='url(%23noise)'/%3E%3C/svg%3E");
+    background-size: 200px 200px;
+    mix-blend-mode: overlay;
+    pointer-events: none;
+  }
+  
+  /* Gradient utilities */
+  .gradient-primary {
+    background: linear-gradient(135deg, #FF6B5B 0%, #EA580C 100%);
+  }
+  
+  .gradient-glass {
+    background: linear-gradient(135deg, 
+      rgba(255, 255, 255, 0.1) 0%, 
+      rgba(255, 255, 255, 0.05) 100%
+    );
+  }
+}
+
+/* Display font styles */
+.text-display {
+  font-weight: 600;
+  letter-spacing: -0.02em;
+}
+
+/* Tabular numbers for consistent spacing */
+.text-tabular {
+  font-variant-numeric: tabular-nums;
+}
+
+/* Smooth scrolling with overscroll behavior */
+.smooth-scroll {
+  overflow-y: auto;
+  overscroll-behavior: contain;
+  -webkit-overflow-scrolling: touch;
 }

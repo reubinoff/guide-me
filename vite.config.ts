@@ -42,8 +42,8 @@ export default defineConfig({
         description: 'Discover interesting places around you',
         start_url: '/',
         display: 'standalone',
-        background_color: '#1a2a3a',
-        theme_color: '#e74c3c',
+        background_color: '#0e1117',
+        theme_color: '#FF6B5B',
         orientation: 'portrait',
         icons: [
           {

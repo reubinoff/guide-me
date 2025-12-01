@@ -1,95 +1,132 @@
+import { motion } from 'framer-motion'
+import { Sparkles, BookOpen, Navigation } from 'lucide-react'
 import type { Place } from '../../types'
 import styles from './PlaceCard.module.css'
-import wikipediaIcon from '../../assets/wiki.svg'
-import genaiIcon from '../../assets/genai.svg'
 
 interface PlaceCardProps {
   place: Place
-  isOpen: boolean
-  onToggle: (placeId: string) => void
+  index: number
   onGenAI?: (place: Place) => void
   onWiki?: (place: Place) => void
   onMaps?: (place: Place) => void
 }
 
-export function PlaceCard({ place, isOpen, onToggle, onGenAI, onWiki, onMaps }: PlaceCardProps) {
-  const handleCardClick = () => {
-    onToggle(place.place_id)
+export function PlaceCard({ place, index, onGenAI, onWiki, onMaps }: PlaceCardProps) {
+  // Format distance with appropriate unit
+  const formatDistance = (meters: number) => {
+    if (meters >= 1000) {
+      return `${(meters / 1000).toFixed(1)}km`
+    }
+    return `${Math.round(meters)}m`
   }
-
+  
+  // Format rating
+  const formatRating = (rating: number) => {
+    return rating > 0 ? rating.toFixed(1) : null
+  }
+  
   const handleGenAI = (e: React.MouseEvent) => {
     e.stopPropagation()
     onGenAI?.(place)
-    onToggle(place.place_id) // Close the menu
   }
 
   const handleWiki = (e: React.MouseEvent) => {
     e.stopPropagation()
     onWiki?.(place)
-    onToggle(place.place_id) // Close the menu
   }
 
   const handleMaps = (e: React.MouseEvent) => {
     e.stopPropagation()
     onMaps?.(place)
-    onToggle(place.place_id) // Close the menu
   }
-
+  
+  const rating = formatRating(place.rating)
+  const distance = formatDistance(place.distance_meters)
+  
   return (
-    <li className={styles.placeCard}>
-      <div className={styles.placeItem} onClick={handleCardClick}>
-        <img
-          src={place.thumbnail_url}
-          alt={place.name}
-          className={styles.placeThumbnail}
-        />
-        <div className={styles.placeInfo}>
-          <span className={styles.placeName}>{place.name}</span>
-          <span className={styles.placeDistance}>
-            {Math.round(place.distance_meters)}m
-          </span>
+    <motion.li
+      className={styles.card}
+      initial={{ opacity: 0, x: -20 }}
+      animate={{ opacity: 1, x: 0 }}
+      transition={{
+        type: 'spring',
+        damping: 20,
+        stiffness: 100,
+        delay: index * 0.08,
+      }}
+    >
+      {/* Noise texture overlay */}
+      <div className={styles.noiseOverlay} aria-hidden="true" />
+      
+      {/* Main content */}
+      <div className={styles.mainContent}>
+        {/* Thumbnail */}
+        <div className={styles.thumbnailWrapper}>
+          <img
+            src={place.thumbnail_url}
+            alt={place.name}
+            className={styles.thumbnail}
+            loading="lazy"
+          />
+          {/* Distance badge */}
+          <span className={styles.distanceBadge}>{distance}</span>
         </div>
-        <div className={styles.expandIcon}>
-          {isOpen ? '▼' : '▶'}
+        
+        {/* Info section */}
+        <div className={styles.info}>
+          <h3 className={styles.name}>{place.name}</h3>
+          
+          {/* Badges row */}
+          <div className={styles.badgesRow}>
+            {place.category && (
+              <span className={styles.categoryBadge}>
+                {place.category}
+              </span>
+            )}
+            {rating && (
+              <span className={styles.ratingBadge}>
+                ★ {rating}
+              </span>
+            )}
+          </div>
         </div>
       </div>
-
-      {isOpen && (
-        <div className={styles.submenu}>
-          <button
-            className={`${styles.iconButton} ${styles.genaiButton}`}
-            onClick={handleGenAI}
-            aria-label="Ask AI about this place"
-          >
-            <img 
-              src={genaiIcon} 
-              alt="AI" 
-              className={styles.genaiIcon}
-            />
-          </button>
-          <button
-            className={`${styles.iconButton} ${styles.wikiButton}`}
-            onClick={handleWiki}
-            aria-label="View on Wikipedia"
-          >
-            <img 
-              src={wikipediaIcon} 
-              alt="Wikipedia" 
-              className={styles.wikiIcon}
-            />
-          </button>
-          <button
-            className={`${styles.iconButton} ${styles.mapsButton}`}
-            onClick={handleMaps}
-            aria-label="Open in Maps"
-          >
-            <svg className={styles.icon} viewBox="0 0 24 24" fill="none" xmlns="http://www.w3.org/2000/svg">
-              <path d="M12 2C8.13 2 5 5.13 5 9C5 14.25 12 22 12 22C12 22 19 14.25 19 9C19 5.13 15.87 2 12 2ZM12 11.5C10.62 11.5 9.5 10.38 9.5 9C9.5 7.62 10.62 6.5 12 6.5C13.38 6.5 14.5 7.62 14.5 9C14.5 10.38 13.38 11.5 12 11.5Z" fill="currentColor"/>
-            </svg>
-          </button>
-        </div>
-      )}
-    </li>
+      
+      {/* Always visible action row */}
+      <div className={styles.actions}>
+        <motion.button
+          className={`${styles.actionButton} ${styles.aiButton}`}
+          onClick={handleGenAI}
+          aria-label="Ask AI about this place"
+          whileHover={{ scale: 1.05 }}
+          whileTap={{ scale: 0.95 }}
+        >
+          <Sparkles className={styles.actionIcon} size={18} />
+          <span className={styles.actionLabel}>AI</span>
+        </motion.button>
+        
+        <motion.button
+          className={`${styles.actionButton} ${styles.wikiButton}`}
+          onClick={handleWiki}
+          aria-label="View on Wikipedia"
+          whileHover={{ scale: 1.05 }}
+          whileTap={{ scale: 0.95 }}
+        >
+          <BookOpen className={styles.actionIcon} size={18} />
+          <span className={styles.actionLabel}>Wiki</span>
+        </motion.button>
+        
+        <motion.button
+          className={`${styles.actionButton} ${styles.mapsButton}`}
+          onClick={handleMaps}
+          aria-label="Open in Maps"
+          whileHover={{ scale: 1.05 }}
+          whileTap={{ scale: 0.95 }}
+        >
+          <Navigation className={styles.actionIcon} size={18} />
+          <span className={styles.actionLabel}>Maps</span>
+        </motion.button>
+      </div>
+    </motion.li>
   )
 }
-
