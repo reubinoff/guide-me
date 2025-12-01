@@ -6,7 +6,6 @@ interface GeolocationState {
   isLoading: boolean
   error: GeolocationError | null
   isReady: boolean // True when we have coordinates (cached or fresh)
-  usingFallback: boolean // True when using fallback location
 }
 
 interface GeolocationError {
@@ -19,31 +18,20 @@ interface UseGeolocationReturn extends GeolocationState {
   refreshPosition: () => Promise<Coordinates>
 }
 
-// Default location for development/fallback (Jerusalem Old City)
-const DEFAULT_FALLBACK_LOCATION: Coordinates = {
-  latitude: 31.775231,
-  longitude: 35.231013,
-}
-
 // Initial request - less accurate but faster
-// Increased timeout for mobile networks
+// Very generous timeout and cache for initial load
 const INITIAL_GEOLOCATION_OPTIONS: PositionOptions = {
   enableHighAccuracy: false,
-  timeout: 20000, // 20 seconds - increased for mobile
-  maximumAge: 600000, // 10 minutes cache
+  timeout: 45000, // 45 seconds - very generous for slow GPS/network
+  maximumAge: 900000, // 15 minutes cache - accept older cached positions
 }
 
-// On-demand request - more accurate
-// Increased timeout for mobile networks
+// On-demand request - more accurate but still generous
+// Generous timeout for devices with poor GPS reception
 const ACCURATE_GEOLOCATION_OPTIONS: PositionOptions = {
   enableHighAccuracy: true,
-  timeout: 30000, // 30 seconds - increased for mobile GPS lock
-  maximumAge: 60000, // 1 minute cache
-}
-
-// Check if we should use fallback (dev mode or explicit env var)
-const shouldUseFallback = (): boolean => {
-  return import.meta.env.DEV || import.meta.env.VITE_USE_FALLBACK_LOCATION === 'true'
+  timeout: 60000, // 60 seconds - allow time for GPS lock even in poor conditions
+  maximumAge: 120000, // 2 minutes cache
 }
 
 // Check if geolocation is available and secure context
@@ -70,38 +58,14 @@ export function useGeolocation(): UseGeolocationReturn {
     isLoading: false,
     error: null,
     isReady: false,
-    usingFallback: false,
   })
-
-  // Internal function to use fallback location
-  const setFallbackLocation = useCallback((reason: string): Coordinates => {
-    console.log(`[Geolocation] Using fallback location - ${reason}`)
-    setState({
-      coordinates: DEFAULT_FALLBACK_LOCATION,
-      isLoading: false,
-      error: null,
-      isReady: true,
-      usingFallback: true,
-    })
-    return DEFAULT_FALLBACK_LOCATION
-  }, [])
 
   // Internal function to fetch position
   const fetchPosition = useCallback(
-    (options: PositionOptions, allowFallbackOnError = false): Promise<Coordinates> => {
+    (options: PositionOptions): Promise<Coordinates> => {
       return new Promise((resolve, reject) => {
-        // In development mode or with fallback flag, use fallback location immediately
-        if (shouldUseFallback()) {
-          resolve(setFallbackLocation('Dev mode or fallback enabled'))
-          return
-        }
-
         // Check if geolocation is available
         if (!isGeolocationAvailable()) {
-          if (allowFallbackOnError) {
-            resolve(setFallbackLocation('Geolocation not available'))
-            return
-          }
           const error: GeolocationError = {
             code: 0,
             message: 'Location services are not available. This may be because you are not using HTTPS.',
@@ -137,7 +101,6 @@ export function useGeolocation(): UseGeolocationReturn {
               isLoading: false,
               error: null,
               isReady: true,
-              usingFallback: false,
             })
             resolve(coordinates)
           },
@@ -148,12 +111,6 @@ export function useGeolocation(): UseGeolocationReturn {
               positionError.message,
               'PERMISSION_DENIED=1, POSITION_UNAVAILABLE=2, TIMEOUT=3'
             )
-
-            // If fallback is allowed and we got an error, use fallback
-            if (allowFallbackOnError) {
-              resolve(setFallbackLocation(`Error code ${positionError.code}: ${positionError.message}`))
-              return
-            }
 
             const error: GeolocationError = {
               code: positionError.code,
@@ -166,15 +123,13 @@ export function useGeolocation(): UseGeolocationReturn {
         )
       })
     },
-    [setFallbackLocation]
+    []
   )
 
   // Request location on mount (background, non-blocking)
-  // Use fallback on error to ensure we have some location ready
   useEffect(() => {
-    fetchPosition(INITIAL_GEOLOCATION_OPTIONS, true).catch(() => {
-      // This should not happen since we allow fallback, but just in case
-      console.log('[Geolocation] Initial request failed completely')
+    fetchPosition(INITIAL_GEOLOCATION_OPTIONS).catch(() => {
+      console.log('[Geolocation] Initial request failed - user will be prompted when they click Guide Me')
     })
   }, [fetchPosition])
 
@@ -182,16 +137,16 @@ export function useGeolocation(): UseGeolocationReturn {
   const getCurrentPosition = useCallback((): Promise<Coordinates> => {
     // If we already have coordinates, return them immediately
     if (state.coordinates) {
-      console.log('[Geolocation] Using cached position, usingFallback:', state.usingFallback)
+      console.log('[Geolocation] Using cached position')
       return Promise.resolve(state.coordinates)
     }
-    // Otherwise fetch with accurate options, allow fallback on error
-    return fetchPosition(ACCURATE_GEOLOCATION_OPTIONS, true)
-  }, [state.coordinates, state.usingFallback, fetchPosition])
+    // Otherwise fetch with accurate options
+    return fetchPosition(ACCURATE_GEOLOCATION_OPTIONS)
+  }, [state.coordinates, fetchPosition])
 
-  // Force refresh position with high accuracy (no fallback - let user know if it fails)
+  // Force refresh position with high accuracy
   const refreshPosition = useCallback((): Promise<Coordinates> => {
-    return fetchPosition(ACCURATE_GEOLOCATION_OPTIONS, false)
+    return fetchPosition(ACCURATE_GEOLOCATION_OPTIONS)
   }, [fetchPosition])
 
   return {
@@ -208,7 +163,7 @@ function getErrorMessage(code: number): string {
     case 2:
       return 'Unable to determine your location. Please ensure location services are enabled on your device.'
     case 3:
-      return 'Location request timed out. Please check your location settings and ensure you have a GPS signal or network connection.'
+      return 'Location request timed out. Try moving closer to a window, ensure location services are enabled, or check your network connection. Then try again.'
     default:
       return 'An unknown error occurred while getting your location.'
   }
