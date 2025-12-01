@@ -74,7 +74,7 @@ export function useGeolocation(): UseGeolocationReturn {
   })
 
   // Internal function to use fallback location
-  const useFallbackLocation = useCallback((reason: string): Coordinates => {
+  const setFallbackLocation = useCallback((reason: string): Coordinates => {
     console.log(`[Geolocation] Using fallback location - ${reason}`)
     setState({
       coordinates: DEFAULT_FALLBACK_LOCATION,
@@ -92,14 +92,14 @@ export function useGeolocation(): UseGeolocationReturn {
       return new Promise((resolve, reject) => {
         // In development mode or with fallback flag, use fallback location immediately
         if (shouldUseFallback()) {
-          resolve(useFallbackLocation('Dev mode or fallback enabled'))
+          resolve(setFallbackLocation('Dev mode or fallback enabled'))
           return
         }
 
         // Check if geolocation is available
         if (!isGeolocationAvailable()) {
           if (allowFallbackOnError) {
-            resolve(useFallbackLocation('Geolocation not available'))
+            resolve(setFallbackLocation('Geolocation not available'))
             return
           }
           const error: GeolocationError = {
@@ -151,7 +151,7 @@ export function useGeolocation(): UseGeolocationReturn {
 
             // If fallback is allowed and we got an error, use fallback
             if (allowFallbackOnError) {
-              resolve(useFallbackLocation(`Error code ${positionError.code}: ${positionError.message}`))
+              resolve(setFallbackLocation(`Error code ${positionError.code}: ${positionError.message}`))
               return
             }
 
@@ -166,7 +166,7 @@ export function useGeolocation(): UseGeolocationReturn {
         )
       })
     },
-    [useFallbackLocation]
+    [setFallbackLocation]
   )
 
   // Request location on mount (background, non-blocking)

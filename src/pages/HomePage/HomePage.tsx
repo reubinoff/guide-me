@@ -1,4 +1,4 @@
-import { useCallback, useState, useEffect } from 'react'
+import { useCallback, useState } from 'react'
 import { Alert, BackButton, GuideButton, MapBackground } from '../../components'
 import { usePlaces } from '../../hooks'
 import styles from './HomePage.module.css'
@@ -7,17 +7,6 @@ export function HomePage() {
   const { data, isLoading, error, fetchData, reset } = usePlaces()
   // Key to force GuideButton re-mount and replay animation
   const [buttonKey, setButtonKey] = useState(0)
-  // Alert state
-  const [showAlert, setShowAlert] = useState(false)
-  const [alertMessage, setAlertMessage] = useState('')
-
-  // Show alert when there's an error
-  useEffect(() => {
-    if (error) {
-      setAlertMessage(error)
-      setShowAlert(true)
-    }
-  }, [error])
 
   const handleGuideMe = useCallback(() => {
     fetchData()
@@ -30,7 +19,6 @@ export function HomePage() {
   }, [reset])
 
   const handleAlertClose = useCallback(() => {
-    setShowAlert(false)
     reset()
     // Increment key to replay button animation after alert
     setButtonKey((prev) => prev + 1)
@@ -78,10 +66,10 @@ export function HomePage() {
         />
       </div>
 
-      {showAlert && (
+      {error && (
         <Alert
           title="Location Required"
-          message={alertMessage}
+          message={error}
           buttonText="Got it"
           onClose={handleAlertClose}
         />
