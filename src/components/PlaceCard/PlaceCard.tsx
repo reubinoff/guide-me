@@ -24,20 +24,21 @@ export function PlaceCard({ place, index, radiusMeters, onGenAI, onWiki, onMaps 
   }
   
   // Calculate distance color with multi-stop gradient
-  // 8 color stops: 3 greens → 2 yellows → 3 reds
+  // Distinct colors from bright green → yellow → orange → red
   const getDistanceColor = (distance: number, maxRadius: number) => {
     const ratio = Math.min(distance / maxRadius, 1)
     
-    // Define color stops: [position, hue, saturation, lightness]
+    // Define color stops using RGB for more distinct colors
+    // [position, R, G, B]
     const colorStops: [number, number, number, number][] = [
-      [0.00, 140, 75, 45],  // Dark green (very close)
-      [0.15, 120, 70, 50],  // Green
-      [0.30, 100, 65, 52],  // Light green
-      [0.45, 65, 80, 50],   // Yellow-green
-      [0.60, 50, 85, 50],   // Yellow-orange
-      [0.75, 35, 90, 50],   // Orange
-      [0.88, 15, 85, 48],   // Orange-red
-      [1.00, 0, 80, 45],    // Red (far)
+      [0.00, 0, 200, 80],     // Emerald green (very close)
+      [0.20, 50, 205, 50],    // Lime green
+      [0.35, 154, 205, 50],   // Yellow-green
+      [0.50, 255, 215, 0],    // Gold/Yellow
+      [0.65, 255, 165, 0],    // Orange
+      [0.80, 255, 100, 0],    // Dark orange
+      [0.90, 255, 50, 50],    // Orange-red
+      [1.00, 220, 20, 20],    // Red (far)
     ]
     
     // Find the two stops to interpolate between
@@ -56,12 +57,12 @@ export function PlaceCard({ place, index, radiusMeters, onGenAI, onWiki, onMaps 
     const range = upper[0] - lower[0]
     const t = range > 0 ? (ratio - lower[0]) / range : 0
     
-    // Interpolate HSL values
-    const h = lower[1] + (upper[1] - lower[1]) * t
-    const s = lower[2] + (upper[2] - lower[2]) * t
-    const l = lower[3] + (upper[3] - lower[3]) * t
+    // Interpolate RGB values
+    const r = Math.round(lower[1] + (upper[1] - lower[1]) * t)
+    const g = Math.round(lower[2] + (upper[2] - lower[2]) * t)
+    const b = Math.round(lower[3] + (upper[3] - lower[3]) * t)
     
-    return `hsl(${Math.round(h)}, ${Math.round(s)}%, ${Math.round(l)}%)`
+    return `rgb(${r}, ${g}, ${b})`
   }
   
   // Format rating
