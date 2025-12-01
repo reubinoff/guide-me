@@ -44,10 +44,17 @@ export function HomePage() {
             <ul className={styles.placesList}>
               {data.places.map((place) => (
                 <li key={place.place_id} className={styles.placeItem}>
-                  <span className={styles.placeName}>{place.name}</span>
-                  <span className={styles.placeDistance}>
-                    {Math.round(place.distance_meters)}m
-                  </span>
+                  <img
+                    src={place.thumbnail_url}
+                    alt={place.name}
+                    className={styles.placeThumbnail}
+                  />
+                  <div className={styles.placeInfo}>
+                    <span className={styles.placeName}>{place.name}</span>
+                    <span className={styles.placeDistance}>
+                      {Math.round(place.distance_meters)}m
+                    </span>
+                  </div>
                 </li>
               ))}
             </ul>
