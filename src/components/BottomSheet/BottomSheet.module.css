@@ -9,8 +9,9 @@
 .sheet {
   position: absolute;
   bottom: 0;
-  left: 50%;
-  transform: translateX(-50%);
+  left: 0;
+  right: 0;
+  margin: 0 auto;
   width: 100%;
   min-height: 55vh;
   max-height: 90vh;

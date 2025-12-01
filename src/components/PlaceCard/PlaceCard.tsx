@@ -48,13 +48,11 @@ export function PlaceCard({ place, index, onGenAI, onWiki, onMaps }: PlaceCardPr
   return (
     <motion.li
       className={styles.card}
-      initial={{ opacity: 0, x: -20 }}
-      animate={{ opacity: 1, x: 0 }}
+      initial={{ opacity: 0 }}
+      animate={{ opacity: 1 }}
       transition={{
-        type: 'spring',
-        damping: 20,
-        stiffness: 100,
-        delay: index * 0.08,
+        duration: 0.3,
+        delay: index * 0.06,
       }}
     >
       {/* Noise texture overlay */}

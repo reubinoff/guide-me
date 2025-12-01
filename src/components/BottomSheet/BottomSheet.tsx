@@ -93,7 +93,7 @@ export function BottomSheet({ children, title, subtitle, isOpen, onClose }: Bott
         dragConstraints={{ top: 0, bottom: 0 }}
         dragElastic={{ top: 0, bottom: 0.2 }}
         onDragEnd={handleDragEnd}
-        style={{ y, x: '-50%' }}
+        style={{ y }}
         initial={{ y: '100%' }}
         animate={{ y: 0 }}
         exit={{ y: '100%' }}
