@@ -74,7 +74,7 @@ class GoogleMapsService:
     async def find_nearby_places(
         self,
         coordinates: Coordinates,
-        radius: RadiusType,
+        radius: RadiusType = get_config().radius_in_meters,
     ) -> NearbySearchResult:
         try:
             geocoding = await self.reverse_geocode(coordinates)
