@@ -1,6 +1,7 @@
 import { useCallback, useState } from 'react'
-import { Alert, BackButton, GuideButton, MapBackground, RadiusSlider } from '../../components'
+import { Alert, BackButton, GuideButton, MapBackground, PlaceCard, RadiusSlider } from '../../components'
 import { usePlaces } from '../../hooks'
+import type { Place } from '../../types'
 import styles from './HomePage.module.css'
 
 const DEFAULT_RADIUS = 50
@@ -27,6 +28,29 @@ export function HomePage() {
     setButtonKey((prev) => prev + 1)
   }, [reset])
 
+  const handleGenAI = useCallback((place: Place) => {
+    console.log('GenAI clicked for:', place.name)
+    // TODO: Implement GenAI functionality
+    // This could open a modal or navigate to an AI chat about the place
+  }, [])
+
+  const handleWiki = useCallback((place: Place) => {
+    console.log('Wiki clicked for:', place.name)
+    // Open Wikipedia search in a new tab
+    const searchQuery = encodeURIComponent(place.name)
+    window.open(`https://en.wikipedia.org/wiki/Special:Search?search=${searchQuery}`, '_blank')
+  }, [])
+
+  const handleMaps = useCallback((place: Place) => {
+    console.log('Maps clicked for:', place.name)
+    // Open in Google Maps
+    const { latitude, longitude } = place.coordinates
+    window.open(
+      `https://www.google.com/maps/search/?api=1&query=${latitude},${longitude}&query_place_id=${place.place_id}`,
+      '_blank'
+    )
+  }, [])
+
   // Show places result
   if (data) {
     return (
@@ -43,19 +67,13 @@ export function HomePage() {
             <p className={styles.resultAddress}>{data.query_address}</p>
             <ul className={styles.placesList}>
               {data.places.map((place) => (
-                <li key={place.place_id} className={styles.placeItem}>
-                  <img
-                    src={place.thumbnail_url}
-                    alt={place.name}
-                    className={styles.placeThumbnail}
-                  />
-                  <div className={styles.placeInfo}>
-                    <span className={styles.placeName}>{place.name}</span>
-                    <span className={styles.placeDistance}>
-                      {Math.round(place.distance_meters)}m
-                    </span>
-                  </div>
-                </li>
+                <PlaceCard
+                  key={place.place_id}
+                  place={place}
+                  onGenAI={handleGenAI}
+                  onWiki={handleWiki}
+                  onMaps={handleMaps}
+                />
               ))}
             </ul>
           </div>
