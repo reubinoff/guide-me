@@ -21,27 +21,28 @@ const mockPlace: Place = {
   thumbnail_url: 'https://example.com/image.jpg',
 }
 
+const mockRadius = 1000
+
 describe('PlaceCard', () => {
   it('renders place information correctly', () => {
-    render(<PlaceCard place={mockPlace} index={0} />)
+    render(<PlaceCard place={mockPlace} index={0} radiusMeters={mockRadius} />)
 
     expect(screen.getByText('Test Place')).toBeInTheDocument()
-    expect(screen.getByText('500m')).toBeInTheDocument()
+    expect(screen.getByText('500 m')).toBeInTheDocument()
     expect(screen.getByAltText('Test Place')).toHaveAttribute(
       'src',
       'https://example.com/image.jpg'
     )
   })
 
-  it('displays rating and category badges', () => {
-    render(<PlaceCard place={mockPlace} index={0} />)
+  it('displays rating badge', () => {
+    render(<PlaceCard place={mockPlace} index={0} radiusMeters={mockRadius} />)
 
-    expect(screen.getByText('restaurant')).toBeInTheDocument()
     expect(screen.getByText('★ 4.5')).toBeInTheDocument()
   })
 
   it('shows action buttons', () => {
-    render(<PlaceCard place={mockPlace} index={0} />)
+    render(<PlaceCard place={mockPlace} index={0} radiusMeters={mockRadius} />)
 
     // Action buttons should always be visible
     expect(screen.getByLabelText('Ask AI about this place')).toBeInTheDocument()
@@ -52,7 +53,7 @@ describe('PlaceCard', () => {
   it('calls onGenAI when AI button is clicked', async () => {
     const user = userEvent.setup()
     const onGenAI = vi.fn()
-    render(<PlaceCard place={mockPlace} index={0} onGenAI={onGenAI} />)
+    render(<PlaceCard place={mockPlace} index={0} radiusMeters={mockRadius} onGenAI={onGenAI} />)
 
     const genAIButton = screen.getByLabelText('Ask AI about this place')
     await user.click(genAIButton)
@@ -63,7 +64,7 @@ describe('PlaceCard', () => {
   it('calls onWiki when Wiki button is clicked', async () => {
     const user = userEvent.setup()
     const onWiki = vi.fn()
-    render(<PlaceCard place={mockPlace} index={0} onWiki={onWiki} />)
+    render(<PlaceCard place={mockPlace} index={0} radiusMeters={mockRadius} onWiki={onWiki} />)
 
     const wikiButton = screen.getByLabelText('View on Wikipedia')
     await user.click(wikiButton)
@@ -74,7 +75,7 @@ describe('PlaceCard', () => {
   it('calls onMaps when Maps button is clicked', async () => {
     const user = userEvent.setup()
     const onMaps = vi.fn()
-    render(<PlaceCard place={mockPlace} index={0} onMaps={onMaps} />)
+    render(<PlaceCard place={mockPlace} index={0} radiusMeters={mockRadius} onMaps={onMaps} />)
 
     const mapsButton = screen.getByLabelText('Open in Maps')
     await user.click(mapsButton)
@@ -84,15 +85,24 @@ describe('PlaceCard', () => {
 
   it('formats distance correctly for values over 1km', () => {
     const farPlace = { ...mockPlace, distance_meters: 1500 }
-    render(<PlaceCard place={farPlace} index={0} />)
+    render(<PlaceCard place={farPlace} index={0} radiusMeters={2000} />)
 
-    expect(screen.getByText('1.5km')).toBeInTheDocument()
+    expect(screen.getByText('1.5 km')).toBeInTheDocument()
   })
 
-  it('displays category badge correctly', () => {
-    render(<PlaceCard place={mockPlace} index={0} />)
+  it('shows green color for close places', () => {
+    const closePlace = { ...mockPlace, distance_meters: 100 }
+    render(<PlaceCard place={closePlace} index={0} radiusMeters={1000} />)
+    
+    const badge = screen.getByText('100 m').closest('span')
+    expect(badge).toHaveStyle({ color: 'hsl(108, 70%, 50%)' })
+  })
 
-    const categoryBadge = screen.getByText('restaurant')
-    expect(categoryBadge).toBeInTheDocument()
+  it('shows red color for far places', () => {
+    const farPlace = { ...mockPlace, distance_meters: 900 }
+    render(<PlaceCard place={farPlace} index={0} radiusMeters={900} />)
+    
+    const badge = screen.getByText('900 m').closest('span')
+    expect(badge).toHaveStyle({ color: 'hsl(0, 70%, 50%)' })
   })
 })
