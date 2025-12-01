@@ -1,6 +1,16 @@
 from datetime import UTC, datetime
 
 from fastapi import APIRouter
+from pydantic import BaseModel, Field
+
+VERSION = "0.1.0"
+
+
+class HealthCheckResponse(BaseModel):
+    status: str = "ok"
+    current_time: str = Field(default_factory=lambda: datetime.now(UTC).isoformat())
+    version: str = VERSION
+
 
 health_router = APIRouter(
     prefix="/health",
@@ -8,7 +18,6 @@ health_router = APIRouter(
 )
 
 
-@health_router.get("")
-def health_check() -> dict[str, str]:
-    current_time = datetime.now(UTC).isoformat()
-    return {"status": "ok", "current_time": current_time}
+@health_router.get("", response_model=HealthCheckResponse)
+def health_check() -> HealthCheckResponse:
+    return HealthCheckResponse()
