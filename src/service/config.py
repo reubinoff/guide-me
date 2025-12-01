@@ -77,6 +77,25 @@ class ServiceConfig(BaseSettings):
     service_name: str = Field("guide-me", description="Service name for logging")
     environment: str = Field("development", description="Environment")
 
+    azure_openai_endpoint: str = Field(..., description="Azure OpenAI endpoint base URL")
+    azure_openai_api_key: str = Field(..., description="Azure OpenAI API key")
+    azure_openai_api_version: str = Field(
+        "2024-05-01-preview",
+        description="Azure OpenAI API version",
+    )
+    azure_openai_deployment: str = Field(..., description="Azure OpenAI chat deployment name")
+    azure_openai_temperature: float = Field(
+        1,
+        ge=0.0,
+        le=2.0,
+        description="Default temperature for Azure OpenAI calls",
+    )
+    azure_openai_max_tokens: int = Field(
+        800,
+        gt=0,
+        description="Upper bound for tokens used when calling Azure OpenAI",
+    )
+
     model_config = SettingsConfigDict(
         env_file=["dev.env"],
         env_file_encoding="utf-8",

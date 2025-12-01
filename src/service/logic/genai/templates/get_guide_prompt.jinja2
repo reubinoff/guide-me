@@ -1,0 +1,36 @@
+# Task: Generate Travel Guide for a Place
+
+Please create a comprehensive travel guide for the following location:
+Assume the tourist are standing in the front of the place. So you should describe the place from the perspective of the tourist guide.
+
+## Place Information
+**Name**: {{ place_data.name }}
+**Address**: {{ place_data.address }}
+**Expected Guide Duration in minutes**: {{ recommended_duration_minutes }} minutes
+
+
+## Response Requirements
+**Verbosity Level**: {{ verbose_level.value }}
+
+Generate a tourist-friendly guide that includes:
+
+1. **Summary**: Write an engaging overview that captures what makes this place special and worth visiting.
+
+2. **Highlights**: List concrete, specific reasons why a traveler should visit this place. Focus on:
+   - Unique features or experiences
+   - Historical or cultural significance
+   - What visitors can see, do, or experience
+   - Notable characteristics that set it apart
+
+3. **Recommended Duration**: Estimate how many minutes a typical tourist should plan to spend at this location. Consider:
+   - The type of place (museum, park, monument, restaurant, etc.)
+   - Typical activities visitors would do
+   - Time needed to fully appreciate the experience
+   - If duration cannot be reasonably estimated, set it to null
+
+## Output Format
+
+Return your response as a valid JSON object matching this exact structure:
+```json
+{{ response_schema }}
+```
