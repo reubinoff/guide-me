@@ -1,39 +1,38 @@
-import { useState } from 'react'
 import type { Place } from '../../types'
 import styles from './PlaceCard.module.css'
 import wikipediaIcon from '../../assets/wiki.svg'
-import genaiIcon from '../../assets/genai.png'
+import genaiIcon from '../../assets/genai.svg'
 
 interface PlaceCardProps {
   place: Place
+  isOpen: boolean
+  onToggle: (placeId: string) => void
   onGenAI?: (place: Place) => void
   onWiki?: (place: Place) => void
   onMaps?: (place: Place) => void
 }
 
-export function PlaceCard({ place, onGenAI, onWiki, onMaps }: PlaceCardProps) {
-  const [showSubmenu, setShowSubmenu] = useState(false)
-
+export function PlaceCard({ place, isOpen, onToggle, onGenAI, onWiki, onMaps }: PlaceCardProps) {
   const handleCardClick = () => {
-    setShowSubmenu(!showSubmenu)
+    onToggle(place.place_id)
   }
 
   const handleGenAI = (e: React.MouseEvent) => {
     e.stopPropagation()
     onGenAI?.(place)
-    setShowSubmenu(false)
+    onToggle(place.place_id) // Close the menu
   }
 
   const handleWiki = (e: React.MouseEvent) => {
     e.stopPropagation()
     onWiki?.(place)
-    setShowSubmenu(false)
+    onToggle(place.place_id) // Close the menu
   }
 
   const handleMaps = (e: React.MouseEvent) => {
     e.stopPropagation()
     onMaps?.(place)
-    setShowSubmenu(false)
+    onToggle(place.place_id) // Close the menu
   }
 
   return (
@@ -51,11 +50,11 @@ export function PlaceCard({ place, onGenAI, onWiki, onMaps }: PlaceCardProps) {
           </span>
         </div>
         <div className={styles.expandIcon}>
-          {showSubmenu ? '▼' : '▶'}
+          {isOpen ? '▼' : '▶'}
         </div>
       </div>
 
-      {showSubmenu && (
+      {isOpen && (
         <div className={styles.submenu}>
           <button
             className={`${styles.iconButton} ${styles.genaiButton}`}

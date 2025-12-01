@@ -11,6 +11,8 @@ export function HomePage() {
   // Key to force GuideButton re-mount and replay animation
   const [buttonKey, setButtonKey] = useState(0)
   const [radius, setRadius] = useState(DEFAULT_RADIUS)
+  // Track which place has its menu open (by place_id)
+  const [openMenuPlaceId, setOpenMenuPlaceId] = useState<string | null>(null)
 
   const handleGuideMe = useCallback(() => {
     fetchData(radius)
@@ -51,6 +53,10 @@ export function HomePage() {
     )
   }, [])
 
+  const handleToggleMenu = useCallback((placeId: string) => {
+    setOpenMenuPlaceId((prev) => (prev === placeId ? null : placeId))
+  }, [])
+
   // Show places result
   if (data) {
     return (
@@ -70,6 +76,8 @@ export function HomePage() {
                 <PlaceCard
                   key={place.place_id}
                   place={place}
+                  isOpen={openMenuPlaceId === place.place_id}
+                  onToggle={handleToggleMenu}
                   onGenAI={handleGenAI}
                   onWiki={handleWiki}
                   onMaps={handleMaps}
