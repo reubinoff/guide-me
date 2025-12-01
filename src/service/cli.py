@@ -38,7 +38,7 @@ def _run_command(command: list[str], description: str) -> bool:
 
 @app.command(
     name="pre-commit",
-    help="Run pre-commit checks.",
+    help="Run pre-commit checks with all files.",
 )
 def pre_commit() -> None:
     result = _run_command(["uv", "run", "--no-sync", "pre-commit", "run", "--all-files"], "pre-commit")
