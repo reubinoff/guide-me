@@ -80,7 +80,7 @@ describe('useGeolocation', () => {
 
   it('handles geolocation errors', async () => {
     // Mock error
-    const errorGetCurrentPosition = vi.fn((success, error) => {
+    const errorGetCurrentPosition = vi.fn((_success, error) => {
       error({
         code: 1,
         message: 'User denied Geolocation',

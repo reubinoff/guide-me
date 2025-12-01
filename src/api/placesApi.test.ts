@@ -10,67 +10,54 @@ describe('fetchPlaces', () => {
   }
 
   beforeEach(() => {
-    vi.useFakeTimers()
+    // Mock global fetch to return mock data
+    vi.stubGlobal(
+      'fetch',
+      vi.fn(() =>
+        Promise.resolve({
+          ok: true,
+          json: () => Promise.resolve(mockPlacesResponse),
+        })
+      )
+    )
   })
 
   afterEach(() => {
-    vi.useRealTimers()
     vi.restoreAllMocks()
+    vi.unstubAllGlobals()
   })
 
-  it('returns mock data in development mode', async () => {
-    const fetchPromise = fetchPlaces({ coordinates: testCoordinates })
-    await vi.runAllTimersAsync()
-    const result = await fetchPromise
+  it('calls fetch with correct URL and parameters', async () => {
+    await fetchPlaces({ coordinates: testCoordinates })
+
+    expect(fetch).toHaveBeenCalledWith(
+      expect.stringContaining('/location/nearby?'),
+      expect.objectContaining({
+        method: 'GET',
+        headers: { 'Content-Type': 'application/json' },
+      })
+    )
+
+    const calledUrl = vi.mocked(fetch).mock.calls[0][0] as string
+    expect(calledUrl).toContain(`latitude=${testCoordinates.latitude}`)
+    expect(calledUrl).toContain(`longitude=${testCoordinates.longitude}`)
+  })
+
+  it('returns response data from API', async () => {
+    const result = await fetchPlaces({ coordinates: testCoordinates })
 
     expect(result.places).toEqual(mockPlacesResponse.places)
   })
 
-  it('uses provided coordinates in response', async () => {
-    const customCoords: Coordinates = {
-      latitude: 32.0853,
-      longitude: 34.7818,
-    }
-
-    const fetchPromise = fetchPlaces({ coordinates: customCoords })
-    await vi.runAllTimersAsync()
-    const result = await fetchPromise
-
-    expect(result.query_location).toEqual(customCoords)
-  })
-
-  it('uses custom radius when provided', async () => {
-    const fetchPromise = fetchPlaces({
-      coordinates: testCoordinates,
-      radius: 100,
-    })
-    await vi.runAllTimersAsync()
-    const result = await fetchPromise
-
-    expect(result.radius_meters).toBe(100)
-  })
-
-  it('uses default radius of 60 when not provided', async () => {
-    const fetchPromise = fetchPlaces({ coordinates: testCoordinates })
-    await vi.runAllTimersAsync()
-    const result = await fetchPromise
-
-    expect(result.radius_meters).toBe(60)
-  })
-
   it('returns correct number of places', async () => {
-    const fetchPromise = fetchPlaces({ coordinates: testCoordinates })
-    await vi.runAllTimersAsync()
-    const result = await fetchPromise
+    const result = await fetchPlaces({ coordinates: testCoordinates })
 
     expect(result.total_found).toBe(4)
     expect(result.places).toHaveLength(4)
   })
 
   it('places have required fields', async () => {
-    const fetchPromise = fetchPlaces({ coordinates: testCoordinates })
-    await vi.runAllTimersAsync()
-    const result = await fetchPromise
+    const result = await fetchPlaces({ coordinates: testCoordinates })
 
     const firstPlace = result.places[0]
 
@@ -82,5 +69,21 @@ describe('fetchPlaces', () => {
     expect(firstPlace).toHaveProperty('rating')
     expect(firstPlace).toHaveProperty('distance_meters')
     expect(firstPlace).toHaveProperty('thumbnail_url')
+  })
+
+  it('throws error when API returns non-ok response', async () => {
+    vi.stubGlobal(
+      'fetch',
+      vi.fn(() =>
+        Promise.resolve({
+          ok: false,
+          statusText: 'Internal Server Error',
+        })
+      )
+    )
+
+    await expect(fetchPlaces({ coordinates: testCoordinates })).rejects.toThrow(
+      'Failed to fetch places: Internal Server Error'
+    )
   })
 })
