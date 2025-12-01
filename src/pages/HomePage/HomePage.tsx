@@ -1,6 +1,6 @@
 import { useCallback, useState } from 'react'
-import { motion, AnimatePresence } from 'framer-motion'
-import { Alert, BackButton, BottomSheet, GuideButton, MapBackground, PlaceCard, RadiusSlider } from '../../components'
+import { motion } from 'framer-motion'
+import { Alert, BottomSheet, GuideButton, MapBackground, PlaceCard, RadiusSlider } from '../../components'
 import { usePlaces } from '../../hooks'
 import type { Place } from '../../types'
 import styles from './HomePage.module.css'
@@ -56,33 +56,15 @@ export function HomePage() {
     <div className={styles.container}>
       <MapBackground blur={data ? 3 : 0} brightness={data ? 0.7 : 0.4} />
 
-      <AnimatePresence mode="wait">
-        {data ? (
-          <motion.div
-            key="header"
-            className={styles.header}
-            initial={{ opacity: 0, y: -20 }}
-            animate={{ opacity: 1, y: 0 }}
-            exit={{ opacity: 0, y: -20 }}
-          >
-            <BackButton onClick={handleBack} />
-          </motion.div>
-        ) : (
-          <motion.div
-            key="main-ui"
-            className={styles.overlay}
-            initial={{ opacity: 0 }}
-            animate={{ opacity: 1 }}
-            exit={{ opacity: 0 }}
-          >
-            <GuideButton
-              key={buttonKey}
-              onClick={handleGuideMe}
-              isLoading={isLoading}
-            />
-          </motion.div>
-        )}
-      </AnimatePresence>
+      {!data && (
+        <div className={styles.overlay}>
+          <GuideButton
+            key={buttonKey}
+            onClick={handleGuideMe}
+            isLoading={isLoading}
+          />
+        </div>
+      )}
 
       {!isLoading && !data && (
         <motion.div

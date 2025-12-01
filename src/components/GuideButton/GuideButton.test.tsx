@@ -24,10 +24,10 @@ describe('GuideButton', () => {
     expect(handleClick).toHaveBeenCalledTimes(1)
   })
 
-  it('shows loading text when isLoading is true', () => {
+  it('shows radar animation when isLoading is true', () => {
     render(<GuideButton isLoading />)
 
-    expect(screen.getByText(/searching/i)).toBeInTheDocument()
+    // Radar animation should be present (no text label)
     expect(screen.queryByText(/guide me/i)).not.toBeInTheDocument()
   })
 

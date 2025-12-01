@@ -74,12 +74,16 @@ export function GuideButton({
       onClick={onClick}
       type="button"
       disabled={disabled || isLoading}
-      style={{
-        x,
-        y,
-        rotateX,
-        rotateY,
-      }}
+      style={
+        !isLoading
+          ? {
+              x,
+              y,
+              rotateX,
+              rotateY,
+            }
+          : {}
+      }
       initial={{ scale: 0, opacity: 0 }}
       animate={{ scale: 1, opacity: 1 }}
       transition={{

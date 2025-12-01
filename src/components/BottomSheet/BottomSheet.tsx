@@ -1,4 +1,4 @@
-import { motion, useMotionValue, useTransform, useDragControls } from 'framer-motion'
+import { motion, useMotionValue, useDragControls } from 'framer-motion'
 import type { PanInfo } from 'framer-motion'
 import { useEffect, useRef } from 'react'
 import type { ReactNode } from 'react'
@@ -22,7 +22,6 @@ export function BottomSheet({ children, title, subtitle, isOpen, onClose }: Bott
   const sheetRef = useRef<HTMLDivElement>(null)
   const dragControls = useDragControls()
   const y = useMotionValue(0)
-  const opacity = useTransform(y, [0, 300], [1, 0])
   
   // Calculate snap point based on drag distance
   const getSnapPoint = (dragOffset: number, velocity: number) => {
@@ -83,6 +82,7 @@ export function BottomSheet({ children, title, subtitle, isOpen, onClose }: Bott
       initial={{ opacity: 0 }}
       animate={{ opacity: 1 }}
       exit={{ opacity: 0 }}
+      transition={{ duration: 0.2 }}
       onClick={handleOverlayClick}
     >
       <motion.div
@@ -93,11 +93,15 @@ export function BottomSheet({ children, title, subtitle, isOpen, onClose }: Bott
         dragConstraints={{ top: 0, bottom: 0 }}
         dragElastic={{ top: 0, bottom: 0.2 }}
         onDragEnd={handleDragEnd}
-        style={{ y, opacity }}
+        style={{ y, x: '-50%' }}
         initial={{ y: '100%' }}
         animate={{ y: 0 }}
         exit={{ y: '100%' }}
-        transition={{ type: 'spring', damping: 30, stiffness: 300 }}
+        transition={{ 
+          type: 'spring', 
+          damping: 30, 
+          stiffness: 300,
+        }}
       >
         {/* Drag handle */}
         <div

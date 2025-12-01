@@ -1,9 +1,9 @@
 .background {
-  position: absolute;
+  position: fixed;
   inset: 0;
   z-index: 1;
   overflow: hidden;
-  background-color: #1a2a3a; /* Fallback color */
+  background-color: #0e1117; /* Fallback color */
 }
 
 .image {
@@ -13,4 +13,5 @@
   object-position: center;
   transform: scale(1.05); /* Prevent blur edges from showing */
   transition: filter 0.6s ease-in-out; /* Smooth transition for blur and brightness */
+  will-change: filter; /* Optimize filter transitions */
 }

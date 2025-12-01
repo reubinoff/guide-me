@@ -1,7 +1,9 @@
 import { motion } from 'framer-motion'
-import { Sparkles, BookOpen, Navigation } from 'lucide-react'
+import { Navigation } from 'lucide-react'
 import type { Place } from '../../types'
 import styles from './PlaceCard.module.css'
+import WikiIcon from '../../assets/wiki.svg'
+import GenAIIcon from '../../assets/genai.svg'
 
 interface PlaceCardProps {
   place: Place
@@ -76,56 +78,47 @@ export function PlaceCard({ place, index, onGenAI, onWiki, onMaps }: PlaceCardPr
         <div className={styles.info}>
           <h3 className={styles.name}>{place.name}</h3>
           
-          {/* Badges row */}
-          <div className={styles.badgesRow}>
-            {place.category && (
-              <span className={styles.categoryBadge}>
-                {place.category}
-              </span>
-            )}
-            {rating && (
-              <span className={styles.ratingBadge}>
-                ★ {rating}
-              </span>
-            )}
-          </div>
         </div>
       </div>
       
-      {/* Always visible action row */}
-      <div className={styles.actions}>
+      {/* Bottom row: rating on left, icons on right */}
+      <div className={styles.bottomRow}>
+        {rating && (
+          <span className={styles.ratingBadge}>
+            ★ {rating}
+          </span>
+        )}
+        <div className={styles.actions}>
         <motion.button
-          className={`${styles.actionButton} ${styles.aiButton}`}
+          className={`${styles.iconButton} ${styles.aiButton}`}
           onClick={handleGenAI}
           aria-label="Ask AI about this place"
-          whileHover={{ scale: 1.05 }}
-          whileTap={{ scale: 0.95 }}
+          whileHover={{ scale: 1.15 }}
+          whileTap={{ scale: 0.9 }}
         >
-          <Sparkles className={styles.actionIcon} size={18} />
-          <span className={styles.actionLabel}>AI</span>
+          <img src={GenAIIcon} alt="" className={styles.svgIcon} />
         </motion.button>
         
         <motion.button
-          className={`${styles.actionButton} ${styles.wikiButton}`}
+          className={`${styles.iconButton} ${styles.wikiButton}`}
           onClick={handleWiki}
           aria-label="View on Wikipedia"
-          whileHover={{ scale: 1.05 }}
-          whileTap={{ scale: 0.95 }}
+          whileHover={{ scale: 1.15 }}
+          whileTap={{ scale: 0.9 }}
         >
-          <BookOpen className={styles.actionIcon} size={18} />
-          <span className={styles.actionLabel}>Wiki</span>
+          <img src={WikiIcon} alt="" className={styles.svgIcon} />
         </motion.button>
         
         <motion.button
-          className={`${styles.actionButton} ${styles.mapsButton}`}
+          className={`${styles.iconButton} ${styles.mapsButton}`}
           onClick={handleMaps}
           aria-label="Open in Maps"
-          whileHover={{ scale: 1.05 }}
-          whileTap={{ scale: 0.95 }}
+          whileHover={{ scale: 1.15 }}
+          whileTap={{ scale: 0.9 }}
         >
-          <Navigation className={styles.actionIcon} size={18} />
-          <span className={styles.actionLabel}>Maps</span>
+          <Navigation size={20} />
         </motion.button>
+        </div>
       </div>
     </motion.li>
   )

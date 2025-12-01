@@ -82,116 +82,77 @@
   color: var(--color-text-primary);
   margin: 0;
   letter-spacing: -0.02em;
-  white-space: nowrap;
-  overflow: hidden;
-  text-overflow: ellipsis;
+  line-height: 1.3;
 }
 
-/* Badges row */
-.badgesRow {
+/* Bottom row: rating left, icons right */
+.bottomRow {
   display: flex;
   align-items: center;
-  gap: 8px;
-  flex-wrap: wrap;
+  justify-content: space-between;
+  padding: 0 14px 10px 14px;
 }
 
-.categoryBadge,
 .ratingBadge {
   display: inline-flex;
   align-items: center;
   gap: 4px;
-  padding: 4px 10px;
-  border-radius: 12px;
-  font-size: 0.75rem;
-  font-weight: 500;
-  background: rgba(255, 255, 255, 0.08);
-  border: 1px solid var(--glass-border-light);
-}
-
-.categoryBadge {
-  color: var(--color-text-secondary);
-  text-transform: capitalize;
-}
-
-.ratingBadge {
   color: #FFB84D;
+  font-size: 0.85rem;
+  font-weight: 600;
   font-variant-numeric: tabular-nums;
 }
 
-/* Actions panel */
+/* Compact icon actions */
 .actions {
   display: flex;
-  gap: 10px;
-  padding: 0 14px 14px 14px;
-  border-top: 1px solid var(--glass-border-light);
-  padding-top: 12px;
-  margin-top: 2px;
+  gap: 20px;
 }
 
-.actionButton {
-  flex: 1;
+.iconButton {
   display: flex;
-  flex-direction: column;
   align-items: center;
-  gap: 4px;
-  padding: 10px 8px;
-  background: rgba(255, 255, 255, 0.05);
-  border: 1px solid var(--glass-border);
-  border-radius: 12px;
+  justify-content: center;
+  width: 32px;
+  height: 32px;
+  padding: 0;
+  background: transparent;
+  border: none;
+  border-radius: 50%;
   cursor: pointer;
   transition: all 0.2s ease;
   color: var(--color-text-secondary);
 }
 
-.actionButton:hover {
-  background: rgba(255, 255, 255, 0.1);
-  border-color: var(--glass-border-light);
-}
-
-.actionButton:focus-visible {
+.iconButton:focus-visible {
   outline: 2px solid var(--color-primary);
   outline-offset: 2px;
 }
 
-.actionIcon {
-  color: var(--color-text-secondary);
-  transition: color 0.2s ease;
-}
-
-.actionLabel {
-  font-size: 0.7rem;
-  font-weight: 500;
-  color: var(--color-text-secondary);
-  transition: color 0.2s ease;
+.svgIcon {
+  width: 20px;
+  height: 20px;
+  filter: invert(1) brightness(1);
+  transition: filter 0.2s ease, transform 0.2s ease;
 }
 
 /* Button-specific hover effects */
 .aiButton:hover {
-  border-color: #9B5DE5;
-  box-shadow: 0 4px 12px rgba(155, 93, 229, 0.2);
-}
-
-.aiButton:hover .actionIcon,
-.aiButton:hover .actionLabel {
   color: #9B5DE5;
 }
 
-.wikiButton:hover {
-  border-color: var(--color-text-secondary);
-  box-shadow: 0 4px 12px rgba(161, 161, 170, 0.2);
+.aiButton:hover .svgIcon {
+  filter: invert(57%) sepia(51%) saturate(1662%) hue-rotate(232deg) brightness(92%) contrast(90%);
 }
 
-.wikiButton:hover .actionIcon,
-.wikiButton:hover .actionLabel {
+.wikiButton:hover {
   color: var(--color-text-primary);
 }
 
-.mapsButton:hover {
-  border-color: var(--color-primary);
-  box-shadow: 0 4px 12px rgba(255, 107, 91, 0.2);
+.wikiButton:hover .svgIcon {
+  filter: invert(1) brightness(1);
 }
 
-.mapsButton:hover .actionIcon,
-.mapsButton:hover .actionLabel {
+.mapsButton:hover {
   color: var(--color-primary);
 }
