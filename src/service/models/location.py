@@ -10,6 +10,10 @@ LongitudeType = Annotated[
     float,
     Field(..., ge=-180, le=180, description="Longitude coordinate", title="Longitude"),
 ]
+RadiusType = Annotated[
+    int,
+    Field(..., ge=5, le=200, description="Radius in meters", title="Radius"),
+]
 
 
 class Coordinates(BaseModel):

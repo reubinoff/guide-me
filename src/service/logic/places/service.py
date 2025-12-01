@@ -12,6 +12,7 @@ from service.models.location import (
     GeocodingResult,
     NearbySearchResult,
     PlaceDetails,
+    RadiusType,
 )
 
 
@@ -73,6 +74,7 @@ class GoogleMapsService:
     async def find_nearby_places(
         self,
         coordinates: Coordinates,
+        radius: RadiusType,
     ) -> NearbySearchResult:
         try:
             geocoding = await self.reverse_geocode(coordinates)
@@ -83,7 +85,7 @@ class GoogleMapsService:
                 types=self.cfg.default_place_types,
             )
 
-            all_places = await self._search_all_place_types(coordinates)
+            all_places = await self._search_all_place_types(coordinates, radius)
 
             filtered_places = self._filter_excluded_types(all_places)
 
@@ -96,7 +98,7 @@ class GoogleMapsService:
             result = NearbySearchResult(
                 query_location=coordinates,
                 query_address=geocoding.address.formatted_address,
-                radius_meters=self.cfg.radius_in_meters,
+                radius_meters=radius,
                 places=limited_places,
                 total_found=len(limited_places),
             )
@@ -115,12 +117,12 @@ class GoogleMapsService:
             logfire.exception("Error finding nearby places", error=str(e))
             raise PlacesSearchError(f"Failed to find nearby places: {e}") from e
 
-    async def _search_all_place_types(self, coordinates: Coordinates) -> list[PlaceDetails]:
+    async def _search_all_place_types(self, coordinates: Coordinates, radius: RadiusType) -> list[PlaceDetails]:
         all_places: list[PlaceDetails] = []
 
         result = await self.places_client.search_nearby(
             coordinates=coordinates,
-            radius=self.cfg.radius_in_meters,
+            radius=radius,
             included_types=self.cfg.default_place_types,
             excluded_types=self.cfg.excluded_place_types,
             max_results=self.cfg.max_results_per_location,

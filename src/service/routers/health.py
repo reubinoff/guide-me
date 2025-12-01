@@ -1,3 +1,5 @@
+from datetime import UTC, datetime
+
 from fastapi import APIRouter
 
 health_router = APIRouter(
@@ -8,4 +10,5 @@ health_router = APIRouter(
 
 @health_router.get("")
 def health_check() -> dict[str, str]:
-    return {"status": "ok"}
+    current_time = datetime.now(UTC).isoformat()
+    return {"status": "ok", "current_time": current_time}
