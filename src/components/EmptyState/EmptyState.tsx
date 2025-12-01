@@ -26,11 +26,11 @@ export function EmptyState({ icon = '🔍', title, description, action }: EmptyS
       >
         <span className={styles.icon}>{icon}</span>
       </motion.div>
-      
+
       <h3 className={styles.title}>{title}</h3>
-      
+
       {description && <p className={styles.description}>{description}</p>}
-      
+
       {action && (
         <motion.button
           className={styles.button}
@@ -44,4 +44,3 @@ export function EmptyState({ icon = '🔍', title, description, action }: EmptyS
     </motion.div>
   )
 }
-

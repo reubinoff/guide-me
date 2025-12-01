@@ -7,14 +7,14 @@ interface SkeletonProps {
   className?: string
 }
 
-export function Skeleton({ 
-  variant = 'text', 
-  width, 
-  height, 
-  className = '' 
+export function Skeleton({
+  variant = 'text',
+  width,
+  height,
+  className = ''
 }: SkeletonProps) {
   return (
-    <div 
+    <div
       className={`${styles.skeleton} ${styles[variant]} ${className}`}
       style={{ width, height }}
     />
@@ -27,7 +27,7 @@ export function PlaceCardSkeleton() {
     <div className={styles.cardSkeleton}>
       {/* Noise overlay */}
       <div className={styles.noiseOverlay} aria-hidden="true" />
-      
+
       <div className={styles.mainContent}>
         <Skeleton variant="rectangular" width={80} height={80} />
         <div className={styles.infoContent}>
@@ -38,7 +38,7 @@ export function PlaceCardSkeleton() {
           </div>
         </div>
       </div>
-      
+
       <div className={styles.actionsContent}>
         <Skeleton variant="rectangular" width="30%" height={48} />
         <Skeleton variant="rectangular" width="30%" height={48} />
@@ -47,4 +47,3 @@ export function PlaceCardSkeleton() {
     </div>
   )
 }
-

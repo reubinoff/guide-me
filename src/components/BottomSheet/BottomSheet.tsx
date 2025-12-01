@@ -22,16 +22,16 @@ export function BottomSheet({ children, title, subtitle, isOpen, onClose }: Bott
   const sheetRef = useRef<HTMLDivElement>(null)
   const dragControls = useDragControls()
   const y = useMotionValue(0)
-  
+
   // Calculate snap point based on drag distance
   const getSnapPoint = (dragOffset: number, velocity: number) => {
     const windowHeight = window.innerHeight
-    
+
     // Strong swipe down
     if (velocity > 500 && dragOffset > 50) {
       return windowHeight // Close
     }
-    
+
     // Snap to closest point
     if (dragOffset > windowHeight * 0.3) {
       return windowHeight // Close
@@ -40,27 +40,27 @@ export function BottomSheet({ children, title, subtitle, isOpen, onClose }: Bott
     } else if (dragOffset < -windowHeight * 0.1) {
       return windowHeight * (1 - SNAP_POINTS.full)
     }
-    
+
     return windowHeight * (1 - SNAP_POINTS.half) // Default to half
   }
-  
+
   const handleDragEnd = (_: unknown, info: PanInfo) => {
     const snapPoint = getSnapPoint(info.offset.y, info.velocity.y)
-    
+
     if (snapPoint === window.innerHeight) {
       onClose?.()
     } else {
       y.set(0)
     }
   }
-  
+
   // Close on overlay click
   const handleOverlayClick = (e: React.MouseEvent) => {
     if (e.target === e.currentTarget) {
       onClose?.()
     }
   }
-  
+
   // Prevent body scroll when open
   useEffect(() => {
     if (isOpen) {
@@ -68,14 +68,14 @@ export function BottomSheet({ children, title, subtitle, isOpen, onClose }: Bott
     } else {
       document.body.style.overflow = ''
     }
-    
+
     return () => {
       document.body.style.overflow = ''
     }
   }, [isOpen])
-  
+
   if (!isOpen) return null
-  
+
   return (
     <motion.div
       className={styles.overlay}
@@ -97,9 +97,9 @@ export function BottomSheet({ children, title, subtitle, isOpen, onClose }: Bott
         initial={{ y: '100%' }}
         animate={{ y: 0 }}
         exit={{ y: '100%' }}
-        transition={{ 
-          type: 'spring', 
-          damping: 30, 
+        transition={{
+          type: 'spring',
+          damping: 30,
           stiffness: 300,
         }}
       >
@@ -110,7 +110,7 @@ export function BottomSheet({ children, title, subtitle, isOpen, onClose }: Bott
         >
           <div className={styles.handle} />
         </div>
-        
+
         {/* Header */}
         {(title || subtitle) && (
           <div className={styles.header}>
@@ -118,7 +118,7 @@ export function BottomSheet({ children, title, subtitle, isOpen, onClose }: Bott
             {subtitle && <p className={styles.subtitle}>{subtitle}</p>}
           </div>
         )}
-        
+
         {/* Content */}
         <div className={styles.content}>
           {children}
@@ -127,4 +127,3 @@ export function BottomSheet({ children, title, subtitle, isOpen, onClose }: Bott
     </motion.div>
   )
 }
-

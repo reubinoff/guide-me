@@ -12,8 +12,8 @@
   display: flex;
   align-items: center;
   justify-content: center;
-  background: linear-gradient(135deg, 
-    rgba(255, 255, 255, 0.1) 0%, 
+  background: linear-gradient(135deg,
+    rgba(255, 255, 255, 0.1) 0%,
     rgba(255, 255, 255, 0.05) 100%
   );
   backdrop-filter: blur(16px);
@@ -64,4 +64,3 @@
   outline: 2px solid var(--color-primary);
   outline-offset: 2px;
 }
-

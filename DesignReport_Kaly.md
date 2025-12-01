@@ -49,10 +49,10 @@ This report provides a comprehensive analysis of the Guide-Me React client appli
 :root {
   /* Primary display font - geometric, modern, friendly */
   --font-display: 'Outfit', sans-serif;
-  
+
   /* Monospace for numbers/distances */
   --font-mono: 'JetBrains Mono', monospace;
-  
+
   /* Font sizes with fluid scaling */
   --text-xs: clamp(0.75rem, 2vw, 0.875rem);
   --text-sm: clamp(0.875rem, 2.5vw, 1rem);
@@ -87,12 +87,12 @@ body {
   --color-coral: #FF6B6B;
   --color-coral-light: #FF8787;
   --color-coral-dark: #E85555;
-  
+
   /* Accent Colors */
   --color-amber: #FFB84D;
   --color-teal: #4ECDC4;
   --color-violet: #9B5DE5;
-  
+
   /* Neutrals - Cool slate */
   --color-slate-50: #F8FAFC;
   --color-slate-100: #F1F5F9;
@@ -105,22 +105,22 @@ body {
   --color-slate-800: #1E293B;
   --color-slate-900: #0F172A;
   --color-slate-950: #020617;
-  
+
   /* Semantic Colors */
   --color-success: #10B981;
   --color-warning: #F59E0B;
   --color-error: #EF4444;
   --color-info: #3B82F6;
-  
+
   /* Surface Colors */
   --surface-primary: rgba(15, 23, 42, 0.85);
   --surface-elevated: rgba(30, 41, 59, 0.9);
   --surface-overlay: rgba(0, 0, 0, 0.75);
-  
+
   /* Gradients */
   --gradient-primary: linear-gradient(135deg, #FF6B6B 0%, #E85555 50%, #FF8787 100%);
-  --gradient-glass: linear-gradient(135deg, 
-    rgba(255, 255, 255, 0.1) 0%, 
+  --gradient-glass: linear-gradient(135deg,
+    rgba(255, 255, 255, 0.1) 0%,
     rgba(255, 255, 255, 0.05) 100%
   );
   --gradient-radial-glow: radial-gradient(
@@ -162,29 +162,29 @@ interface GuideButtonProps {
 
 export function GuideButton({ onClick, isLoading, disabled }: GuideButtonProps) {
   const buttonRef = useRef<HTMLButtonElement>(null)
-  
+
   // Tilt effect on mouse move
   useEffect(() => {
     const button = buttonRef.current
     if (!button) return
-    
+
     const handleMouseMove = (e: MouseEvent) => {
       const rect = button.getBoundingClientRect()
       const x = e.clientX - rect.left - rect.width / 2
       const y = e.clientY - rect.top - rect.height / 2
-      
+
       button.style.setProperty('--rotate-x', `${-y / 10}deg`)
       button.style.setProperty('--rotate-y', `${x / 10}deg`)
     }
-    
+
     const handleMouseLeave = () => {
       button.style.setProperty('--rotate-x', '0deg')
       button.style.setProperty('--rotate-y', '0deg')
     }
-    
+
     button.addEventListener('mousemove', handleMouseMove)
     button.addEventListener('mouseleave', handleMouseLeave)
-    
+
     return () => {
       button.removeEventListener('mousemove', handleMouseMove)
       button.removeEventListener('mouseleave', handleMouseLeave)
@@ -204,11 +204,11 @@ export function GuideButton({ onClick, isLoading, disabled }: GuideButtonProps) 
           <span key={i} className={styles.particle} />
         ))}
       </div>
-      
+
       {/* Glow layers */}
       <div className={styles.glowOuter} />
       <div className={styles.glowInner} />
-      
+
       {/* Content */}
       <div className={styles.content}>
         {isLoading ? (
@@ -234,7 +234,7 @@ export function GuideButton({ onClick, isLoading, disabled }: GuideButtonProps) 
 .button {
   --rotate-x: 0deg;
   --rotate-y: 0deg;
-  
+
   position: relative;
   width: 180px;
   height: 180px;
@@ -245,7 +245,7 @@ export function GuideButton({ onClick, isLoading, disabled }: GuideButtonProps) 
   transform-style: preserve-3d;
   transform: perspective(1000px) rotateX(var(--rotate-x)) rotateY(var(--rotate-y));
   transition: transform 0.1s ease-out;
-  
+
   /* Multi-layer shadow for depth */
   box-shadow:
     0 0 0 8px rgba(255, 107, 107, 0.15),
@@ -418,10 +418,10 @@ interface PlaceCardProps {
 export function PlaceCard({ place, index, onGenAI, onWiki, onMaps }: PlaceCardProps) {
   const cardRef = useRef<HTMLLIElement>(null)
   const [isExpanded, setIsExpanded] = useState(false)
-  
+
   // Staggered entrance animation
   const animationDelay = `${index * 0.08}s`
-  
+
   // Format distance with appropriate unit
   const formatDistance = (meters: number) => {
     if (meters >= 1000) {
@@ -429,7 +429,7 @@ export function PlaceCard({ place, index, onGenAI, onWiki, onMaps }: PlaceCardPr
     }
     return `${Math.round(meters)}m`
   }
-  
+
   // Category color mapping
   const getCategoryColor = (category: string) => {
     const colors: Record<string, string> = {
@@ -443,18 +443,18 @@ export function PlaceCard({ place, index, onGenAI, onWiki, onMaps }: PlaceCardPr
   }
 
   return (
-    <li 
+    <li
       ref={cardRef}
       className={`${styles.card} ${isExpanded ? styles.expanded : ''}`}
       style={{ animationDelay }}
       onClick={() => setIsExpanded(!isExpanded)}
     >
       {/* Category indicator bar */}
-      <div 
+      <div
         className={styles.categoryBar}
         style={{ backgroundColor: getCategoryColor(place.category) }}
       />
-      
+
       <div className={styles.mainContent}>
         {/* Thumbnail with lazy loading */}
         <div className={styles.thumbnailWrapper}>
@@ -469,12 +469,12 @@ export function PlaceCard({ place, index, onGenAI, onWiki, onMaps }: PlaceCardPr
             {formatDistance(place.distance_meters)}
           </span>
         </div>
-        
+
         {/* Info section */}
         <div className={styles.info}>
           <h3 className={styles.name}>{place.name}</h3>
           <p className={styles.category}>{place.category}</p>
-          
+
           {/* Rating stars */}
           {place.rating > 0 && (
             <div className={styles.rating}>
@@ -488,40 +488,40 @@ export function PlaceCard({ place, index, onGenAI, onWiki, onMaps }: PlaceCardPr
             </div>
           )}
         </div>
-        
+
         {/* Expand indicator */}
         <div className={styles.expandIndicator}>
-          <svg 
-            className={styles.chevron} 
-            viewBox="0 0 24 24" 
-            fill="none" 
+          <svg
+            className={styles.chevron}
+            viewBox="0 0 24 24"
+            fill="none"
             stroke="currentColor"
           >
             <path d="M6 9l6 6 6-6" strokeWidth="2" strokeLinecap="round" />
           </svg>
         </div>
       </div>
-      
+
       {/* Expanded actions */}
       {isExpanded && (
         <div className={styles.actions}>
-          <button 
+          <button
             className={`${styles.actionButton} ${styles.aiButton}`}
             onClick={(e) => { e.stopPropagation(); onGenAI?.(place) }}
           >
             <span className={styles.actionIcon}>✨</span>
             <span className={styles.actionLabel}>Ask AI</span>
           </button>
-          
-          <button 
+
+          <button
             className={`${styles.actionButton} ${styles.wikiButton}`}
             onClick={(e) => { e.stopPropagation(); onWiki?.(place) }}
           >
             <span className={styles.actionIcon}>📖</span>
             <span className={styles.actionLabel}>Wikipedia</span>
           </button>
-          
-          <button 
+
+          <button
             className={`${styles.actionButton} ${styles.mapsButton}`}
             onClick={(e) => { e.stopPropagation(); onMaps?.(place) }}
           >
@@ -544,10 +544,10 @@ export function PlaceCard({ place, index, onGenAI, onWiki, onMaps }: PlaceCardPr
   overflow: hidden;
   cursor: pointer;
   transition: all 0.3s cubic-bezier(0.4, 0, 0.2, 1);
-  
+
   /* Entrance animation */
   animation: slideIn 0.5s cubic-bezier(0.34, 1.56, 0.64, 1) backwards;
-  
+
   /* Subtle border */
   border: 1px solid rgba(255, 255, 255, 0.06);
 }
@@ -768,14 +768,14 @@ interface SkeletonProps {
   className?: string
 }
 
-export function Skeleton({ 
-  variant = 'text', 
-  width, 
-  height, 
-  className = '' 
+export function Skeleton({
+  variant = 'text',
+  width,
+  height,
+  className = ''
 }: SkeletonProps) {
   return (
-    <div 
+    <div
       className={`${styles.skeleton} ${styles[variant]} ${className}`}
       style={{ width, height }}
     />
@@ -872,24 +872,24 @@ export function useSwipeGesture<T extends HTMLElement>({
 }: SwipeGestureOptions) {
   const ref = useRef<T>(null)
   const [offset, setOffset] = useState(0)
-  
+
   useEffect(() => {
     const element = ref.current
     if (!element) return
-    
+
     let startX = 0
     let currentX = 0
-    
+
     const handleTouchStart = (e: TouchEvent) => {
       startX = e.touches[0].clientX
     }
-    
+
     const handleTouchMove = (e: TouchEvent) => {
       currentX = e.touches[0].clientX
       const diff = currentX - startX
       setOffset(Math.max(-100, Math.min(100, diff)))
     }
-    
+
     const handleTouchEnd = () => {
       if (offset < -threshold) {
         onSwipeLeft?.()
@@ -900,18 +900,18 @@ export function useSwipeGesture<T extends HTMLElement>({
       }
       setOffset(0)
     }
-    
+
     element.addEventListener('touchstart', handleTouchStart)
     element.addEventListener('touchmove', handleTouchMove)
     element.addEventListener('touchend', handleTouchEnd)
-    
+
     return () => {
       element.removeEventListener('touchstart', handleTouchStart)
       element.removeEventListener('touchmove', handleTouchMove)
       element.removeEventListener('touchend', handleTouchEnd)
     }
   }, [offset, onSwipeLeft, onSwipeRight, threshold])
-  
+
   return { ref, offset }
 }
 
@@ -962,10 +962,10 @@ export function MiniMap({ center, radius, places = [], onPlaceClick }: MiniMapPr
         <TileLayer
           url="https://{s}.basemaps.cartocdn.com/dark_all/{z}/{x}/{y}{r}.png"
         />
-        
+
         {/* User location */}
         <Marker position={[center.lat, center.lng]} />
-        
+
         {/* Search radius */}
         <Circle
           center={[center.lat, center.lng]}
@@ -976,7 +976,7 @@ export function MiniMap({ center, radius, places = [], onPlaceClick }: MiniMapPr
             fillOpacity: 0.1,
           }}
         />
-        
+
         {/* Place markers */}
         {places.map(place => (
           <Marker
@@ -988,7 +988,7 @@ export function MiniMap({ center, radius, places = [], onPlaceClick }: MiniMapPr
           />
         ))}
       </MapContainer>
-      
+
       {/* Map overlay gradient */}
       <div className={styles.mapOverlay} />
     </div>
@@ -1050,19 +1050,19 @@ interface BottomSheetProps {
 export function BottomSheet({ children, title, subtitle, isOpen, onClose }: BottomSheetProps) {
   const sheetRef = useRef<HTMLDivElement>(null)
   const [height, setHeight] = useState<'peek' | 'half' | 'full'>('half')
-  
+
   const snapPoints = {
     peek: '25vh',
     half: '55vh',
     full: '90vh'
   }
-  
+
   // Handle drag gesture
   const handleDrag = (e: React.TouchEvent) => {
     const startY = e.touches[0].clientY
     const sheet = sheetRef.current
     if (!sheet) return
-    
+
     const handleMove = (e: TouchEvent) => {
       const deltaY = e.touches[0].clientY - startY
       // Snap to closest point based on drag direction
@@ -1072,7 +1072,7 @@ export function BottomSheet({ children, title, subtitle, isOpen, onClose }: Bott
         setHeight(height === 'peek' ? 'half' : 'full')
       }
     }
-    
+
     document.addEventListener('touchmove', handleMove, { once: true })
   }
 
@@ -1080,19 +1080,19 @@ export function BottomSheet({ children, title, subtitle, isOpen, onClose }: Bott
 
   return (
     <div className={styles.overlay}>
-      <div 
+      <div
         ref={sheetRef}
         className={styles.sheet}
         style={{ height: snapPoints[height] }}
       >
         {/* Drag handle */}
-        <div 
+        <div
           className={styles.dragHandle}
           onTouchStart={handleDrag}
         >
           <div className={styles.handle} />
         </div>
-        
+
         {/* Header */}
         {title && (
           <div className={styles.header}>
@@ -1100,7 +1100,7 @@ export function BottomSheet({ children, title, subtitle, isOpen, onClose }: Bott
             {subtitle && <p className={styles.subtitle}>{subtitle}</p>}
           </div>
         )}
-        
+
         {/* Content */}
         <div className={styles.content}>
           {children}
@@ -1172,7 +1172,7 @@ export function BottomSheet({ children, title, subtitle, isOpen, onClose }: Bott
   flex: 1;
   overflow-y: auto;
   padding: 16px 20px;
-  
+
   /* Smooth scrolling */
   -webkit-overflow-scrolling: touch;
   overscroll-behavior: contain;
@@ -1348,10 +1348,10 @@ export function EmptyState({ icon = '🔍', title, description, action }: EmptyS
 
 /* Attention pulse */
 @keyframes attention {
-  0%, 100% { 
+  0%, 100% {
     box-shadow: 0 0 0 0 rgba(255, 107, 107, 0.4);
   }
-  50% { 
+  50% {
     box-shadow: 0 0 0 12px rgba(255, 107, 107, 0);
   }
 }
@@ -1394,7 +1394,7 @@ import { useEffect, useRef } from 'react'
 
 export function useA11yAnnounce() {
   const regionRef = useRef<HTMLDivElement | null>(null)
-  
+
   useEffect(() => {
     // Create live region if it doesn't exist
     if (!document.getElementById('a11y-announcer')) {
@@ -1406,12 +1406,12 @@ export function useA11yAnnounce() {
       document.body.appendChild(region)
       regionRef.current = region
     }
-    
+
     return () => {
       regionRef.current?.remove()
     }
   }, [])
-  
+
   const announce = (message: string, priority: 'polite' | 'assertive' = 'polite') => {
     const region = document.getElementById('a11y-announcer')
     if (region) {
@@ -1419,7 +1419,7 @@ export function useA11yAnnounce() {
       region.textContent = message
     }
   }
-  
+
   return { announce }
 }
 
@@ -1499,7 +1499,7 @@ const steps: OnboardingStep[] = [
 export function Onboarding({ onComplete }: { onComplete: () => void }) {
   const [currentStep, setCurrentStep] = useState(0)
   const step = steps[currentStep]
-  
+
   const handleNext = () => {
     if (currentStep < steps.length - 1) {
       setCurrentStep(prev => prev + 1)
@@ -1508,7 +1508,7 @@ export function Onboarding({ onComplete }: { onComplete: () => void }) {
       onComplete()
     }
   }
-  
+
   const handleSkip = () => {
     localStorage.setItem('onboarding_complete', 'true')
     onComplete()
@@ -1519,26 +1519,26 @@ export function Onboarding({ onComplete }: { onComplete: () => void }) {
       <button className={styles.skipButton} onClick={handleSkip}>
         Skip
       </button>
-      
+
       <div className={styles.content}>
         <div className={styles.iconWrapper}>
           <span className={styles.icon}>{step.icon}</span>
         </div>
-        
+
         <h2 className={styles.title}>{step.title}</h2>
         <p className={styles.description}>{step.description}</p>
-        
+
         {/* Progress dots */}
         <div className={styles.dots}>
           {steps.map((_, index) => (
-            <div 
+            <div
               key={index}
               className={`${styles.dot} ${index === currentStep ? styles.active : ''}`}
             />
           ))}
         </div>
       </div>
-      
+
       <button className={styles.nextButton} onClick={handleNext}>
         {currentStep < steps.length - 1 ? 'Next' : 'Get Started'}
       </button>
@@ -1708,27 +1708,27 @@ export function Onboarding({ onComplete }: { onComplete: () => void }) {
   /* Typography */
   --font-display: 'Outfit', sans-serif;
   --font-mono: 'JetBrains Mono', monospace;
-  
+
   /* Colors */
   --color-coral: #FF6B6B;
   --color-amber: #FFB84D;
   --color-teal: #4ECDC4;
   --color-violet: #9B5DE5;
-  
+
   /* Surfaces */
   --surface-primary: rgba(15, 23, 42, 0.85);
   --surface-elevated: rgba(30, 41, 59, 0.9);
-  
+
   /* Shadows */
   --shadow-sm: 0 2px 8px rgba(0, 0, 0, 0.2);
   --shadow-md: 0 8px 24px rgba(0, 0, 0, 0.3);
   --shadow-lg: 0 20px 60px rgba(0, 0, 0, 0.4);
   --shadow-glow: 0 0 40px rgba(255, 107, 107, 0.3);
-  
+
   /* Transitions */
   --ease-spring: cubic-bezier(0.34, 1.56, 0.64, 1);
   --ease-smooth: cubic-bezier(0.4, 0, 0.2, 1);
-  
+
   /* Spacing */
   --space-1: 4px;
   --space-2: 8px;
@@ -1738,7 +1738,7 @@ export function Onboarding({ onComplete }: { onComplete: () => void }) {
   --space-6: 24px;
   --space-8: 32px;
   --space-10: 40px;
-  
+
   /* Radii */
   --radius-sm: 8px;
   --radius-md: 12px;
@@ -1752,7 +1752,7 @@ export function Onboarding({ onComplete }: { onComplete: () => void }) {
 
 ## Conclusion
 
-The Guide-Me app has excellent foundational architecture. By implementing these recommendations, you can transform it into a best-in-class mobile experience that rivals top consumer apps like Google Maps, Yelp, and Airbnb. 
+The Guide-Me app has excellent foundational architecture. By implementing these recommendations, you can transform it into a best-in-class mobile experience that rivals top consumer apps like Google Maps, Yelp, and Airbnb.
 
 Key focus areas:
 1. **Typography & Color** - Immediate visual impact
@@ -1765,4 +1765,3 @@ The estimated total effort is approximately **60-80 hours** for full implementat
 ---
 
 *Report generated by Claude • UI/UX Analysis*
-

@@ -1,6 +1,1 @@
 export { mockPlacesResponse } from './placesData'
-
-
-
-
-

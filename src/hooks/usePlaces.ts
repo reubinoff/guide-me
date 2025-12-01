@@ -59,12 +59,12 @@ export function usePlaces(): UsePlacesReturn {
 
       // Cache miss or custom radius - fetch from API
       const response = await fetchPlaces({ coordinates, radius })
-      
+
       // Store in cache for future requests (only for default radius)
       if (radius === undefined) {
         setCachedPlaces(coordinates, response)
       }
-      
+
       setState({ data: response, isLoading: false, error: null, fromCache: false })
     } catch (err) {
       let errorMessage = 'An unknown error occurred'

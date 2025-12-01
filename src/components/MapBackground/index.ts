@@ -1,6 +1,1 @@
 export { MapBackground } from './MapBackground'
-
-
-
-
-

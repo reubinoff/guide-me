@@ -4,5 +4,3 @@ export {
   clearPlacesCache,
   getCacheInfo,
 } from './placesCache'
-
-

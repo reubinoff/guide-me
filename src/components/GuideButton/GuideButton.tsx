@@ -16,33 +16,33 @@ export function GuideButton({
   disabled = false,
 }: GuideButtonProps) {
   const buttonRef = useRef<HTMLButtonElement>(null)
-  
+
   // Magnetic effect - track mouse position
   const mouseX = useMotionValue(0)
   const mouseY = useMotionValue(0)
-  
+
   // Spring physics for smooth magnetic effect
   const springConfig = { damping: 25, stiffness: 150 }
   const x = useSpring(mouseX, springConfig)
   const y = useSpring(mouseY, springConfig)
-  
+
   // Rotation based on mouse position
   const rotateX = useTransform(y, [-100, 100], [10, -10])
   const rotateY = useTransform(x, [-100, 100], [-10, 10])
-  
+
   useEffect(() => {
     const button = buttonRef.current
     if (!button || disabled || isLoading) return
-    
+
     const handleMouseMove = (e: MouseEvent) => {
       const rect = button.getBoundingClientRect()
       const centerX = rect.left + rect.width / 2
       const centerY = rect.top + rect.height / 2
-      
+
       const distanceX = e.clientX - centerX
       const distanceY = e.clientY - centerY
       const distance = Math.sqrt(distanceX ** 2 + distanceY ** 2)
-      
+
       // Only activate magnetic effect within 100px radius
       if (distance < 100) {
         mouseX.set(distanceX * 0.3)
@@ -52,21 +52,21 @@ export function GuideButton({
         mouseY.set(0)
       }
     }
-    
+
     const handleMouseLeave = () => {
       mouseX.set(0)
       mouseY.set(0)
     }
-    
+
     window.addEventListener('mousemove', handleMouseMove)
     button.addEventListener('mouseleave', handleMouseLeave)
-    
+
     return () => {
       window.removeEventListener('mousemove', handleMouseMove)
       button.removeEventListener('mouseleave', handleMouseLeave)
     }
   }, [disabled, isLoading, mouseX, mouseY])
-  
+
   return (
     <motion.button
       ref={buttonRef}
@@ -105,7 +105,7 @@ export function GuideButton({
     >
       {/* Noise texture overlay */}
       <div className={styles.noiseOverlay} aria-hidden="true" />
-      
+
       {isLoading ? (
         <div className={styles.loadingContainer}>
           {/* Radar container - fills entire button */}
@@ -115,7 +115,7 @@ export function GuideButton({
             <div className={styles.radarCircle} style={{ width: '90px', height: '90px' }} />
             <div className={styles.radarCircle} style={{ width: '135px', height: '135px' }} />
             <div className={styles.radarCircle} style={{ width: '170px', height: '170px' }} />
-            
+
             {/* Rotating sweep - full button */}
             <motion.div
               className={styles.radarSweep}
@@ -128,7 +128,7 @@ export function GuideButton({
                 ease: 'linear',
               }}
             />
-            
+
             {/* Center dot with pulse */}
             <motion.div
               className={styles.radarCenter}
@@ -146,7 +146,7 @@ export function GuideButton({
                 ease: 'easeInOut',
               }}
             />
-            
+
             {/* Scanning blips - positioned around button */}
             <motion.div
               className={styles.radarBlip}

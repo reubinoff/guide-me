@@ -31,11 +31,11 @@ export function RadiusSlider({
         <span className={styles.value}>{value}</span>
         <span className={styles.unit}>m</span>
       </div>
-      
+
       <div className={styles.sliderWrapper}>
         <div className={styles.trackBackground}>
-          <div 
-            className={styles.trackFill} 
+          <div
+            className={styles.trackFill}
             style={{ width: `${percentage}%` }}
           />
         </div>

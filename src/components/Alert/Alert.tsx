@@ -39,8 +39,3 @@ export function Alert({
     </div>
   )
 }
-
-
-
-
-

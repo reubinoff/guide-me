@@ -22,12 +22,12 @@ export function PlaceCard({ place, index, radiusMeters, onGenAI, onWiki, onMaps 
     }
     return `${Math.round(meters)} m`
   }
-  
+
   // Calculate distance color with multi-stop gradient
   // Distinct colors from bright green → yellow → orange → red
   const getDistanceColor = (distance: number, maxRadius: number) => {
     const ratio = Math.min(distance / maxRadius, 1)
-    
+
     // Define color stops using RGB for more distinct colors
     // [position, R, G, B]
     const colorStops: [number, number, number, number][] = [
@@ -40,7 +40,7 @@ export function PlaceCard({ place, index, radiusMeters, onGenAI, onWiki, onMaps 
       [0.90, 255, 50, 50],    // Orange-red
       [1.00, 220, 20, 20],    // Red (far)
     ]
-    
+
     // Find the two stops to interpolate between
     let lowerIdx = 0
     for (let i = 0; i < colorStops.length - 1; i++) {
@@ -49,27 +49,27 @@ export function PlaceCard({ place, index, radiusMeters, onGenAI, onWiki, onMaps 
         break
       }
     }
-    
+
     const lower = colorStops[lowerIdx]
     const upper = colorStops[lowerIdx + 1]
-    
+
     // Calculate interpolation factor between the two stops
     const range = upper[0] - lower[0]
     const t = range > 0 ? (ratio - lower[0]) / range : 0
-    
+
     // Interpolate RGB values
     const r = Math.round(lower[1] + (upper[1] - lower[1]) * t)
     const g = Math.round(lower[2] + (upper[2] - lower[2]) * t)
     const b = Math.round(lower[3] + (upper[3] - lower[3]) * t)
-    
+
     return `rgb(${r}, ${g}, ${b})`
   }
-  
+
   // Format rating
   const formatRating = (rating: number) => {
     return rating > 0 ? rating.toFixed(1) : null
   }
-  
+
   const handleGenAI = (e: React.MouseEvent) => {
     e.stopPropagation()
     onGenAI?.(place)
@@ -84,11 +84,11 @@ export function PlaceCard({ place, index, radiusMeters, onGenAI, onWiki, onMaps 
     e.stopPropagation()
     onMaps?.(place)
   }
-  
+
   const rating = formatRating(place.rating)
   const distance = formatDistance(place.distance_meters)
   const distanceColor = getDistanceColor(place.distance_meters, radiusMeters)
-  
+
   return (
     <motion.li
       className={styles.card}
@@ -101,7 +101,7 @@ export function PlaceCard({ place, index, radiusMeters, onGenAI, onWiki, onMaps 
     >
       {/* Noise texture overlay */}
       <div className={styles.noiseOverlay} aria-hidden="true" />
-      
+
       {/* Main content */}
       <div className={styles.mainContent}>
         {/* Thumbnail */}
@@ -118,14 +118,14 @@ export function PlaceCard({ place, index, radiusMeters, onGenAI, onWiki, onMaps 
             {distance}
           </span>
         </div>
-        
+
         {/* Info section */}
         <div className={styles.info}>
           <h3 className={styles.name}>{place.name}</h3>
-          
+
         </div>
       </div>
-      
+
       {/* Bottom row: rating on left, icons on right */}
       <div className={styles.bottomRow}>
         {rating && (
@@ -143,7 +143,7 @@ export function PlaceCard({ place, index, radiusMeters, onGenAI, onWiki, onMaps 
         >
           <img src={GenAIIcon} alt="" className={styles.svgIcon} />
         </motion.button>
-        
+
         <motion.button
           className={`${styles.iconButton} ${styles.wikiButton}`}
           onClick={handleWiki}
@@ -153,7 +153,7 @@ export function PlaceCard({ place, index, radiusMeters, onGenAI, onWiki, onMaps 
         >
           <img src={WikiIcon} alt="" className={styles.svgIcon} />
         </motion.button>
-        
+
         <motion.button
           className={`${styles.iconButton} ${styles.mapsButton}`}
           onClick={handleMaps}

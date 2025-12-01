@@ -93,7 +93,7 @@ describe('PlaceCard', () => {
   it('shows green color for close places', () => {
     const closePlace = { ...mockPlace, distance_meters: 100 }
     render(<PlaceCard place={closePlace} index={0} radiusMeters={1000} />)
-    
+
     const badge = screen.getByText('100 m').closest('span')
     // Should have a color style applied (green shade for close distance)
     expect(badge).toHaveAttribute('style')
@@ -103,7 +103,7 @@ describe('PlaceCard', () => {
   it('shows red color for far places', () => {
     const farPlace = { ...mockPlace, distance_meters: 900 }
     render(<PlaceCard place={farPlace} index={0} radiusMeters={900} />)
-    
+
     const badge = screen.getByText('900 m').closest('span')
     // Should have a color style applied (red shade for far distance)
     expect(badge).toHaveAttribute('style')

@@ -10,7 +10,7 @@ The goal is to move from "Game UI" (heavy glows, aggressive reds) to "Utility Lu
 ### A. Glassmorphism 2.0 (Ultra Thin Material)
 Instead of heavy, opaque glass, we will use "Ultra Thin" materials.
 - **Current:** High contrast, thick borders, heavy drop shadows.
-- **New:** 
+- **New:**
   - Multiple layers of blur (`backdrop-filter`).
   - Subtle white gradients (0% to 10%) for surface definition.
   - 1px inner borders (border-light) to catch the light.
@@ -103,7 +103,7 @@ Modern apps are defined by how they *feel*, not just how they look.
 <div className="relative overflow-hidden rounded-2xl border border-white/10 bg-gray-900/40 backdrop-blur-xl shadow-2xl">
   {/* Noise Texture Overlay */}
   <div className="absolute inset-0 opacity-10 bg-[url('/noise.png')] mix-blend-overlay pointer-events-none" />
-  
+
   {/* Content */}
   <div className="relative z-10 p-6">
     <h3 className="text-xl font-semibold text-white tracking-tight">Place Name</h3>
@@ -123,4 +123,3 @@ import { motion } from 'framer-motion';
   <span className="text-2xl font-bold text-white">GUIDE ME</span>
 </motion.button>
 ```
-

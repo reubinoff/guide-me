@@ -97,7 +97,3 @@ export const mockPlacesResponse: PlacesResponse = {
   ],
   total_found: 4,
 }
-
-
-
-

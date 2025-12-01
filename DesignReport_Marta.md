@@ -209,4 +209,3 @@ body {
 4. Implement roadmap phases sequentially, validating with usability tests (remote unmoderated and on-device).
 
 With these upgrades, Guide-me can evolve from a novelty CTA into a polished exploration assistant that feels native, contextual, and AI-forward.
-

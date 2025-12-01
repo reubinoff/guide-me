@@ -24,8 +24,3 @@ export interface PlacesResponse {
   places: Place[]
   total_found: number
 }
-
-
-
-
-

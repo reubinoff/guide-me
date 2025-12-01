@@ -47,8 +47,3 @@ describe('Places Types', () => {
     expect(mockPlacesResponse.radius_meters).toBe(60)
   })
 })
-
-
-
-
-

@@ -23,12 +23,12 @@
   --color-bg-dark: #0e1117;
   --color-bg-elevated: #161b22;
   --color-bg-overlay: #1f2937;
-  
+
   /* Soft text colors */
   --color-text-primary: #EDEDED;
   --color-text-secondary: #A1A1AA;
   --color-text-tertiary: #71717A;
-  
+
   /* Glass tokens */
   --glass-border: rgba(255, 255, 255, 0.1);
   --glass-border-light: rgba(255, 255, 255, 0.06);
@@ -38,7 +38,7 @@
   font-family: 'Inter Variable', 'Inter', -apple-system, BlinkMacSystemFont, 'Segoe UI', sans-serif;
   line-height: 1.5;
   font-weight: 400;
-  
+
   /* Fluid type scale */
   --text-xs: clamp(0.75rem, 2vw, 0.875rem);
   --text-sm: clamp(0.875rem, 2.5vw, 1rem);
@@ -58,7 +58,7 @@
   /* Touch optimization */
   -webkit-tap-highlight-color: transparent;
   touch-action: manipulation;
-  
+
   /* Enable tabular figures for numbers */
   font-variant-numeric: tabular-nums;
 }
@@ -118,22 +118,22 @@ button {
     border: 1px solid var(--glass-border);
     box-shadow: var(--tw-shadow, 0 8px 32px 0 rgba(0, 0, 0, 0.37));
   }
-  
+
   .glass-elevated {
     background: rgba(31, 41, 59, 0.5);
     backdrop-filter: blur(16px);
     border: 1px solid var(--glass-border-light);
   }
-  
+
   .glass-overlay {
     background: rgba(14, 17, 23, 0.75);
     backdrop-filter: blur(8px);
   }
-  
+
   .noise-texture {
     position: relative;
   }
-  
+
   .noise-texture::before {
     content: '';
     position: absolute;
@@ -144,15 +144,15 @@ button {
     mix-blend-mode: overlay;
     pointer-events: none;
   }
-  
+
   /* Gradient utilities */
   .gradient-primary {
     background: linear-gradient(135deg, #FF6B5B 0%, #EA580C 100%);
   }
-  
+
   .gradient-glass {
-    background: linear-gradient(135deg, 
-      rgba(255, 255, 255, 0.1) 0%, 
+    background: linear-gradient(135deg,
+      rgba(255, 255, 255, 0.1) 0%,
       rgba(255, 255, 255, 0.05) 100%
     );
   }
