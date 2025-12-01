@@ -61,7 +61,7 @@ export function HomePage() {
   if (data) {
     return (
       <div className={styles.container}>
-        <MapBackground />
+        <MapBackground blur={3} brightness={0.7} />
         <div className={styles.overlay}>
           <div className={styles.header}>
             <BackButton onClick={handleBack} />
