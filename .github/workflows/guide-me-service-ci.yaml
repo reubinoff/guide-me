@@ -94,4 +94,3 @@ jobs:
           app-name: "guide-me-service"
           slot-name: "Production"
           startup-command: "python -m fastapi run src/service/main.py"
-          type: "zip"
