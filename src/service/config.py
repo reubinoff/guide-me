@@ -75,6 +75,7 @@ class ServiceConfig(BaseSettings):
     logfire_token: str | None = Field(None, description="Logfire token for logging")
     log_level: str = Field("INFO", description="Logging level")
     service_name: str = Field("guide-me", description="Service name for logging")
+    environment: str = Field("development", description="Environment")
 
     model_config = SettingsConfigDict(
         env_file=["dev.env"],
