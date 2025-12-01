@@ -146,6 +146,19 @@
   }
 }
 
+/* Slider container at bottom */
+.sliderContainer {
+  position: absolute;
+  bottom: 0;
+  left: 0;
+  right: 0;
+  z-index: 15;
+  display: flex;
+  justify-content: center;
+  padding: 1.5rem;
+  padding-bottom: max(1.5rem, env(safe-area-inset-bottom));
+}
+
 /* Desktop framing */
 @media (min-width: 481px) {
   .container {

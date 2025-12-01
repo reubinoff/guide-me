@@ -12,12 +12,16 @@ interface FetchPlacesParams {
 export async function fetchPlaces(
   params: FetchPlacesParams
 ): Promise<PlacesResponse> {
-  const { coordinates } = params
+  const { coordinates, radius } = params
 
   const queryParams = new URLSearchParams({
     latitude: coordinates.latitude.toString(),
     longitude: coordinates.longitude.toString(),
   })
+
+  if (radius !== undefined) {
+    queryParams.set('radius', radius.toString())
+  }
 
   const response = await fetch(
     `${API_CONFIG.baseUrl}/location/nearby?${queryParams.toString()}`,

@@ -1,16 +1,19 @@
 import { useCallback, useState } from 'react'
-import { Alert, BackButton, GuideButton, MapBackground } from '../../components'
+import { Alert, BackButton, GuideButton, MapBackground, RadiusSlider } from '../../components'
 import { usePlaces } from '../../hooks'
 import styles from './HomePage.module.css'
+
+const DEFAULT_RADIUS = 50
 
 export function HomePage() {
   const { data, isLoading, error, fetchData, reset } = usePlaces()
   // Key to force GuideButton re-mount and replay animation
   const [buttonKey, setButtonKey] = useState(0)
+  const [radius, setRadius] = useState(DEFAULT_RADIUS)
 
   const handleGuideMe = useCallback(() => {
-    fetchData()
-  }, [fetchData])
+    fetchData(radius)
+  }, [fetchData, radius])
 
   const handleBack = useCallback(() => {
     reset()
@@ -65,6 +68,15 @@ export function HomePage() {
           isLoading={isLoading}
         />
       </div>
+
+      {!isLoading && (
+        <div className={styles.sliderContainer}>
+          <RadiusSlider
+            value={radius}
+            onChange={setRadius}
+          />
+        </div>
+      )}
 
       {error && (
         <Alert
