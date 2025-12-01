@@ -1,5 +1,5 @@
 import { motion } from 'framer-motion'
-import { Navigation } from 'lucide-react'
+import { Navigation, Pin } from 'lucide-react'
 import type { Place } from '../../types'
 import styles from './PlaceCard.module.css'
 import WikiIcon from '../../assets/wiki.svg'
@@ -8,18 +8,30 @@ import GenAIIcon from '../../assets/genai.svg'
 interface PlaceCardProps {
   place: Place
   index: number
+  radiusMeters: number
   onGenAI?: (place: Place) => void
   onWiki?: (place: Place) => void
   onMaps?: (place: Place) => void
 }
 
-export function PlaceCard({ place, index, onGenAI, onWiki, onMaps }: PlaceCardProps) {
+export function PlaceCard({ place, index, radiusMeters, onGenAI, onWiki, onMaps }: PlaceCardProps) {
   // Format distance with appropriate unit
   const formatDistance = (meters: number) => {
     if (meters >= 1000) {
-      return `${(meters / 1000).toFixed(1)}km`
+      return `${(meters / 1000).toFixed(1)} km`
     }
-    return `${Math.round(meters)}m`
+    return `${Math.round(meters)} m`
+  }
+  
+  // Calculate distance color: green (close) to red (far)
+  const getDistanceColor = (distance: number, maxRadius: number) => {
+    // Clamp ratio between 0 and 1
+    const ratio = Math.min(distance / maxRadius, 1)
+    
+    // Interpolate from green to yellow to red
+    // Green: hsl(120, 70%, 50%) -> Yellow: hsl(60, 70%, 50%) -> Red: hsl(0, 70%, 50%)
+    const hue = 120 * (1 - ratio) // 120 (green) to 0 (red)
+    return `hsl(${hue}, 70%, 50%)`
   }
   
   // Format rating
@@ -44,6 +56,7 @@ export function PlaceCard({ place, index, onGenAI, onWiki, onMaps }: PlaceCardPr
   
   const rating = formatRating(place.rating)
   const distance = formatDistance(place.distance_meters)
+  const distanceColor = getDistanceColor(place.distance_meters, radiusMeters)
   
   return (
     <motion.li
@@ -69,7 +82,10 @@ export function PlaceCard({ place, index, onGenAI, onWiki, onMaps }: PlaceCardPr
             loading="lazy"
           />
           {/* Distance badge */}
-          <span className={styles.distanceBadge}>{distance}</span>
+          <span className={styles.distanceBadge} style={{ color: distanceColor }}>
+            <Pin size={10} />
+            {distance}
+          </span>
         </div>
         
         {/* Info section */}

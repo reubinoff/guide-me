@@ -94,6 +94,7 @@ export function HomePage() {
                 key={place.place_id}
                 place={place}
                 index={index}
+                radiusMeters={data.radius_meters}
                 onGenAI={handleGenAI}
                 onWiki={handleWiki}
                 onMaps={handleMaps}
