@@ -8,16 +8,14 @@
             "name": "FastAPI",
             "type": "debugpy",
             "request": "launch",
-            "module": "uvicorn",
+            "module": "fastapi",
             "args": [
-                "service.main:app",
+                "run",
+                "src/service/main.py",
                 "--reload"
             ],
             "jinja": true,
             "justMyCode": false,
-            "env": {
-                "PYTHONPATH": "${workspaceFolder}/src"
-            }
 
         }
     ]
