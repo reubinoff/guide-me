@@ -21,7 +21,15 @@ export function GuideButton({
       disabled={disabled || isLoading}
     >
       {isLoading ? (
-        <span className={styles.spinner} aria-label="Loading" />
+        <>
+          <span className={styles.waveRipple} aria-hidden="true">
+            <span className={styles.wave} />
+            <span className={styles.wave} />
+            <span className={styles.wave} />
+            <span className={styles.wave} />
+          </span>
+          <span className={styles.orbitRing} aria-label="Loading" />
+        </>
       ) : (
         <>
           <span className={styles.text}>{label}</span>
