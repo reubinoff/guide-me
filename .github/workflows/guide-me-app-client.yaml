@@ -56,6 +56,4 @@ jobs:
           repo_token: ${{ secrets.GITHUB_TOKEN }}
           action: "upload"
           skip_app_build: true
-          app_location: "/"
-          api_location: ""
-          output_location: "dist"
+          app_location: "/dist"
