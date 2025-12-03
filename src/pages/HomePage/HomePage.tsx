@@ -7,6 +7,29 @@ import type { Place, PlaceDetails } from '../../types'
 import styles from './HomePage.module.css'
 
 const DEFAULT_RADIUS = 50
+const PLACE_DETAILS_CACHE_KEY = 'guide-me-place-details-cache'
+
+// Create cache key from place name and address
+const getPlaceCacheKey = (place: Place): string => `${place.name}|${place.address}`
+
+// Load cached place details from localStorage
+const loadCachedDetails = (): Record<string, PlaceDetails> => {
+  try {
+    const cached = localStorage.getItem(PLACE_DETAILS_CACHE_KEY)
+    return cached ? JSON.parse(cached) : {}
+  } catch {
+    return {}
+  }
+}
+
+// Save place details to localStorage
+const saveCachedDetails = (details: Record<string, PlaceDetails>): void => {
+  try {
+    localStorage.setItem(PLACE_DETAILS_CACHE_KEY, JSON.stringify(details))
+  } catch {
+    // Ignore storage errors (e.g., quota exceeded)
+  }
+}
 
 export function HomePage() {
   const { data, isLoading, error, fetchData, reset } = usePlaces()
@@ -17,7 +40,7 @@ export function HomePage() {
   // GenAI expanded state
   const [expandedPlaceId, setExpandedPlaceId] = useState<string | null>(null)
   const [isLoadingDetails, setIsLoadingDetails] = useState(false)
-  const [placeDetailsMap, setPlaceDetailsMap] = useState<Record<string, PlaceDetails>>({})
+  const [placeDetailsMap, setPlaceDetailsMap] = useState<Record<string, PlaceDetails>>(loadCachedDetails)
 
   const handleGuideMe = useCallback(() => {
     fetchData(radius)
@@ -42,6 +65,8 @@ export function HomePage() {
   }, [reset])
 
   const handleGenAI = useCallback(async (place: Place) => {
+    const cacheKey = getPlaceCacheKey(place)
+
     // If already expanded with this place, collapse it
     if (expandedPlaceId === place.place_id) {
       setExpandedPlaceId(null)
@@ -51,8 +76,18 @@ export function HomePage() {
     // Expand this place
     setExpandedPlaceId(place.place_id)
 
-    // If we already have the details cached, don't fetch again
-    if (placeDetailsMap[place.place_id]) {
+    // Check in-memory cache first
+    if (placeDetailsMap[cacheKey]) {
+      return
+    }
+
+    // Check localStorage cache (in case state was reset but localStorage has it)
+    const cachedFromStorage = loadCachedDetails()
+    if (cachedFromStorage[cacheKey]) {
+      setPlaceDetailsMap((prev) => ({
+        ...prev,
+        [cacheKey]: cachedFromStorage[cacheKey],
+      }))
       return
     }
 
@@ -63,10 +98,15 @@ export function HomePage() {
         placeName: place.name,
         placeAddress: place.address,
       })
-      setPlaceDetailsMap((prev) => ({
-        ...prev,
-        [place.place_id]: details,
-      }))
+      setPlaceDetailsMap((prev) => {
+        const updated = {
+          ...prev,
+          [cacheKey]: details,
+        }
+        // Persist to localStorage
+        saveCachedDetails(updated)
+        return updated
+      })
     } catch (err) {
       console.error('Failed to fetch place details:', err)
       // Optionally collapse on error
@@ -145,7 +185,7 @@ export function HomePage() {
                 onMaps={handleMaps}
                 isExpanded={expandedPlaceId === place.place_id}
                 isLoadingDetails={expandedPlaceId === place.place_id && isLoadingDetails}
-                placeDetails={placeDetailsMap[place.place_id] || null}
+                placeDetails={placeDetailsMap[getPlaceCacheKey(place)] || null}
                 onCollapse={handleCollapse}
               />
             ))}
