@@ -6,9 +6,13 @@ interface FetchPlacesParams {
   radius?: number
 }
 
+type VerboseLevel = 'concise' | 'detailed'
+
 interface FetchPlaceDetailsParams {
-  placeId: string
   placeName: string
+  placeAddress: string
+  verboseLevel?: VerboseLevel
+  recommendedDurationMinutes?: number
 }
 
 /**
@@ -51,20 +55,26 @@ export async function fetchPlaces(
 export async function fetchPlaceDetails(
   params: FetchPlaceDetailsParams
 ): Promise<PlaceDetails> {
-  const { placeId, placeName } = params
-
-  const queryParams = new URLSearchParams({
-    place_id: placeId,
-    place_name: placeName,
-  })
+  const {
+    placeName,
+    placeAddress,
+    verboseLevel = 'concise',
+    recommendedDurationMinutes = 2,
+  } = params
 
   const response = await fetch(
-    `${API_CONFIG.baseUrl}/gen-ai/place-details?${queryParams.toString()}`,
+    `${API_CONFIG.baseUrl}/gen-ai/place-details`,
     {
-      method: 'GET',
+      method: 'POST',
       headers: {
         'Content-Type': 'application/json',
       },
+      body: JSON.stringify({
+        place_name: placeName,
+        place_address: placeAddress,
+        verbose_level: verboseLevel,
+        recommended_duration_minutes: recommendedDurationMinutes,
+      }),
     }
   )
 

@@ -60,8 +60,8 @@ export function HomePage() {
     setIsLoadingDetails(true)
     try {
       const details = await fetchPlaceDetails({
-        placeId: place.place_id,
         placeName: place.name,
+        placeAddress: place.address,
       })
       setPlaceDetailsMap((prev) => ({
         ...prev,
