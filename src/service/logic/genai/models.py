@@ -2,8 +2,6 @@ from enum import StrEnum, auto
 
 from pydantic import BaseModel, Field
 
-from service.models.location import PlaceDetails
-
 
 class VerboseLevel(StrEnum):
     CONCISE = auto()
@@ -12,9 +10,15 @@ class VerboseLevel(StrEnum):
 
 
 class PlaceDetailsAiRequest(BaseModel):
-    place_data: PlaceDetails
-    verbose_level: VerboseLevel
-    recommended_duration_minutes: int
+    place_name: str = Field(..., description="The name of the place.")
+    place_address: str = Field(..., description="The address of the place.")
+    verbose_level: VerboseLevel = Field(..., description="The verbosity level of the response.")
+    recommended_duration_minutes: int = Field(
+        default=2,
+        ge=1,
+        le=5,
+        description="The recommended duration of the place in minutes.",
+    )
 
 
 class PlaceDetailsAiResponse(BaseModel):
@@ -24,8 +28,7 @@ class PlaceDetailsAiResponse(BaseModel):
         description="Bullet list of concrete reasons someone would visit.",
         min_items=1,
     )
-    recommended_duration_minutes: int | None = Field(
-        None,
-        ge=0,
-        description="Rough number of minutes a traveler should plan for the visit.",
+    guide: str = Field(
+        ..., description="The guide that the tourist guide should speak in front of the group of tourists."
     )
+    guide_duration_minutes: int = Field(..., description="The estimated duration of the guide in minutes.")

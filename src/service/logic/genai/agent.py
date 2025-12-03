@@ -14,7 +14,7 @@ provider = AzureProvider(
 )
 
 model = OpenAIChatModel(
-    model_name=get_config().azure_openai_deployment,  # type: ignore[attr-defined]
+    model_name=get_config().azure_model_name,  # type: ignore[attr-defined]
     provider=provider,
 )
 

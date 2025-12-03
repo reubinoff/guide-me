@@ -13,7 +13,7 @@ if TEST_ENV_FILE.exists():
 
 from service.logic import GoogleMapsService  # noqa: E402
 from service.logic.genai.models import PlaceDetailsAiResponse  # noqa: E402
-from service.models.location import Coordinates, PlaceDetails  # noqa: E402
+from service.models.location import Coordinates  # noqa: E402
 
 # Test data directory
 RESOURCES_DIR = Path(__file__).parent / "resources"
@@ -93,24 +93,6 @@ def google_maps_service(mock_aiohttp):
 
 
 @pytest.fixture
-def sample_place_details() -> PlaceDetails:
-    """Create sample place details for testing."""
-    return PlaceDetails(
-        place_id="ChIJ9wQBJOQHbUcRoW8D2tDapRw",
-        name="Stephansdom",
-        category="church",
-        coordinates=Coordinates(latitude=48.208493, longitude=16.373077),
-        address="Stephansplatz 3, 1010 Vienna, Austria",
-        rating=4.7,
-        user_ratings_total=50000,
-        distance_meters=150.5,
-        vicinity="Stephansplatz",
-        types=["church", "place_of_worship", "tourist_attraction"],
-        thumbnail_url="https://example.com/photo.jpg",
-    )
-
-
-@pytest.fixture
 def sample_ai_response() -> PlaceDetailsAiResponse:
     """Create sample AI response for testing."""
     return PlaceDetailsAiResponse(
@@ -121,7 +103,8 @@ def sample_ai_response() -> PlaceDetailsAiResponse:
             "Explore the catacombs beneath the cathedral",
             "Marvel at the intricate stone carvings and stained glass",
         ],
-        recommended_duration_minutes=45,
+        guide="",
+        guide_duration_minutes=45,
     )
 
 
@@ -129,5 +112,5 @@ def sample_ai_response() -> PlaceDetailsAiResponse:
 def mock_agent_result(sample_ai_response: PlaceDetailsAiResponse) -> MagicMock:
     """Create mock agent result with sample AI response."""
     mock_result = MagicMock()
-    mock_result.output = sample_ai_response.model_dump_json()
+    mock_result.output = sample_ai_response
     return mock_result

@@ -4,13 +4,14 @@ Please create a comprehensive travel guide for the following location:
 Assume the tourist are standing in the front of the place. So you should describe the place from the perspective of the tourist guide.
 
 ## Place Information
-**Name**: {{ place_data.name }}
-**Address**: {{ place_data.address }}
-**Expected Guide Duration in minutes**: {{ recommended_duration_minutes }} minutes
+**Name**: {{ place_name }}
+**Address**: {{ place_address }}
+**Expected Guide Duration in minutes**: {{ recommended_duration_minutes }} minutes for the guide part. dont include the duration of the summary and highlights in the guide duration.
 
 
 ## Response Requirements
 **Verbosity Level**: {{ verbose_level.value }}
+**Expected Guide Duration in minutes**: return the estimated duration of the guide in minutes.
 
 Generate a tourist-friendly guide that includes:
 
@@ -22,11 +23,8 @@ Generate a tourist-friendly guide that includes:
    - What visitors can see, do, or experience
    - Notable characteristics that set it apart
 
-3. **Recommended Duration**: Estimate how many minutes a typical tourist should plan to spend at this location. Consider:
-   - The type of place (museum, park, monument, restaurant, etc.)
-   - Typical activities visitors would do
-   - Time needed to fully appreciate the experience
-   - If duration cannot be reasonably estimated, set it to null
+3. **Guide**: Write the speach that the tourist guide should speak in front of the group of tourists.
+   - The guide should be in the first person and should be engaging and interesting.
 
 ## Output Format
 

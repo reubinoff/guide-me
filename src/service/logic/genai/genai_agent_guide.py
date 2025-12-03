@@ -19,7 +19,6 @@ class GenAiAgentGuide:
     def __init__(self) -> None:
         self.cfg = get_config()
         self._default_model_settings: ModelSettings = {
-            "temperature": self.cfg.azure_openai_temperature,
             "max_tokens": self.cfg.azure_openai_max_tokens,
         }
 
@@ -29,17 +28,21 @@ class GenAiAgentGuide:
         logfire.info("Requesting GenAI place details", verbosity=request.verbose_level.value)
 
         try:
-            result = await agent.run(user_prompt=prompt, model_settings=self._default_model_settings)
+            result = await agent.run(
+                user_prompt=prompt, model_settings=self._default_model_settings, output_type=PlaceDetailsAiResponse
+            )
         except Exception as exc:
             logfire.exception("Azure GenAI place details request failed")
             raise GenAiServiceError("Failed to generate place details") from exc
 
-        return PlaceDetailsAiResponse.model_validate_json(result.output)
+        return result.output
 
     @staticmethod
     def _build_prompt(request: PlaceDetailsAiRequest) -> str:
         return get_template(Templates.GET_GUIDE_PROMPT).render(
-            place_data=request.place_data,
+            place_name=request.place_name,
+            place_address=request.place_address,
             verbose_level=request.verbose_level,
             recommended_duration_minutes=request.recommended_duration_minutes,
+            response_schema=PLACE_DETAILS_RESPONSE_SCHEMA,
         )
