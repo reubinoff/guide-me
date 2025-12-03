@@ -24,3 +24,10 @@ export interface PlacesResponse {
   places: Place[]
   total_found: number
 }
+
+export interface PlaceDetails {
+  summary: string
+  highlights: string[]
+  guide: string
+  guide_duration_minutes: number
+}

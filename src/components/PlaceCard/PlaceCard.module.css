@@ -162,3 +162,136 @@
 .mapsButton:hover {
   color: var(--color-primary);
 }
+
+/* Expanded state */
+.expanded {
+  border-color: rgba(155, 93, 229, 0.3);
+  box-shadow: 0 8px 32px rgba(155, 93, 229, 0.15);
+}
+
+.expanded:hover {
+  border-color: rgba(155, 93, 229, 0.4);
+}
+
+/* Active AI button */
+.aiButton.active {
+  background: rgba(155, 93, 229, 0.2);
+}
+
+.aiButton.active .svgIcon {
+  filter: invert(57%) sepia(51%) saturate(1662%) hue-rotate(232deg) brightness(92%) contrast(90%);
+}
+
+/* Collapse button */
+.collapseButton {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  width: 28px;
+  height: 28px;
+  padding: 0;
+  background: rgba(255, 255, 255, 0.1);
+  border: 1px solid var(--glass-border-light);
+  border-radius: 50%;
+  cursor: pointer;
+  color: var(--color-text-secondary);
+  transition: all 0.2s ease;
+  flex-shrink: 0;
+}
+
+.collapseButton:hover {
+  background: rgba(255, 255, 255, 0.15);
+  color: var(--color-text-primary);
+}
+
+/* Details section */
+.detailsSection {
+  overflow: hidden;
+  border-top: 1px solid var(--glass-border-light);
+  margin: 0 14px;
+}
+
+.detailsContent {
+  padding: 14px 0;
+  display: flex;
+  flex-direction: column;
+  gap: 16px;
+}
+
+/* Loading state */
+.loadingState {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 12px;
+  padding: 24px 0;
+}
+
+.loadingIcon {
+  color: #9B5DE5;
+}
+
+.loadingText {
+  font-size: var(--text-sm);
+  color: var(--color-text-secondary);
+  font-weight: 500;
+}
+
+/* Section styles */
+.sectionHeader {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  font-size: 0.7rem;
+  font-weight: 600;
+  text-transform: uppercase;
+  letter-spacing: 0.05em;
+  color: #9B5DE5;
+  margin-bottom: 8px;
+}
+
+.sectionIcon {
+  opacity: 0.9;
+}
+
+/* Summary section */
+.summarySection {
+  /* No additional styles needed */
+}
+
+.summaryText {
+  font-size: var(--text-sm);
+  color: var(--color-text-primary);
+  line-height: 1.6;
+  margin: 0;
+}
+
+/* Highlights section */
+.highlightsSection {
+  /* No additional styles needed */
+}
+
+.highlightsList {
+  list-style: none;
+  padding: 0;
+  margin: 0;
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+}
+
+.highlightItem {
+  display: flex;
+  align-items: flex-start;
+  gap: 8px;
+  font-size: var(--text-sm);
+  color: var(--color-text-secondary);
+  line-height: 1.5;
+}
+
+.highlightBullet {
+  color: #9B5DE5;
+  font-size: 0.6rem;
+  margin-top: 5px;
+  flex-shrink: 0;
+}

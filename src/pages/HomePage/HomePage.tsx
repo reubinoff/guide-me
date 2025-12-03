@@ -2,7 +2,8 @@ import { useCallback, useState } from 'react'
 import { motion } from 'framer-motion'
 import { Alert, BottomSheet, GuideButton, MapBackground, PlaceCard, RadiusSlider } from '../../components'
 import { usePlaces } from '../../hooks'
-import type { Place } from '../../types'
+import { fetchPlaceDetails } from '../../api'
+import type { Place, PlaceDetails } from '../../types'
 import styles from './HomePage.module.css'
 
 const DEFAULT_RADIUS = 50
@@ -13,26 +14,70 @@ export function HomePage() {
   const [buttonKey, setButtonKey] = useState(0)
   const [radius, setRadius] = useState(DEFAULT_RADIUS)
 
+  // GenAI expanded state
+  const [expandedPlaceId, setExpandedPlaceId] = useState<string | null>(null)
+  const [isLoadingDetails, setIsLoadingDetails] = useState(false)
+  const [placeDetailsMap, setPlaceDetailsMap] = useState<Record<string, PlaceDetails>>({})
+
   const handleGuideMe = useCallback(() => {
     fetchData(radius)
   }, [fetchData, radius])
 
   const handleBack = useCallback(() => {
     reset()
+    // Reset GenAI state
+    setExpandedPlaceId(null)
+    setPlaceDetailsMap({})
     // Increment key to force re-mount and replay entrance animation
     setButtonKey((prev) => prev + 1)
   }, [reset])
 
   const handleAlertClose = useCallback(() => {
     reset()
+    // Reset GenAI state
+    setExpandedPlaceId(null)
+    setPlaceDetailsMap({})
     // Increment key to replay button animation after alert
     setButtonKey((prev) => prev + 1)
   }, [reset])
 
-  const handleGenAI = useCallback((place: Place) => {
-    console.log('GenAI clicked for:', place.name)
-    // TODO: Implement GenAI functionality
-    // This could open a modal or navigate to an AI chat about the place
+  const handleGenAI = useCallback(async (place: Place) => {
+    // If already expanded with this place, collapse it
+    if (expandedPlaceId === place.place_id) {
+      setExpandedPlaceId(null)
+      return
+    }
+
+    // Expand this place
+    setExpandedPlaceId(place.place_id)
+
+    // If we already have the details cached, don't fetch again
+    if (placeDetailsMap[place.place_id]) {
+      return
+    }
+
+    // Fetch details from API
+    setIsLoadingDetails(true)
+    try {
+      const details = await fetchPlaceDetails({
+        placeId: place.place_id,
+        placeName: place.name,
+      })
+      setPlaceDetailsMap((prev) => ({
+        ...prev,
+        [place.place_id]: details,
+      }))
+    } catch (err) {
+      console.error('Failed to fetch place details:', err)
+      // Optionally collapse on error
+      setExpandedPlaceId(null)
+    } finally {
+      setIsLoadingDetails(false)
+    }
+  }, [expandedPlaceId, placeDetailsMap])
+
+  const handleCollapse = useCallback(() => {
+    setExpandedPlaceId(null)
   }, [])
 
   const handleWiki = useCallback((place: Place) => {
@@ -98,6 +143,10 @@ export function HomePage() {
                 onGenAI={handleGenAI}
                 onWiki={handleWiki}
                 onMaps={handleMaps}
+                isExpanded={expandedPlaceId === place.place_id}
+                isLoadingDetails={expandedPlaceId === place.place_id && isLoadingDetails}
+                placeDetails={placeDetailsMap[place.place_id] || null}
+                onCollapse={handleCollapse}
               />
             ))}
           </ul>

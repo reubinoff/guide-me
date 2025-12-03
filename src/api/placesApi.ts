@@ -1,9 +1,14 @@
-import type { Coordinates, PlacesResponse } from '../types'
+import type { Coordinates, PlacesResponse, PlaceDetails } from '../types'
 import { API_CONFIG } from './config'
 
 interface FetchPlacesParams {
   coordinates: Coordinates
   radius?: number
+}
+
+interface FetchPlaceDetailsParams {
+  placeId: string
+  placeName: string
 }
 
 /**
@@ -38,4 +43,34 @@ export async function fetchPlaces(
   }
 
   return response.json() as Promise<PlacesResponse>
+}
+
+/**
+ * Fetches AI-generated details for a specific place
+ */
+export async function fetchPlaceDetails(
+  params: FetchPlaceDetailsParams
+): Promise<PlaceDetails> {
+  const { placeId, placeName } = params
+
+  const queryParams = new URLSearchParams({
+    place_id: placeId,
+    place_name: placeName,
+  })
+
+  const response = await fetch(
+    `${API_CONFIG.baseUrl}/gen-ai/place-details?${queryParams.toString()}`,
+    {
+      method: 'GET',
+      headers: {
+        'Content-Type': 'application/json',
+      },
+    }
+  )
+
+  if (!response.ok) {
+    throw new Error(`Failed to fetch place details: ${response.statusText}`)
+  }
+
+  return response.json() as Promise<PlaceDetails>
 }

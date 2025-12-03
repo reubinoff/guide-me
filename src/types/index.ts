@@ -1,1 +1,1 @@
-export type { Coordinates, Place, PlacesResponse } from './places'
+export type { Coordinates, Place, PlacesResponse, PlaceDetails } from './places'

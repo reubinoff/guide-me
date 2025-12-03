@@ -1,6 +1,6 @@
-import { motion } from 'framer-motion'
-import { Navigation, Pin } from 'lucide-react'
-import type { Place } from '../../types'
+import { motion, AnimatePresence } from 'framer-motion'
+import { Navigation, Pin, Sparkles, ChevronUp, Loader2 } from 'lucide-react'
+import type { Place, PlaceDetails } from '../../types'
 import styles from './PlaceCard.module.css'
 import WikiIcon from '../../assets/wiki.svg'
 import GenAIIcon from '../../assets/genai.svg'
@@ -12,9 +12,24 @@ interface PlaceCardProps {
   onGenAI?: (place: Place) => void
   onWiki?: (place: Place) => void
   onMaps?: (place: Place) => void
+  isExpanded?: boolean
+  isLoadingDetails?: boolean
+  placeDetails?: PlaceDetails | null
+  onCollapse?: () => void
 }
 
-export function PlaceCard({ place, index, radiusMeters, onGenAI, onWiki, onMaps }: PlaceCardProps) {
+export function PlaceCard({
+  place,
+  index,
+  radiusMeters,
+  onGenAI,
+  onWiki,
+  onMaps,
+  isExpanded = false,
+  isLoadingDetails = false,
+  placeDetails = null,
+  onCollapse
+}: PlaceCardProps) {
   // Format distance with appropriate unit
   const formatDistance = (meters: number) => {
     if (meters >= 1000) {
@@ -72,7 +87,11 @@ export function PlaceCard({ place, index, radiusMeters, onGenAI, onWiki, onMaps 
 
   const handleGenAI = (e: React.MouseEvent) => {
     e.stopPropagation()
-    onGenAI?.(place)
+    if (isExpanded) {
+      onCollapse?.()
+    } else {
+      onGenAI?.(place)
+    }
   }
 
   const handleWiki = (e: React.MouseEvent) => {
@@ -85,19 +104,25 @@ export function PlaceCard({ place, index, radiusMeters, onGenAI, onWiki, onMaps 
     onMaps?.(place)
   }
 
+  const handleCollapse = (e: React.MouseEvent) => {
+    e.stopPropagation()
+    onCollapse?.()
+  }
+
   const rating = formatRating(place.rating)
   const distance = formatDistance(place.distance_meters)
   const distanceColor = getDistanceColor(place.distance_meters, radiusMeters)
 
   return (
     <motion.li
-      className={styles.card}
+      className={`${styles.card} ${isExpanded ? styles.expanded : ''}`}
       initial={{ opacity: 0 }}
       animate={{ opacity: 1 }}
       transition={{
         duration: 0.3,
         delay: index * 0.06,
       }}
+      layout
     >
       {/* Noise texture overlay */}
       <div className={styles.noiseOverlay} aria-hidden="true" />
@@ -122,9 +147,83 @@ export function PlaceCard({ place, index, radiusMeters, onGenAI, onWiki, onMaps 
         {/* Info section */}
         <div className={styles.info}>
           <h3 className={styles.name}>{place.name}</h3>
-
         </div>
+
+        {/* Collapse button when expanded */}
+        {isExpanded && (
+          <motion.button
+            className={styles.collapseButton}
+            onClick={handleCollapse}
+            initial={{ opacity: 0, scale: 0.8 }}
+            animate={{ opacity: 1, scale: 1 }}
+            whileHover={{ scale: 1.1 }}
+            whileTap={{ scale: 0.9 }}
+            aria-label="Collapse details"
+          >
+            <ChevronUp size={18} />
+          </motion.button>
+        )}
       </div>
+
+      {/* AI Details Section */}
+      <AnimatePresence>
+        {isExpanded && (
+          <motion.div
+            className={styles.detailsSection}
+            initial={{ height: 0, opacity: 0 }}
+            animate={{ height: 'auto', opacity: 1 }}
+            exit={{ height: 0, opacity: 0 }}
+            transition={{ duration: 0.3, ease: 'easeInOut' }}
+          >
+            {isLoadingDetails ? (
+              <div className={styles.loadingState}>
+                <motion.div
+                  animate={{ rotate: 360 }}
+                  transition={{ duration: 1, repeat: Infinity, ease: 'linear' }}
+                >
+                  <Loader2 size={24} className={styles.loadingIcon} />
+                </motion.div>
+                <span className={styles.loadingText}>Generating AI insights...</span>
+              </div>
+            ) : placeDetails ? (
+              <div className={styles.detailsContent}>
+                {/* Summary */}
+                <div className={styles.summarySection}>
+                  <div className={styles.sectionHeader}>
+                    <Sparkles size={14} className={styles.sectionIcon} />
+                    <span>Summary</span>
+                  </div>
+                  <p className={styles.summaryText}>{placeDetails.summary}</p>
+                </div>
+
+                {/* Highlights */}
+                {placeDetails.highlights.length > 0 && (
+                  <div className={styles.highlightsSection}>
+                    <div className={styles.sectionHeader}>
+                      <Sparkles size={14} className={styles.sectionIcon} />
+                      <span>Highlights</span>
+                    </div>
+                    <ul className={styles.highlightsList}>
+                      {placeDetails.highlights.map((highlight, idx) => (
+                        <motion.li
+                          key={idx}
+                          className={styles.highlightItem}
+                          initial={{ opacity: 0, x: -10 }}
+                          animate={{ opacity: 1, x: 0 }}
+                          transition={{ delay: idx * 0.1 }}
+                        >
+                          <span className={styles.highlightBullet}>◆</span>
+                          {highlight}
+                        </motion.li>
+                      ))}
+                    </ul>
+                  </div>
+                )}
+              </div>
+            ) : null}
+          </motion.div>
+        )}
+      </AnimatePresence>
 
       {/* Bottom row: rating on left, icons on right */}
       <div className={styles.bottomRow}>
@@ -134,35 +233,35 @@ export function PlaceCard({ place, index, radiusMeters, onGenAI, onWiki, onMaps 
           </span>
         )}
         <div className={styles.actions}>
-        <motion.button
-          className={`${styles.iconButton} ${styles.aiButton}`}
-          onClick={handleGenAI}
-          aria-label="Ask AI about this place"
-          whileHover={{ scale: 1.15 }}
-          whileTap={{ scale: 0.9 }}
-        >
-          <img src={GenAIIcon} alt="" className={styles.svgIcon} />
-        </motion.button>
+          <motion.button
+            className={`${styles.iconButton} ${styles.aiButton} ${isExpanded ? styles.active : ''}`}
+            onClick={handleGenAI}
+            aria-label={isExpanded ? "Close AI details" : "Ask AI about this place"}
+            whileHover={{ scale: 1.15 }}
+            whileTap={{ scale: 0.9 }}
+          >
+            <img src={GenAIIcon} alt="" className={styles.svgIcon} />
+          </motion.button>
 
-        <motion.button
-          className={`${styles.iconButton} ${styles.wikiButton}`}
-          onClick={handleWiki}
-          aria-label="View on Wikipedia"
-          whileHover={{ scale: 1.15 }}
-          whileTap={{ scale: 0.9 }}
-        >
-          <img src={WikiIcon} alt="" className={styles.svgIcon} />
-        </motion.button>
+          <motion.button
+            className={`${styles.iconButton} ${styles.wikiButton}`}
+            onClick={handleWiki}
+            aria-label="View on Wikipedia"
+            whileHover={{ scale: 1.15 }}
+            whileTap={{ scale: 0.9 }}
+          >
+            <img src={WikiIcon} alt="" className={styles.svgIcon} />
+          </motion.button>
 
-        <motion.button
-          className={`${styles.iconButton} ${styles.mapsButton}`}
-          onClick={handleMaps}
-          aria-label="Open in Maps"
-          whileHover={{ scale: 1.15 }}
-          whileTap={{ scale: 0.9 }}
-        >
-          <Navigation size={20} />
-        </motion.button>
+          <motion.button
+            className={`${styles.iconButton} ${styles.mapsButton}`}
+            onClick={handleMaps}
+            aria-label="Open in Maps"
+            whileHover={{ scale: 1.15 }}
+            whileTap={{ scale: 0.9 }}
+          >
+            <Navigation size={20} />
+          </motion.button>
         </div>
       </div>
     </motion.li>
