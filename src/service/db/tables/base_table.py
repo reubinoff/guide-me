@@ -1,0 +1,31 @@
+from datetime import UTC, datetime
+
+import sqlalchemy as sa
+from sqlmodel import DateTime, Field, SQLModel
+
+
+class BaseGuideMeTable(SQLModel):
+    pass
+
+
+class AuditHistoryBaseTable(BaseGuideMeTable):
+    created_at: datetime | None = Field(
+        sa_type=DateTime(timezone=True),  # type: ignore[call-overload]
+        index=True,
+        default_factory=datetime.now(UTC),
+        nullable=False,
+    )
+    updated_at: datetime | None = Field(
+        sa_type=DateTime(timezone=True),  # type: ignore[call-overload]
+        index=True,
+        default_factory=datetime.now(UTC),
+        sa_column_kwargs={"onupdate": sa.func.now()},
+        nullable=False,
+    )
+    deleted_at: datetime | None = Field(
+        sa_type=DateTime(timezone=True),  # type: ignore[call-overload]
+        index=True,
+        nullable=True,
+    )
+
+    __mapper_args__ = {"eager_defaults": True}

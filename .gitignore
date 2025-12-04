@@ -17,3 +17,5 @@ dev.env
 .coverage*
 coverage.xml
 htmlcov/
+
+.vscode/

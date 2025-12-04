@@ -23,7 +23,7 @@ async def get_street_address(
 async def get_nearby_places(
     latitude: LatitudeType = Query(description="Latitude coordinate", default=32.185125),
     longitude: LongitudeType = Query(description="Longitude coordinate", default=34.853925),
-    radius: RadiusType = Query(description="Radius in meters", default=get_config().radius_in_meters),
+    radius: RadiusType = Query(description="Radius in meters", default=get_config().google_maps.radius_in_meters),
 ) -> NearbySearchResult:
     coordinates = Coordinates(latitude=latitude, longitude=longitude)
     google_maps_service = GoogleMapsService()

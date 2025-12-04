@@ -10,6 +10,7 @@ class DBSettings(BaseSettings):
     username: str = Field(..., description="Database username")
     name: str = Field(..., description="Database name")
     port: int = Field(5432, description="Database port")
+    async_db: bool = Field(True, description="Use async database driver (asyncpg) instead of sync (psycopg2)")
     enforce_ssl_mode: bool = Field(True, description="Enforce SSL mode")
     echo_enabled: bool = Field(False, description="Enable echo")
     echo_pool_enabled: bool = Field(False, description="Enable echo pool")

@@ -16,6 +16,8 @@
             ],
             "jinja": true,
             "justMyCode": false,
+            "envFile": "${workspaceFolder}/dev.env",
+            "preLaunchTask": "source-rc"
 
         }
     ]

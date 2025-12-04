@@ -1,0 +1,103 @@
+from threading import Lock
+from typing import Any
+
+import logfire
+import orjson
+from sqlalchemy import Engine
+from sqlalchemy.ext.asyncio import AsyncEngine, create_async_engine
+from sqlmodel import SQLModel, create_engine
+
+from service.config import DBSettings
+
+_engine_creation_lock = Lock()
+_engines: dict[str, Engine | AsyncEngine] = {}
+
+
+def init_tables(
+    config: DBSettings,
+    base_table: type[SQLModel] | None = None,
+) -> None:
+    """Initialize database tables. Always uses sync engine for DDL operations."""
+    logfire.info("Initiating tables (using sync engine for DDL)")
+    db_engine = get_sync_engine(config)
+    if base_table is None:
+        base_table = SQLModel
+    base_table.metadata.create_all(bind=db_engine)
+
+
+def orjson_serializer(obj: Any) -> str:
+    return orjson.dumps(obj, option=orjson.OPT_SERIALIZE_NUMPY | orjson.OPT_NAIVE_UTC).decode()
+
+
+def get_sync_engine(config: DBSettings) -> Engine:
+    """Get synchronous database engine (psycopg2)."""
+    cache_key = "sync"
+    if cache_key in _engines:
+        return _engines[cache_key]  # type: ignore[return-value]
+
+    with _engine_creation_lock:
+        if cache_key in _engines:
+            return _engines[cache_key]  # type: ignore[return-value]
+
+        db_url: str = config.build_db_url(async_db=False)
+        kwargs = _get_db_conn_args(config, async_db=False)
+        pool_size = config.pool_size
+        max_overflow = config.max_overflow
+        masked_url = db_url.replace(config.password, "******")
+        logfire.info(
+            f"Creating sync db engine with pool_size={pool_size}, max_overflow={max_overflow}, url={masked_url}"
+        )
+        engine = create_engine(db_url, pool_size=pool_size, max_overflow=max_overflow, **kwargs)
+        _engines[cache_key] = engine
+    return engine
+
+
+def get_async_engine(config: DBSettings) -> AsyncEngine:
+    """Get asynchronous database engine (asyncpg)."""
+    cache_key = "async"
+    if cache_key in _engines:
+        return _engines[cache_key]  # type: ignore[return-value]
+
+    with _engine_creation_lock:
+        if cache_key in _engines:
+            return _engines[cache_key]  # type: ignore[return-value]
+
+        db_url: str = config.build_db_url(async_db=True)
+        kwargs = _get_db_conn_args(config, async_db=True)
+        pool_size = config.pool_size
+        max_overflow = config.max_overflow
+        masked_url = db_url.replace(config.password, "******")
+        logfire.info(
+            f"Creating async db engine with pool_size={pool_size}, max_overflow={max_overflow}, url={masked_url}"
+        )
+        engine = create_async_engine(db_url, pool_size=pool_size, max_overflow=max_overflow, **kwargs)
+        _engines[cache_key] = engine
+    return engine
+
+
+def get_db_engine(config: DBSettings) -> Engine | AsyncEngine:
+    """Get database engine based on config.async_db setting."""
+    if config.async_db:
+        return get_async_engine(config)
+    return get_sync_engine(config)
+
+
+def _get_db_conn_args(config: DBSettings, async_db: bool = False) -> dict[str, Any]:
+    kwargs: dict[str, Any] = {
+        "echo": config.echo_enabled,
+        "echo_pool": config.echo_pool_enabled,
+        "connect_args": {},
+        "json_serializer": orjson_serializer,
+        "json_deserializer": orjson.loads,
+    }
+    if async_db:
+        # asyncpg uses 'ssl' parameter instead of 'sslmode'
+        if config.enforce_ssl_mode:
+            kwargs["connect_args"]["ssl"] = "require"
+        # asyncpg defaults to preferring SSL, no explicit "allow" needed
+    # psycopg2 uses 'sslmode' parameter
+    elif config.enforce_ssl_mode:
+        kwargs["connect_args"]["sslmode"] = "require"
+    else:
+        kwargs["connect_args"]["sslmode"] = "allow"
+    return kwargs
