@@ -2,6 +2,7 @@ import { motion, AnimatePresence } from 'framer-motion'
 import { useTranslation } from 'react-i18next'
 import { Navigation, Pin, Sparkles, ChevronUp, Loader2, Play } from 'lucide-react'
 import type { Place, PlaceDetails } from '../../types'
+import { AudioBar } from '../AudioBar'
 import styles from './PlaceCard.module.css'
 import WikiIcon from '../../assets/wiki.svg'
 import GenAIIcon from '../../assets/genai.svg'
@@ -18,6 +19,11 @@ interface PlaceCardProps {
   isLoadingDetails?: boolean
   placeDetails?: PlaceDetails | null
   onCollapse?: () => void
+  isSpeaking?: boolean
+  isPaused?: boolean
+  onPauseSpeech?: () => void
+  onResumeSpeech?: () => void
+  onStopSpeech?: () => void
 }
 
 export function PlaceCard({
@@ -31,7 +37,12 @@ export function PlaceCard({
   isExpanded = false,
   isLoadingDetails = false,
   placeDetails = null,
-  onCollapse
+  onCollapse,
+  isSpeaking = false,
+  isPaused = false,
+  onPauseSpeech,
+  onResumeSpeech,
+  onStopSpeech
 }: PlaceCardProps) {
   const { t } = useTranslation()
 
@@ -237,59 +248,86 @@ export function PlaceCard({
         )}
       </AnimatePresence>
 
-      {/* Bottom row: rating on left, icons on right */}
+      {/* Bottom row: AudioBar when speaking, otherwise rating + icons */}
       <div className={styles.bottomRow}>
-        {rating && (
-          <span className={styles.ratingBadge}>
-            ★ {rating}
-          </span>
-        )}
-        <div className={styles.actions}>
-        {placeDetails?.guide && (
-            <motion.button
-              className={`${styles.iconButton} ${styles.playButton}`}
-              onClick={handlePlayGuide}
-              aria-label={t('placeCard.playGuide')}
-              initial={{ opacity: 0, scale: 0 }}
-              animate={{ opacity: 1, scale: 1 }}
-              whileHover={{ scale: 1.15 }}
-              whileTap={{ scale: 0.9 }}
+        <AnimatePresence mode="wait">
+          {isSpeaking ? (
+            <motion.div
+              key="audio-bar"
+              className={styles.audioBarWrapper}
+              initial={{ opacity: 0, y: 10 }}
+              animate={{ opacity: 1, y: 0 }}
+              exit={{ opacity: 0, y: -10 }}
+              transition={{ duration: 0.2 }}
             >
-              <Play size={20} fill="currentColor" />
-            </motion.button>
+              <AudioBar
+                isPaused={isPaused}
+                onPause={onPauseSpeech || (() => {})}
+                onResume={onResumeSpeech || (() => {})}
+                onStop={onStopSpeech || (() => {})}
+              />
+            </motion.div>
+          ) : (
+            <motion.div
+              key="actions"
+              className={styles.actionsRow}
+              initial={{ opacity: 0, y: -10 }}
+              animate={{ opacity: 1, y: 0 }}
+              exit={{ opacity: 0, y: 10 }}
+              transition={{ duration: 0.2 }}
+            >
+              {rating && (
+                <span className={styles.ratingBadge}>
+                  ★ {rating}
+                </span>
+              )}
+              <div className={styles.actions}>
+                {placeDetails?.guide && (
+                  <motion.button
+                    className={`${styles.iconButton} ${styles.playButton}`}
+                    onClick={handlePlayGuide}
+                    aria-label={t('placeCard.playGuide')}
+                    initial={{ opacity: 0, scale: 0 }}
+                    animate={{ opacity: 1, scale: 1 }}
+                    whileHover={{ scale: 1.15 }}
+                    whileTap={{ scale: 0.9 }}
+                  >
+                    <Play size={20} fill="currentColor" />
+                  </motion.button>
+                )}
+                <motion.button
+                  className={`${styles.iconButton} ${styles.aiButton} ${isExpanded ? styles.active : ''}`}
+                  onClick={handleGenAI}
+                  aria-label={isExpanded ? t('placeCard.closeAiDetails') : t('placeCard.askAi')}
+                  whileHover={{ scale: 1.15 }}
+                  whileTap={{ scale: 0.9 }}
+                >
+                  <img src={GenAIIcon} alt="" className={styles.svgIcon} />
+                </motion.button>
+
+                <motion.button
+                  className={`${styles.iconButton} ${styles.wikiButton}`}
+                  onClick={handleWiki}
+                  aria-label={t('placeCard.viewOnWikipedia')}
+                  whileHover={{ scale: 1.15 }}
+                  whileTap={{ scale: 0.9 }}
+                >
+                  <img src={WikiIcon} alt="" className={styles.svgIcon} />
+                </motion.button>
+
+                <motion.button
+                  className={`${styles.iconButton} ${styles.mapsButton}`}
+                  onClick={handleMaps}
+                  aria-label={t('placeCard.openInMaps')}
+                  whileHover={{ scale: 1.15 }}
+                  whileTap={{ scale: 0.9 }}
+                >
+                  <Navigation size={20} />
+                </motion.button>
+              </div>
+            </motion.div>
           )}
-          <motion.button
-            className={`${styles.iconButton} ${styles.aiButton} ${isExpanded ? styles.active : ''}`}
-            onClick={handleGenAI}
-            aria-label={isExpanded ? t('placeCard.closeAiDetails') : t('placeCard.askAi')}
-            whileHover={{ scale: 1.15 }}
-            whileTap={{ scale: 0.9 }}
-          >
-            <img src={GenAIIcon} alt="" className={styles.svgIcon} />
-          </motion.button>
-
-
-
-          <motion.button
-            className={`${styles.iconButton} ${styles.wikiButton}`}
-            onClick={handleWiki}
-            aria-label={t('placeCard.viewOnWikipedia')}
-            whileHover={{ scale: 1.15 }}
-            whileTap={{ scale: 0.9 }}
-          >
-            <img src={WikiIcon} alt="" className={styles.svgIcon} />
-          </motion.button>
-
-          <motion.button
-            className={`${styles.iconButton} ${styles.mapsButton}`}
-            onClick={handleMaps}
-            aria-label={t('placeCard.openInMaps')}
-            whileHover={{ scale: 1.15 }}
-            whileTap={{ scale: 0.9 }}
-          >
-            <Navigation size={20} />
-          </motion.button>
-        </div>
+        </AnimatePresence>
       </div>
     </motion.li>
   )

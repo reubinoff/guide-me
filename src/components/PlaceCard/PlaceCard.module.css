@@ -99,6 +99,20 @@
   align-items: center;
   justify-content: space-between;
   padding: 0 14px 10px 14px;
+  min-height: 56px;
+}
+
+/* Audio bar wrapper when speaking */
+.audioBarWrapper {
+  width: 100%;
+}
+
+/* Actions row container */
+.actionsRow {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  width: 100%;
 }
 
 .ratingBadge {
@@ -166,6 +180,24 @@
 
 .playButton:hover {
   color: #34D399;
+}
+
+.playButton.speaking {
+  color: #EF4444;
+  animation: pulse 1.5s ease-in-out infinite;
+}
+
+.playButton.speaking:hover {
+  color: #F87171;
+}
+
+@keyframes pulse {
+  0%, 100% {
+    opacity: 1;
+  }
+  50% {
+    opacity: 0.6;
+  }
 }
 
 .wikiButton {

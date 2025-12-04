@@ -25,11 +25,17 @@
         "closeAiDetails": "Close AI details",
         "askAi": "Ask AI about this place",
         "playGuide": "Play audio guide",
+        "stopGuide": "Stop audio guide",
         "viewOnWikipedia": "View on Wikipedia",
         "openInMaps": "Open in Maps"
     },
     "distance": {
         "km": "km",
         "m": "m"
+    },
+    "audioBar": {
+        "pause": "Pause",
+        "resume": "Resume",
+        "stop": "Stop"
     }
 }

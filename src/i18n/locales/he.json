@@ -25,11 +25,17 @@
         "closeAiDetails": "סגור פרטי AI",
         "askAi": "שאל את ה-AI על מקום זה",
         "playGuide": "הפעל מדריך קולי",
+        "stopGuide": "עצור מדריך קולי",
         "viewOnWikipedia": "צפה בוויקיפדיה",
         "openInMaps": "פתח במפות"
     },
     "distance": {
         "km": "ק״מ",
         "m": "מ׳"
+    },
+    "audioBar": {
+        "pause": "השהה",
+        "resume": "המשך",
+        "stop": "עצור"
     }
 }

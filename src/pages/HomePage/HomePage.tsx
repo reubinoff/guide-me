@@ -1,8 +1,8 @@
-import { useCallback, useState } from 'react'
+import { useCallback, useEffect, useState } from 'react'
 import { useTranslation } from 'react-i18next'
 import { motion } from 'framer-motion'
 import { Alert, BottomSheet, GuideButton, MapBackground, PlaceCard, RadiusSlider } from '../../components'
-import { usePlaces } from '../../hooks'
+import { useLanguage, usePlaces, useSpeech } from '../../hooks'
 import { fetchPlaceDetails } from '../../api'
 import type { Place, PlaceDetails } from '../../types'
 import styles from './HomePage.module.css'
@@ -35,6 +35,9 @@ const saveCachedDetails = (details: Record<string, PlaceDetails>): void => {
 export function HomePage() {
   const { t } = useTranslation()
   const { data, isLoading, error, fetchData, reset } = usePlaces()
+  const { currentLanguage } = useLanguage()
+  const { speak, stop, pause, resume, isSpeaking, isPaused } = useSpeech()
+
   // Key to force GuideButton re-mount and replay animation
   const [buttonKey, setButtonKey] = useState(0)
   const [radius, setRadius] = useState(DEFAULT_RADIUS)
@@ -44,27 +47,43 @@ export function HomePage() {
   const [isLoadingDetails, setIsLoadingDetails] = useState(false)
   const [placeDetailsMap, setPlaceDetailsMap] = useState<Record<string, PlaceDetails>>(loadCachedDetails)
 
+  // Speech state - track which place is currently speaking
+  const [speakingPlaceId, setSpeakingPlaceId] = useState<string | null>(null)
+
+  // Clear speakingPlaceId when speech ends naturally
+  useEffect(() => {
+    if (!isSpeaking && speakingPlaceId) {
+      setSpeakingPlaceId(null)
+    }
+  }, [isSpeaking, speakingPlaceId])
+
   const handleGuideMe = useCallback(() => {
     fetchData(radius)
   }, [fetchData, radius])
 
   const handleBack = useCallback(() => {
     reset()
+    // Stop any ongoing speech
+    stop()
+    setSpeakingPlaceId(null)
     // Reset GenAI state
     setExpandedPlaceId(null)
     setPlaceDetailsMap({})
     // Increment key to force re-mount and replay entrance animation
     setButtonKey((prev) => prev + 1)
-  }, [reset])
+  }, [reset, stop])
 
   const handleAlertClose = useCallback(() => {
     reset()
+    // Stop any ongoing speech
+    stop()
+    setSpeakingPlaceId(null)
     // Reset GenAI state
     setExpandedPlaceId(null)
     setPlaceDetailsMap({})
     // Increment key to replay button animation after alert
     setButtonKey((prev) => prev + 1)
-  }, [reset])
+  }, [reset, stop])
 
   const handleGenAI = useCallback(async (place: Place) => {
     const cacheKey = getPlaceCacheKey(place)
@@ -140,10 +159,31 @@ export function HomePage() {
   }, [])
 
   const handlePlayGuide = useCallback((place: Place, guide: string) => {
-    console.log('Play guide clicked for:', place.name)
-    console.log('Guide content:', guide)
-    // TODO: Implement audio playback for the guide
-  }, [])
+    // If this place is already speaking, stop it
+    if (speakingPlaceId === place.place_id && isSpeaking) {
+      stop()
+      setSpeakingPlaceId(null)
+      return
+    }
+
+    // Stop any other speech and start this one
+    stop()
+    setSpeakingPlaceId(place.place_id)
+    speak(guide, currentLanguage)
+  }, [speakingPlaceId, isSpeaking, stop, speak, currentLanguage])
+
+  const handlePauseSpeech = useCallback(() => {
+    pause()
+  }, [pause])
+
+  const handleResumeSpeech = useCallback(() => {
+    resume()
+  }, [resume])
+
+  const handleStopSpeech = useCallback(() => {
+    stop()
+    setSpeakingPlaceId(null)
+  }, [stop])
 
   return (
     <div className={styles.container}>
@@ -197,6 +237,11 @@ export function HomePage() {
                 isLoadingDetails={expandedPlaceId === place.place_id && isLoadingDetails}
                 placeDetails={placeDetailsMap[getPlaceCacheKey(place)] || null}
                 onCollapse={handleCollapse}
+                isSpeaking={speakingPlaceId === place.place_id && isSpeaking}
+                isPaused={speakingPlaceId === place.place_id && isPaused}
+                onPauseSpeech={handlePauseSpeech}
+                onResumeSpeech={handleResumeSpeech}
+                onStopSpeech={handleStopSpeech}
               />
             ))}
           </ul>
