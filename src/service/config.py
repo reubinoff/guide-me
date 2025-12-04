@@ -4,13 +4,25 @@ from pydantic import Field
 from pydantic_settings import BaseSettings, SettingsConfigDict
 
 
-class ServiceConfig(BaseSettings):
+class AzureConfig(BaseSettings):
+    openai_endpoint: str = Field(..., description="Azure OpenAI endpoint")
+    openai_api_key: str = Field(..., description="Azure OpenAI API key")
+    openai_api_version: str = "2024-12-01-preview"
+    model_name: str = "gpt-5.1-chat"
+    openai_max_tokens: int = Field(800, gt=0)
+
+    model_config = SettingsConfigDict(
+        env_prefix="AZURE_",
+    )
+
+
+class GoogleMapsConfig(BaseSettings):
+    maps_api_key: str = Field(..., description="Google Maps API key")
+
+    min_user_ratings_total: int = Field(10, gt=0)
+    min_rating: float = Field(2.5, ge=0, le=5)
     radius_in_meters: int = 60
     max_results_per_location: int = 10
-    min_user_ratings_total: int = 10
-    min_rating: float = 2.5
-
-    google_maps_api_key: str = Field(..., description="Google Maps API key")
 
     default_place_types: list[str] = Field(
         default=[
@@ -72,18 +84,20 @@ class ServiceConfig(BaseSettings):
         description="Exclude services and amenities - focus only on tour destinations (max 50 types for new API)",
     )
 
+    model_config = SettingsConfigDict(
+        env_prefix="GOOGLE_",
+    )
+
+
+class ServiceConfig(BaseSettings):
+    # cloud
+    google_maps: GoogleMapsConfig = Field(default_factory=GoogleMapsConfig, description="Google Maps configuration")
+    azure: AzureConfig = Field(default_factory=AzureConfig, description="Azure OpenAI configuration")
+
     logfire_token: str | None = Field(None, description="Logfire token for logging")
     log_level: str = Field("INFO", description="Logging level")
     service_name: str = Field("guide-me", description="Service name for logging")
     environment: str = Field("development", description="Environment")
-
-    azure_openai_endpoint: str = Field(..., description="Azure OpenAI endpoint base URL")
-    azure_openai_api_key: str = Field(..., description="Azure OpenAI API key")
-    azure_openai_api_version: str = "2024-12-01-preview"
-
-    azure_model_name: str = "gpt-5.1-chat"
-
-    azure_openai_max_tokens: int = Field(800, gt=0)
 
     model_config = SettingsConfigDict(
         env_file=["dev.env"],

@@ -19,7 +19,7 @@ class GenAiAgentGuide:
     def __init__(self) -> None:
         self.cfg = get_config()
         self._default_model_settings: ModelSettings = {
-            "max_tokens": self.cfg.azure_openai_max_tokens,
+            "max_tokens": self.cfg.azure.openai_max_tokens,
         }
 
     async def get_place_details(self, request: PlaceDetailsAiRequest) -> PlaceDetailsAiResponse:

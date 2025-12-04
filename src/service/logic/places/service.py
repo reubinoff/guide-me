@@ -18,8 +18,8 @@ from service.models.location import (
 
 class GoogleMapsService:
     def __init__(self) -> None:
-        self.cfg = get_config()
-        self.api_key = self.cfg.google_maps_api_key
+        self.cfg = get_config().google_maps
+        self.api_key = self.cfg.maps_api_key
         self.places_client = PlacesClient(api_key=self.api_key)
 
         logfire.info(
@@ -74,7 +74,7 @@ class GoogleMapsService:
     async def find_nearby_places(
         self,
         coordinates: Coordinates,
-        radius: RadiusType = get_config().radius_in_meters,
+        radius: RadiusType = get_config().google_maps.radius_in_meters,
     ) -> NearbySearchResult:
         try:
             geocoding = await self.reverse_geocode(coordinates)

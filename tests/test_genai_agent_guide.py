@@ -104,7 +104,7 @@ class TestGenAiAgentGuide:
         ):
             mock_agent.run = AsyncMock(return_value=mock_agent_result)
             mock_cfg = MagicMock()
-            mock_cfg.azure_openai_max_tokens = 1000
+            mock_cfg.azure.openai_max_tokens = 1000
             mock_config.return_value = mock_cfg
 
             guide = GenAiAgentGuide()

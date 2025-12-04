@@ -7,6 +7,12 @@ from service.utils import setup_logfire
 routers = [health_router, location_router, gen_ai_router]
 
 
+# @asynccontextmanager
+# async def lifespan(app: FastAPI) -> AsyncGenerator[None]:
+#     init_tables(get_config())
+#     yield
+
+
 app = FastAPI(
     title="Guide Me",
     description="A guide for the user",
