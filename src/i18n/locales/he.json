@@ -1,0 +1,34 @@
+{
+  "common": {
+    "loading": "טוען...",
+    "error": "שגיאה",
+    "ok": "אישור",
+    "gotIt": "הבנתי",
+    "close": "סגור",
+    "back": "חזרה"
+  },
+  "home": {
+    "guideMe": "הדרך אותי",
+    "testMode": "🧪 מצב בדיקה",
+    "foundPlaces": "נמצאו {{count}} מקומות",
+    "foundPlaces_one": "נמצא מקום {{count}}",
+    "locationRequired": "נדרש מיקום"
+  },
+  "radius": {
+    "meters": "מ׳"
+  },
+  "placeCard": {
+    "generatingInsights": "מייצר תובנות AI...",
+    "summary": "תקציר",
+    "highlights": "נקודות עיקריות",
+    "collapseDetails": "כווץ פרטים",
+    "closeAiDetails": "סגור פרטי AI",
+    "askAi": "שאל את ה-AI על מקום זה",
+    "viewOnWikipedia": "צפה בוויקיפדיה",
+    "openInMaps": "פתח במפות"
+  },
+  "distance": {
+    "km": "ק״מ",
+    "m": "מ׳"
+  }
+}

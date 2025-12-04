@@ -1,4 +1,7 @@
+import { useEffect } from 'react'
+import { useTranslation } from 'react-i18next'
 import { HomePage } from './pages'
+import { useLanguage } from './hooks'
 
 const TEST_BANNER_HEIGHT = 24
 
@@ -31,13 +34,20 @@ const contentWrapperStyle: React.CSSProperties = {
 }
 
 function App() {
+  const { t } = useTranslation()
+  const { isRtl } = useLanguage()
   const isDevMode = import.meta.env.DEV
+
+  // Update document direction on mount and when language changes
+  useEffect(() => {
+    document.documentElement.dir = isRtl ? 'rtl' : 'ltr'
+  }, [isRtl])
 
   if (isDevMode) {
     return (
       <>
         <div style={testModeBannerStyle}>
-          🧪 Test Mode
+          {t('home.testMode')}
         </div>
         <div style={contentWrapperStyle}>
           <HomePage />

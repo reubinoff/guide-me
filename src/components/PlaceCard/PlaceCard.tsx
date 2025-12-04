@@ -1,4 +1,5 @@
 import { motion, AnimatePresence } from 'framer-motion'
+import { useTranslation } from 'react-i18next'
 import { Navigation, Pin, Sparkles, ChevronUp, Loader2 } from 'lucide-react'
 import type { Place, PlaceDetails } from '../../types'
 import styles from './PlaceCard.module.css'
@@ -30,12 +31,14 @@ export function PlaceCard({
   placeDetails = null,
   onCollapse
 }: PlaceCardProps) {
+  const { t } = useTranslation()
+
   // Format distance with appropriate unit
   const formatDistance = (meters: number) => {
     if (meters >= 1000) {
-      return `${(meters / 1000).toFixed(1)} km`
+      return `${(meters / 1000).toFixed(1)} ${t('distance.km')}`
     }
-    return `${Math.round(meters)} m`
+    return `${Math.round(meters)} ${t('distance.m')}`
   }
 
   // Calculate distance color with multi-stop gradient
@@ -158,7 +161,7 @@ export function PlaceCard({
             animate={{ opacity: 1, scale: 1 }}
             whileHover={{ scale: 1.1 }}
             whileTap={{ scale: 0.9 }}
-            aria-label="Collapse details"
+            aria-label={t('placeCard.collapseDetails')}
           >
             <ChevronUp size={18} />
           </motion.button>
@@ -183,7 +186,7 @@ export function PlaceCard({
                 >
                   <Loader2 size={24} className={styles.loadingIcon} />
                 </motion.div>
-                <span className={styles.loadingText}>Generating AI insights...</span>
+                <span className={styles.loadingText}>{t('placeCard.generatingInsights')}</span>
               </div>
             ) : placeDetails ? (
               <div className={styles.detailsContent}>
@@ -191,7 +194,7 @@ export function PlaceCard({
                 <div className={styles.summarySection}>
                   <div className={styles.sectionHeader}>
                     <Sparkles size={14} className={styles.sectionIcon} />
-                    <span>Summary</span>
+                    <span>{t('placeCard.summary')}</span>
                   </div>
                   <p className={styles.summaryText}>{placeDetails.summary}</p>
                 </div>
@@ -201,7 +204,7 @@ export function PlaceCard({
                   <div className={styles.highlightsSection}>
                     <div className={styles.sectionHeader}>
                       <Sparkles size={14} className={styles.sectionIcon} />
-                      <span>Highlights</span>
+                      <span>{t('placeCard.highlights')}</span>
                     </div>
                     <ul className={styles.highlightsList}>
                       {placeDetails.highlights.map((highlight, idx) => (
@@ -236,7 +239,7 @@ export function PlaceCard({
           <motion.button
             className={`${styles.iconButton} ${styles.aiButton} ${isExpanded ? styles.active : ''}`}
             onClick={handleGenAI}
-            aria-label={isExpanded ? "Close AI details" : "Ask AI about this place"}
+            aria-label={isExpanded ? t('placeCard.closeAiDetails') : t('placeCard.askAi')}
             whileHover={{ scale: 1.15 }}
             whileTap={{ scale: 0.9 }}
           >
@@ -246,7 +249,7 @@ export function PlaceCard({
           <motion.button
             className={`${styles.iconButton} ${styles.wikiButton}`}
             onClick={handleWiki}
-            aria-label="View on Wikipedia"
+            aria-label={t('placeCard.viewOnWikipedia')}
             whileHover={{ scale: 1.15 }}
             whileTap={{ scale: 0.9 }}
           >
@@ -256,7 +259,7 @@ export function PlaceCard({
           <motion.button
             className={`${styles.iconButton} ${styles.mapsButton}`}
             onClick={handleMaps}
-            aria-label="Open in Maps"
+            aria-label={t('placeCard.openInMaps')}
             whileHover={{ scale: 1.15 }}
             whileTap={{ scale: 0.9 }}
           >

@@ -175,3 +175,37 @@ button {
   overscroll-behavior: contain;
   -webkit-overflow-scrolling: touch;
 }
+
+/* RTL Support */
+html[dir="rtl"] {
+  /* Flip directional properties for RTL languages */
+  direction: rtl;
+}
+
+/* RTL-aware utilities */
+@layer utilities {
+  .rtl-flip {
+    transform: scaleX(1);
+  }
+
+  html[dir="rtl"] .rtl-flip {
+    transform: scaleX(-1);
+  }
+
+  /* Margin/padding logical properties for RTL support */
+  .space-start-1 {
+    margin-inline-start: 0.25rem;
+  }
+
+  .space-end-1 {
+    margin-inline-end: 0.25rem;
+  }
+
+  .space-start-2 {
+    margin-inline-start: 0.5rem;
+  }
+
+  .space-end-2 {
+    margin-inline-end: 0.5rem;
+  }
+}

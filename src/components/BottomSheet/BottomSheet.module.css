@@ -100,3 +100,13 @@
 .content::-webkit-scrollbar-thumb:hover {
   background: var(--glass-border-light);
 }
+
+/* RTL Support */
+:global(html[dir="rtl"]) .header {
+  text-align: right;
+}
+
+:global(html[dir="rtl"]) .title,
+:global(html[dir="rtl"]) .subtitle {
+  text-align: right;
+}

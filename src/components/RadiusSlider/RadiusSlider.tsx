@@ -1,4 +1,5 @@
 import { useState } from 'react'
+import { useTranslation } from 'react-i18next'
 import styles from './RadiusSlider.module.css'
 
 interface RadiusSliderProps {
@@ -16,6 +17,7 @@ export function RadiusSlider({
   max = 200,
   disabled = false,
 }: RadiusSliderProps) {
+  const { t } = useTranslation()
   const [isActive, setIsActive] = useState(false)
 
   const handleChange = (e: React.ChangeEvent<HTMLInputElement>) => {
@@ -29,7 +31,7 @@ export function RadiusSlider({
     <div className={styles.container}>
       <div className={`${styles.valueDisplay} ${isActive ? styles.active : ''}`}>
         <span className={styles.value}>{value}</span>
-        <span className={styles.unit}>m</span>
+        <span className={styles.unit}>{t('radius.meters')}</span>
       </div>
 
       <div className={styles.sliderWrapper}>
@@ -55,8 +57,8 @@ export function RadiusSlider({
       </div>
 
       <div className={styles.range}>
-        <span>{min}m</span>
-        <span>{max}m</span>
+        <span>{min}{t('radius.meters')}</span>
+        <span>{max}{t('radius.meters')}</span>
       </div>
     </div>
   )

@@ -1,4 +1,5 @@
 import { useCallback, useState } from 'react'
+import { useTranslation } from 'react-i18next'
 import { motion } from 'framer-motion'
 import { Alert, BottomSheet, GuideButton, MapBackground, PlaceCard, RadiusSlider } from '../../components'
 import { usePlaces } from '../../hooks'
@@ -32,6 +33,7 @@ const saveCachedDetails = (details: Record<string, PlaceDetails>): void => {
 }
 
 export function HomePage() {
+  const { t } = useTranslation()
   const { data, isLoading, error, fetchData, reset } = usePlaces()
   // Key to force GuideButton re-mount and replay animation
   const [buttonKey, setButtonKey] = useState(0)
@@ -147,6 +149,7 @@ export function HomePage() {
             key={buttonKey}
             onClick={handleGuideMe}
             isLoading={isLoading}
+            label={t('home.guideMe')}
           />
         </div>
       )}
@@ -169,7 +172,7 @@ export function HomePage() {
       <BottomSheet
         isOpen={!!data}
         onClose={handleBack}
-        title={data ? `Found ${data.total_found} places` : undefined}
+        title={data ? t('home.foundPlaces', { count: data.total_found }) : undefined}
         subtitle={data?.query_address}
       >
         {data && (
@@ -195,9 +198,9 @@ export function HomePage() {
 
       {error && (
         <Alert
-          title="Location Required"
+          title={t('home.locationRequired')}
           message={error}
-          buttonText="Got it"
+          buttonText={t('common.gotIt')}
           onClose={handleAlertClose}
         />
       )}
