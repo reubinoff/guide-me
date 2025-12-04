@@ -123,14 +123,16 @@
   font-size: 0.85rem;
   font-weight: 600;
   font-variant-numeric: tabular-nums;
-  order: 1;
+}
+
+.ratingStar {
+  line-height: 1;
 }
 
 /* Compact icon actions */
 .actions {
   display: flex;
   gap: 20px;
-  order: 2;
 }
 
 .iconButton {
@@ -380,27 +382,36 @@
   flex-direction: row-reverse;
 }
 
-:global(html[dir="rtl"]) .actions {
+:global(html[dir="rtl"]) .actionsRow {
   flex-direction: row-reverse;
-  order: 1;
 }
 
-/* Reverse button order for RTL */
-:global(html[dir="rtl"]) .aiButton {
-  order: 3;
-}
-
-:global(html[dir="rtl"]) .playButton {
-  order: 4;
-}
-
-:global(html[dir="rtl"]) .wikiButton {
+:global(html[dir="rtl"]) .ratingBadge {
   order: 2;
 }
 
-:global(html[dir="rtl"]) .mapsButton {
+:global(html[dir="rtl"]) .actions {
   order: 1;
+  flex-direction: row-reverse;
 }
+
+/* Reverse button order for RTL - navigation first (left), play last (right) */
+:global(html[dir="rtl"]) .playButton {
+  order: 4 !important;
+}
+
+:global(html[dir="rtl"]) .aiButton {
+  order: 3 !important;
+}
+
+:global(html[dir="rtl"]) .wikiButton {
+  order: 2 !important;
+}
+
+:global(html[dir="rtl"]) .mapsButton {
+  order: 1 !important;
+}
+
 
 :global(html[dir="rtl"]) .mainContent {
   flex-direction: row-reverse;
@@ -420,8 +431,8 @@
   order: 1;
 }
 
-/* Reverse bottomRow children order for RTL */
-:global(html[dir="rtl"]) .ratingBadge {
+/* Reverse rating badge star position for RTL */
+:global(html[dir="rtl"]) .ratingStar {
   order: 2;
 }
 

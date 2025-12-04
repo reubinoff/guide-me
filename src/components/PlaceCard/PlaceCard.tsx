@@ -278,7 +278,8 @@ export function PlaceCard({
             >
               {rating && (
                 <span className={styles.ratingBadge}>
-                  ★ {rating}
+                  <span className={styles.ratingStar}>★</span>
+                  <span>{rating}</span>
                 </span>
               )}
               <div className={styles.actions}>

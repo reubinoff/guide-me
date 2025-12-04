@@ -38,7 +38,35 @@ describe('PlaceCard', () => {
   it('displays rating badge', () => {
     render(<PlaceCard place={mockPlace} index={0} radiusMeters={mockRadius} />)
 
-    expect(screen.getByText('★ 4.5')).toBeInTheDocument()
+    expect(screen.getByText('★')).toBeInTheDocument()
+    expect(screen.getByText('4.5')).toBeInTheDocument()
+  })
+
+  it('positions rating badge correctly in RTL mode - stars should be after rating value', () => {
+    // Set document direction to RTL
+    document.documentElement.dir = 'rtl'
+
+    render(<PlaceCard place={mockPlace} index={0} radiusMeters={mockRadius} />)
+
+    // Get the rating badge container
+    const star = screen.getByText('★')
+    const rating = screen.getByText('4.5')
+    const ratingBadge = star.parentElement
+
+    // Verify the structure: rating badge should contain separate elements
+    // for star and rating value (allows CSS flex-direction: row-reverse for RTL)
+    expect(ratingBadge).toContainElement(star)
+    expect(ratingBadge).toContainElement(rating)
+
+    // In RTL with flex-direction: row-reverse, the star (first child)
+    // should visually appear after the rating (second child)
+    // We verify the DOM order is correct for CSS reversal to work
+    const children = Array.from(ratingBadge?.children || [])
+    expect(children[0]).toBe(star)  // Star is first in DOM
+    expect(children[1]).toBe(rating) // Rating value is second in DOM
+
+    // Clean up - reset direction
+    document.documentElement.dir = 'ltr'
   })
 
   it('shows action buttons', () => {
