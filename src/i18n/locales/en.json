@@ -1,34 +1,35 @@
 {
-  "common": {
-    "loading": "Loading...",
-    "error": "Error",
-    "ok": "OK",
-    "gotIt": "Got it",
-    "close": "Close",
-    "back": "Back"
-  },
-  "home": {
-    "guideMe": "GUIDE ME",
-    "testMode": "🧪 Test Mode",
-    "foundPlaces": "Found {{count}} places",
-    "foundPlaces_one": "Found {{count}} place",
-    "locationRequired": "Location Required"
-  },
-  "radius": {
-    "meters": "m"
-  },
-  "placeCard": {
-    "generatingInsights": "Generating AI insights...",
-    "summary": "Summary",
-    "highlights": "Highlights",
-    "collapseDetails": "Collapse details",
-    "closeAiDetails": "Close AI details",
-    "askAi": "Ask AI about this place",
-    "viewOnWikipedia": "View on Wikipedia",
-    "openInMaps": "Open in Maps"
-  },
-  "distance": {
-    "km": "km",
-    "m": "m"
-  }
+    "common": {
+        "loading": "Loading...",
+        "error": "Error",
+        "ok": "OK",
+        "gotIt": "Got it",
+        "close": "Close",
+        "back": "Back"
+    },
+    "home": {
+        "guideMe": "GUIDE ME",
+        "testMode": "🧪 Test Mode",
+        "foundPlaces": "Found {{count}} places",
+        "foundPlaces_one": "Found {{count}} place",
+        "locationRequired": "Location Required"
+    },
+    "radius": {
+        "meters": "m"
+    },
+    "placeCard": {
+        "generatingInsights": "Generating AI insights...",
+        "summary": "Summary",
+        "highlights": "Highlights",
+        "collapseDetails": "Collapse details",
+        "closeAiDetails": "Close AI details",
+        "askAi": "Ask AI about this place",
+        "playGuide": "Play audio guide",
+        "viewOnWikipedia": "View on Wikipedia",
+        "openInMaps": "Open in Maps"
+    },
+    "distance": {
+        "km": "km",
+        "m": "m"
+    }
 }

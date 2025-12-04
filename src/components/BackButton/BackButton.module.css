@@ -39,3 +39,16 @@
 .text {
   line-height: 1;
 }
+
+/* RTL Support */
+:global(html[dir="rtl"]) .button {
+  flex-direction: row-reverse;
+}
+
+:global(html[dir="rtl"]) .button:hover {
+  transform: translateX(2px);
+}
+
+:global(html[dir="rtl"]) .icon {
+  transform: scaleX(-1);
+}

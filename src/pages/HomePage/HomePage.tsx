@@ -139,6 +139,12 @@ export function HomePage() {
     )
   }, [])
 
+  const handlePlayGuide = useCallback((place: Place, guide: string) => {
+    console.log('Play guide clicked for:', place.name)
+    console.log('Guide content:', guide)
+    // TODO: Implement audio playback for the guide
+  }, [])
+
   return (
     <div className={styles.container}>
       <MapBackground blur={data ? 3 : 0} brightness={data ? 0.7 : 0.4} />
@@ -184,6 +190,7 @@ export function HomePage() {
                 index={index}
                 radiusMeters={data.radius_meters}
                 onGenAI={handleGenAI}
+                onPlayGuide={handlePlayGuide}
                 onWiki={handleWiki}
                 onMaps={handleMaps}
                 isExpanded={expandedPlaceId === place.place_id}

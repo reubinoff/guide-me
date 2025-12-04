@@ -1,6 +1,6 @@
 import { motion, AnimatePresence } from 'framer-motion'
 import { useTranslation } from 'react-i18next'
-import { Navigation, Pin, Sparkles, ChevronUp, Loader2 } from 'lucide-react'
+import { Navigation, Pin, Sparkles, ChevronUp, Loader2, Play } from 'lucide-react'
 import type { Place, PlaceDetails } from '../../types'
 import styles from './PlaceCard.module.css'
 import WikiIcon from '../../assets/wiki.svg'
@@ -11,6 +11,7 @@ interface PlaceCardProps {
   index: number
   radiusMeters: number
   onGenAI?: (place: Place) => void
+  onPlayGuide?: (place: Place, guide: string) => void
   onWiki?: (place: Place) => void
   onMaps?: (place: Place) => void
   isExpanded?: boolean
@@ -24,6 +25,7 @@ export function PlaceCard({
   index,
   radiusMeters,
   onGenAI,
+  onPlayGuide,
   onWiki,
   onMaps,
   isExpanded = false,
@@ -105,6 +107,13 @@ export function PlaceCard({
   const handleMaps = (e: React.MouseEvent) => {
     e.stopPropagation()
     onMaps?.(place)
+  }
+
+  const handlePlayGuide = (e: React.MouseEvent) => {
+    e.stopPropagation()
+    if (placeDetails?.guide) {
+      onPlayGuide?.(place, placeDetails.guide)
+    }
   }
 
   const handleCollapse = (e: React.MouseEvent) => {
@@ -236,6 +245,19 @@ export function PlaceCard({
           </span>
         )}
         <div className={styles.actions}>
+        {placeDetails?.guide && (
+            <motion.button
+              className={`${styles.iconButton} ${styles.playButton}`}
+              onClick={handlePlayGuide}
+              aria-label={t('placeCard.playGuide')}
+              initial={{ opacity: 0, scale: 0 }}
+              animate={{ opacity: 1, scale: 1 }}
+              whileHover={{ scale: 1.15 }}
+              whileTap={{ scale: 0.9 }}
+            >
+              <Play size={20} fill="currentColor" />
+            </motion.button>
+          )}
           <motion.button
             className={`${styles.iconButton} ${styles.aiButton} ${isExpanded ? styles.active : ''}`}
             onClick={handleGenAI}
@@ -245,6 +267,8 @@ export function PlaceCard({
           >
             <img src={GenAIIcon} alt="" className={styles.svgIcon} />
           </motion.button>
+
+
 
           <motion.button
             className={`${styles.iconButton} ${styles.wikiButton}`}

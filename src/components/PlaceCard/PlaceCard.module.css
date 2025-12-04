@@ -42,6 +42,7 @@
 .thumbnailWrapper {
   position: relative;
   flex-shrink: 0;
+  order: 1;
 }
 
 .thumbnail {
@@ -80,6 +81,7 @@
   display: flex;
   flex-direction: column;
   gap: 8px;
+  order: 2;
 }
 
 .name {
@@ -107,12 +109,14 @@
   font-size: 0.85rem;
   font-weight: 600;
   font-variant-numeric: tabular-nums;
+  order: 1;
 }
 
 /* Compact icon actions */
 .actions {
   display: flex;
   gap: 20px;
+  order: 2;
 }
 
 .iconButton {
@@ -142,7 +146,11 @@
   transition: filter 0.2s ease, transform 0.2s ease;
 }
 
-/* Button-specific hover effects */
+/* Button-specific hover effects and ordering */
+.aiButton {
+  order: 2;
+}
+
 .aiButton:hover {
   color: #9B5DE5;
 }
@@ -151,12 +159,29 @@
   filter: invert(57%) sepia(51%) saturate(1662%) hue-rotate(232deg) brightness(92%) contrast(90%);
 }
 
+.playButton {
+  order: 1;
+  color: #10B981;
+}
+
+.playButton:hover {
+  color: #34D399;
+}
+
+.wikiButton {
+  order: 3;
+}
+
 .wikiButton:hover {
   color: var(--color-text-primary);
 }
 
 .wikiButton:hover .svgIcon {
   filter: invert(1) brightness(1);
+}
+
+.mapsButton {
+  order: 4;
 }
 
 .mapsButton:hover {
@@ -197,6 +222,7 @@
   color: var(--color-text-secondary);
   transition: all 0.2s ease;
   flex-shrink: 0;
+  order: 3;
 }
 
 .collapseButton:hover {
@@ -324,8 +350,54 @@
 
 :global(html[dir="rtl"]) .actions {
   flex-direction: row-reverse;
+  order: 1;
+}
+
+/* Reverse button order for RTL */
+:global(html[dir="rtl"]) .aiButton {
+  order: 3;
+}
+
+:global(html[dir="rtl"]) .playButton {
+  order: 4;
+}
+
+:global(html[dir="rtl"]) .wikiButton {
+  order: 2;
+}
+
+:global(html[dir="rtl"]) .mapsButton {
+  order: 1;
 }
 
 :global(html[dir="rtl"]) .mainContent {
+  flex-direction: row-reverse;
+}
+
+/* Reverse mainContent children order for RTL */
+:global(html[dir="rtl"]) .thumbnailWrapper {
+  order: 3;
+}
+
+:global(html[dir="rtl"]) .info {
+  order: 2;
+  text-align: right;
+}
+
+:global(html[dir="rtl"]) .collapseButton {
+  order: 1;
+}
+
+/* Reverse bottomRow children order for RTL */
+:global(html[dir="rtl"]) .ratingBadge {
+  order: 2;
+}
+
+/* Flip directional icons for RTL */
+:global(html[dir="rtl"]) .mapsButton svg {
+  transform: scaleX(-1);
+}
+
+:global(html[dir="rtl"]) .highlightItem {
   flex-direction: row-reverse;
 }

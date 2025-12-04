@@ -206,3 +206,21 @@
     inset 0 2px 6px rgba(255, 255, 255, 0.1),
     inset 0 -2px 6px rgba(0, 0, 0, 0.2);
 }
+
+/* RTL Support */
+:global(html[dir="rtl"]) .slider {
+  direction: rtl;
+}
+
+:global(html[dir="rtl"]) .trackFill {
+  margin-left: auto;
+  margin-right: 0;
+}
+
+:global(html[dir="rtl"]) .trackBackground {
+  transform: scaleX(-1);
+}
+
+:global(html[dir="rtl"]) .range {
+  flex-direction: row-reverse;
+}
