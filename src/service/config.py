@@ -1,7 +1,32 @@
-from functools import cache
+from functools import lru_cache
 
 from pydantic import Field
 from pydantic_settings import BaseSettings, SettingsConfigDict
+
+
+class DBSettings(BaseSettings):
+    hostname: str = Field(..., description="Database hostname")
+    password: str = Field(..., description="Database password")
+    username: str = Field(..., description="Database username")
+    name: str = Field(..., description="Database name")
+    port: int = Field(5432, description="Database port")
+    enforce_ssl_mode: bool = Field(True, description="Enforce SSL mode")
+    echo_enabled: bool = Field(False, description="Enable echo")
+    echo_pool_enabled: bool = Field(False, description="Enable echo pool")
+    pool_size: int = Field(30, description="Database pool size")
+    max_overflow: int = Field(100, description="Database max overflow")
+    timeout: float = Field(60.0, description="Database timeout")
+
+    model_config = SettingsConfigDict(
+        env_prefix="DB_",
+    )
+
+    def build_db_url(self, async_db: bool) -> str:
+        db_adapter = "postgresql+asyncpg" if async_db else "postgresql+psycopg2"
+        url = f"{db_adapter}://{self.username}:{self.password}@{self.hostname}:{self.port}"
+        if self.name:
+            url += f"/{self.name}"
+        return url
 
 
 class AzureConfig(BaseSettings):
@@ -99,12 +124,14 @@ class ServiceConfig(BaseSettings):
     service_name: str = Field("guide-me", description="Service name for logging")
     environment: str = Field("development", description="Environment")
 
+    db: DBSettings = Field(default_factory=DBSettings, description="Database configuration")
+
     model_config = SettingsConfigDict(
         env_file=["dev.env"],
         env_file_encoding="utf-8",
     )
 
 
-@cache
+@lru_cache
 def get_config() -> ServiceConfig:
     return ServiceConfig()

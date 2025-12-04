@@ -62,6 +62,192 @@ def test() -> None:
         sys.exit(0)
 
 
+# Database sub-commands
+db_app = typer.Typer(
+    name="db",
+    help="Database management commands.",
+    add_completion=False,
+)
+app.add_typer(db_app, name="db")
+
+CONTAINER_NAME = "guideme-postgres"
+DB_PORT = 5452
+DB_USERNAME = "guideme"
+DB_PASSWORD = "guideme"  # noqa: S105
+DB_NAME = "guide-me"
+
+
+def _container_exists() -> bool:
+    """Check if the database container exists."""
+    result = subprocess.run(
+        ["docker", "container", "inspect", CONTAINER_NAME],  # noqa: S607
+        capture_output=True,
+        check=False,
+    )
+    return result.returncode == 0
+
+
+def _container_running() -> bool:
+    """Check if the database container is running."""
+    result = subprocess.run(
+        ["docker", "container", "inspect", "-f", "{{.State.Running}}", CONTAINER_NAME],  # noqa: S607
+        capture_output=True,
+        text=True,
+        check=False,
+    )
+    return result.returncode == 0 and result.stdout.strip() == "true"
+
+
+@db_app.command(
+    name="start",
+    help="Start the PostgreSQL database container.",
+)
+def db_start(
+    username: str = typer.Option(DB_USERNAME, "--username", "-u", help="Database username"),
+    password: str = typer.Option(DB_PASSWORD, "--password", "-p", help="Database password"),
+    name: str = typer.Option(DB_NAME, "--name", "-n", help="Database name"),
+    port: int = typer.Option(DB_PORT, "--port", help="Database port"),
+) -> None:
+    typer.secho("Starting PostgreSQL database container...\n", fg=typer.colors.BLUE, bold=True)
+
+    if _container_running():
+        typer.secho(
+            f"Container '{CONTAINER_NAME}' is already running! ✓",
+            fg=typer.colors.GREEN,
+            bold=True,
+        )
+        sys.exit(0)
+
+    if _container_exists():
+        typer.secho(
+            f"Container '{CONTAINER_NAME}' exists but is stopped. Starting it...\n",
+            fg=typer.colors.YELLOW,
+            bold=True,
+        )
+        result = _run_command(["docker", "start", CONTAINER_NAME], "docker start")
+        if not result:
+            sys.exit(1)
+        typer.secho("Docker PostgreSQL container started! 🎉", fg=typer.colors.GREEN, bold=True)
+        sys.exit(0)
+
+    result = _run_command(
+        [
+            "docker",
+            "run",
+            "-d",
+            "--name",
+            CONTAINER_NAME,
+            "-p",
+            f"{port}:5432",
+            "-e",
+            f"POSTGRES_USER={username}",
+            "-e",
+            f"POSTGRES_PASSWORD={password}",
+            "-e",
+            f"POSTGRES_DB={name}",
+            "postgres:18",
+        ],
+        "docker postgres",
+    )
+    if not result:
+        sys.exit(1)
+    typer.secho("Docker PostgreSQL container started! 🎉", fg=typer.colors.GREEN, bold=True)
+
+
+@db_app.command(
+    name="stop",
+    help="Stop the PostgreSQL database container.",
+)
+def db_stop(
+    clean: bool = typer.Option(False, "--clean", "-c", help="Remove the container and its volumes after stopping"),
+) -> None:
+    typer.secho("Stopping PostgreSQL database container...\n", fg=typer.colors.BLUE, bold=True)
+
+    if not _container_exists():
+        typer.secho(
+            f"Container '{CONTAINER_NAME}' does not exist.\n💡 Tip: Run 'cli db start' first to create the container.",
+            fg=typer.colors.YELLOW,
+            bold=True,
+        )
+        sys.exit(0)
+
+    if not _container_running():
+        typer.secho(
+            f"Container '{CONTAINER_NAME}' is already stopped.",
+            fg=typer.colors.YELLOW,
+            bold=True,
+        )
+        if clean:
+            typer.secho("Removing container and volumes...\n", fg=typer.colors.BLUE, bold=True)
+            result = _run_command(["docker", "rm", "-v", CONTAINER_NAME], "docker rm")
+            if not result:
+                sys.exit(1)
+            typer.secho("Container and volumes removed! 🧹", fg=typer.colors.GREEN, bold=True)
+        sys.exit(0)
+
+    result = _run_command(["docker", "stop", CONTAINER_NAME], "docker stop")
+    if not result:
+        sys.exit(1)
+
+    if clean:
+        typer.secho("Removing container and volumes...\n", fg=typer.colors.BLUE, bold=True)
+        result = _run_command(["docker", "rm", "-v", CONTAINER_NAME], "docker rm")
+        if not result:
+            sys.exit(1)
+        typer.secho("Container and volumes removed! 🧹", fg=typer.colors.GREEN, bold=True)
+    else:
+        typer.secho("Docker PostgreSQL container stopped! 🛑", fg=typer.colors.GREEN, bold=True)
+
+
+@db_app.command(
+    name="create-db",
+    help="Create the database schema.",
+)
+def db_create_db(
+    username: str = typer.Option("guideme", "--username", "-u", help="Database username"),
+    name: str = typer.Option("guide-me", "--name", "-n", help="Database name"),
+    port: int = typer.Option(5432, "--port", help="Database port"),
+) -> None:
+    typer.secho("Creating database schema...\n", fg=typer.colors.BLUE, bold=True)
+
+    if not _container_exists():
+        typer.secho(
+            f"Container '{CONTAINER_NAME}' does not exist.\n💡 Tip: Run 'cli db start' first to create the container.",
+            fg=typer.colors.RED,
+            bold=True,
+        )
+        sys.exit(1)
+
+    if not _container_running():
+        typer.secho(
+            f"Container '{CONTAINER_NAME}' is not running.\n💡 Tip: Run 'cli db start' to start the container.",
+            fg=typer.colors.RED,
+            bold=True,
+        )
+        sys.exit(1)
+
+    result = _run_command(
+        [
+            "docker",
+            "exec",
+            CONTAINER_NAME,
+            "psql",
+            "-U",
+            username,
+            "-d",
+            name,
+            "-p",
+            str(port),
+            "-c",
+            "SELECT 1;",  # Placeholder - replace with actual schema creation
+        ],
+        "create database schema",
+    )
+    if not result:
+        sys.exit(1)
+    typer.secho("Database schema created! 🎉", fg=typer.colors.GREEN, bold=True)
+
+
 @app.command(
     name="lint",
     help="Run lint checks (ty and ruff).",
