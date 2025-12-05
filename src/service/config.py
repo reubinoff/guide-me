@@ -1,5 +1,4 @@
 from functools import lru_cache
-from urllib.parse import quote_plus
 
 from pydantic import Field
 from pydantic_settings import BaseSettings, SettingsConfigDict
@@ -12,6 +11,7 @@ class DBSettings(BaseSettings):
     name: str = Field(..., description="Database name")
     port: int = Field(5432, description="Database port")
     async_db: bool = Field(True, description="Use async database driver (asyncpg) instead of sync (psycopg2)")
+
     enforce_ssl_mode: bool = Field(True, description="Enforce SSL mode")
     echo_enabled: bool = Field(False, description="Enable echo")
     echo_pool_enabled: bool = Field(False, description="Enable echo pool")
@@ -25,10 +25,7 @@ class DBSettings(BaseSettings):
 
     def build_db_url(self, async_db: bool) -> str:
         db_adapter = "postgresql+asyncpg" if async_db else "postgresql+psycopg2"
-        # URL-encode username and password to handle special characters like #, @, :, etc.
-        encoded_username = quote_plus(self.username)
-        encoded_password = quote_plus(self.password)
-        url = f"{db_adapter}://{encoded_username}:{encoded_password}@{self.hostname}:{self.port}"
+        url = f"{db_adapter}://{self.username}:{self.password}@{self.hostname}:{self.port}"
         if self.name:
             url += f"/{self.name}"
         return url
