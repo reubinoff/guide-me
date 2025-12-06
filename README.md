@@ -24,7 +24,6 @@ uv sync
 
 ```bash
 mkdir -p ~/.config/guide-me
-cp dev.env.example ~/.config/guide-me/secrets.env
 # Edit the file and add your real API keys
 vim ~/.config/guide-me/secrets.env
 ```
@@ -32,7 +31,6 @@ vim ~/.config/guide-me/secrets.env
 **Alternative: Project Directory (Quick Development)**
 
 ```bash
-cp dev.env.example dev.env
 # Edit the file and add your real API keys
 vim dev.env
 ```

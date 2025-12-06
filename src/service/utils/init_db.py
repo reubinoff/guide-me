@@ -96,10 +96,10 @@ def _get_db_conn_args(config: DBSettings, async_db: bool = False) -> dict[str, A
         "json_deserializer": orjson.loads,
     }
     if async_db:
-        # asyncpg uses 'ssl' parameter instead of 'sslmode'
+        # asyncpg uses 'ssl' parameter as boolean instead of 'sslmode'
         if config.enforce_ssl_mode:
-            kwargs["connect_args"]["ssl"] = "require"
-        # asyncpg defaults to preferring SSL, no explicit "allow" needed
+            kwargs["connect_args"]["ssl"] = True
+        # When ssl is not enforced, don't pass ssl parameter (asyncpg defaults to preferring SSL)
     # psycopg2 uses 'sslmode' parameter
     elif config.enforce_ssl_mode:
         kwargs["connect_args"]["sslmode"] = "require"
@@ -111,7 +111,7 @@ def _get_db_conn_args(config: DBSettings, async_db: bool = False) -> dict[str, A
 def _get_async_db_engine(config: DBSettings) -> AsyncEngine:
     with _engine_creation_lock:
         db_url: str = config.build_db_url(True)
-        kwargs = _get_db_conn_args(config)
+        kwargs = _get_db_conn_args(config, async_db=True)
         db_url_print = (db_url.replace(config.password, "******"),)
         logfire.info(f"Creating async db engine with url={db_url_print}, kwargs={kwargs}")
         return create_async_engine(db_url, **kwargs)

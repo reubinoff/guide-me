@@ -12,13 +12,13 @@ class AuditHistoryBaseTable(BaseGuideMeTable):
     created_at: datetime | None = Field(
         sa_type=DateTime(timezone=True),  # type: ignore[call-overload]
         index=True,
-        default_factory=datetime.now(UTC),
+        default_factory=lambda: datetime.now(UTC),
         nullable=False,
     )
     updated_at: datetime | None = Field(
         sa_type=DateTime(timezone=True),  # type: ignore[call-overload]
         index=True,
-        default_factory=datetime.now(UTC),
+        default_factory=lambda: datetime.now(UTC),
         sa_column_kwargs={"onupdate": sa.func.now()},
         nullable=False,
     )

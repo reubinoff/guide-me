@@ -52,7 +52,6 @@ async def test_login_redirects_to_google():
     assert "scope=" in redirect_url and "profile" in redirect_url
 
 
-@pytest.mark.asyncio
 async def test_callback_successful_oauth_flow(monkeypatch):
     """Test successful OAuth callback flow with mocked Google functions."""
     mock_id_token = create_mock_google_id_token()
@@ -85,13 +84,13 @@ async def test_callback_successful_oauth_flow(monkeypatch):
     # Test the callback endpoint
     transport = httpx.ASGITransport(app=app)
     async with httpx.AsyncClient(transport=transport, base_url="http://test") as ac:
-        response = await ac.get("/auth/cb?code=mock_authorization_code", follow_redirects=False)
+        response = await ac.get("/auth/google/cb?code=mock_authorization_code", follow_redirects=False)
 
         assert response.status_code == 307  # Redirect to frontend
         assert "location" in response.headers
 
         redirect_url = response.headers["location"]
-        assert "http://localhost:3000" in redirect_url  # Frontend URL
+        assert "http://localhost:5173" in redirect_url  # Frontend URL
         assert "token=" in redirect_url  # JWT token included
 
         # Extract and verify the token is in the URL
@@ -189,9 +188,89 @@ async def test_callback_missing_code_parameter():
     transport = httpx.ASGITransport(app=app)
     async with httpx.AsyncClient(transport=transport, base_url="http://test") as ac:
         # Call without code parameter
-        response = await ac.get("/auth/cb", follow_redirects=False)
+        response = await ac.get("/auth/google/cb", follow_redirects=False)
 
         assert response.status_code == 422  # Unprocessable Entity (missing required parameter)
         data = response.json()
         assert "details" in data or "detail" in data
         assert "error" in data
+
+
+@pytest.mark.asyncio
+async def test_get_user_info_endpoint():
+    """Test that /users/get-user-info returns user information."""
+    from service.config import get_config
+    from service.logic.auth import create_jwt_token
+    from service.models.auth import GoogleUserInfo
+
+    config = get_config()
+
+    # Create a valid token and user
+    user_info = GoogleUserInfo(
+        email="test_user_info@example.com",
+        name="Test User Info",
+        google_id="987654321",
+        picture="https://example.com/avatar.jpg",
+        email_verified=True,
+    )
+    token = create_jwt_token(user_info, config.jwt)
+
+    # First, create the user by simulating the OAuth callback
+    mock_id_token = create_mock_google_id_token()
+
+    async def mock_exchange_code(code: str, oauth_config):
+        return GoogleAuthResponse(
+            access_token="mock_access_token",
+            expires_in=3600,
+            token_type="Bearer",
+            scope="openid email profile",
+            id_token=mock_id_token,
+            refresh_token="mock_refresh_token",
+        )
+
+    def mock_get_user_info(id_token: str, oauth_config):
+        return GoogleUserInfo(
+            email="test_user_info@example.com",
+            name="Test User Info",
+            google_id="987654321",
+            picture="https://example.com/avatar.jpg",
+            email_verified=True,
+        )
+
+    import service.routers.auth
+
+    original_exchange = service.routers.auth.exchange_code_for_token
+    original_get_info = service.routers.auth.get_user_info_from_google
+
+    service.routers.auth.exchange_code_for_token = mock_exchange_code
+    service.routers.auth.get_user_info_from_google = mock_get_user_info
+
+    try:
+        transport = httpx.ASGITransport(app=app)
+        async with httpx.AsyncClient(transport=transport, base_url="http://test") as ac:
+            # Create user via callback
+            await ac.get("/auth/google/cb?code=mock_code", follow_redirects=False)
+
+            # Now test the get-user-info endpoint
+            headers = {"Authorization": f"Bearer {token}"}
+            response = await ac.get("/users/get-user-info", headers=headers)
+
+            assert response.status_code == 200
+            data = response.json()
+            assert data["email"] == "test_user_info@example.com"
+            assert data["name"] == "Test User Info"
+            assert data["google_id"] == "987654321"
+            assert data["picture"] == "https://example.com/avatar.jpg"
+    finally:
+        service.routers.auth.exchange_code_for_token = original_exchange
+        service.routers.auth.get_user_info_from_google = original_get_info
+
+
+@pytest.mark.asyncio
+async def test_get_user_info_requires_authentication():
+    """Test that /users/get-user-info requires authentication."""
+    transport = httpx.ASGITransport(app=app)
+    async with httpx.AsyncClient(transport=transport, base_url="http://test") as ac:
+        # Try without auth header
+        response = await ac.get("/users/get-user-info")
+        assert response.status_code == 403  # Forbidden

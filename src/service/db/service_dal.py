@@ -1,5 +1,7 @@
 from collections.abc import AsyncGenerator
+from typing import Annotated
 
+from fastapi import Depends
 from sqlmodel.ext.asyncio.session import AsyncSession
 
 from service.config import get_config
@@ -17,3 +19,6 @@ async def get_service_dal() -> AsyncGenerator[ServiceDAL]:
     async with get_async_session(get_config().db) as async_session:
         yield ServiceDAL(async_session)
         await async_session.commit()
+
+
+service_dal_depends = Annotated[ServiceDAL, Depends(get_service_dal, use_cache=False)]

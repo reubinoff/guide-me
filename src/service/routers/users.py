@@ -1,0 +1,23 @@
+from fastapi import APIRouter, Depends, HTTPException
+
+from service.db.service_dal import service_dal_depends
+from service.middleware.auth_middleware import get_current_user
+from service.models.auth import JWTPayload
+from service.models.users import UserInfoResponse
+
+users_router = APIRouter(prefix="/users", tags=["users"])
+
+
+@users_router.get("/get-user-info", response_model=UserInfoResponse)
+async def get_user_info(
+    service_dal: service_dal_depends, current_user: JWTPayload = Depends(get_current_user)
+) -> UserInfoResponse:
+    user = await service_dal.users_dal.get_user_by_email(current_user.email)
+    if not user:
+        raise HTTPException(status_code=404, detail="User not found")
+    return UserInfoResponse(
+        email=user.email,
+        name=user.name,
+        picture=user.picture,
+        google_id=user.google_id,
+    )

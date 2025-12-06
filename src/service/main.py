@@ -2,14 +2,15 @@ from collections.abc import AsyncGenerator
 from contextlib import asynccontextmanager
 
 from fastapi import FastAPI
+from fastapi.middleware.cors import CORSMiddleware
 
 from service.config import get_config
 from service.middleware.exception_handler import setup_exception_handlers
-from service.routers import auth_router, gen_ai_router, health_router, location_router
+from service.routers import auth_router, gen_ai_router, health_router, location_router, users_router
 from service.utils import setup_logfire
 from service.utils.init_db import init_tables
 
-routers = [health_router, auth_router, location_router, gen_ai_router]
+routers = [health_router, auth_router, location_router, gen_ai_router, users_router]
 
 
 @asynccontextmanager
@@ -24,6 +25,17 @@ app = FastAPI(
     version="0.1.0",
     lifespan=lifespan,
 )
+
+# Configure CORS
+config = get_config()
+app.add_middleware(
+    CORSMiddleware,  # type: ignore  # noqa: PGH003
+    allow_origins=config.cors.allowed_origins,
+    allow_credentials=config.cors.allow_credentials,
+    allow_methods=config.cors.allow_methods,
+    allow_headers=config.cors.allow_headers,
+)
+
 setup_logfire(app)
 setup_exception_handlers(app)
 

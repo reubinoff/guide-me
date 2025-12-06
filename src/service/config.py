@@ -21,6 +21,7 @@ class DBSettings(BaseSettings):
 
     model_config = SettingsConfigDict(
         env_prefix="DB_",
+        frozen=True,
     )
 
     def build_db_url(self, async_db: bool) -> str:
@@ -119,8 +120,8 @@ class GoogleMapsConfig(BaseSettings):
 class OAuthConfig(BaseSettings):
     google_client_id: str = Field(..., description="Google OAuth2 Client ID")
     google_client_secret: str = Field(..., description="Google OAuth2 Client Secret")
-    google_redirect_uri: str = "http://localhost:3000/auth/cb"
-    frontend_redirect_url: str = "http://localhost:8080/cb"
+    google_redirect_uri: str = "http://localhost:8000/auth/google/cb"
+    frontend_redirect_url: str = "http://localhost:5173/callback"
 
     model_config = SettingsConfigDict(
         env_prefix="OAUTH_",
@@ -137,6 +138,19 @@ class JWTConfig(BaseSettings):
     )
 
 
+class CORSConfig(BaseSettings):
+    allowed_origins: list[str] = Field(
+        default=["http://localhost:5173"], description="List of allowed origins for CORS"
+    )
+    allow_credentials: bool = Field(True, description="Allow credentials in CORS requests")
+    allow_methods: list[str] = Field(default=["*"], description="Allowed HTTP methods")
+    allow_headers: list[str] = Field(default=["*"], description="Allowed HTTP headers")
+
+    model_config = SettingsConfigDict(
+        env_prefix="CORS_",
+    )
+
+
 class ServiceConfig(BaseSettings):
     # cloud
     google_maps: GoogleMapsConfig = Field(default_factory=GoogleMapsConfig, description="Google Maps configuration")
@@ -145,6 +159,9 @@ class ServiceConfig(BaseSettings):
     # authentication
     oauth: OAuthConfig = Field(default_factory=OAuthConfig, description="OAuth configuration")
     jwt: JWTConfig = Field(default_factory=JWTConfig, description="JWT configuration")
+
+    # CORS
+    cors: CORSConfig = Field(default_factory=CORSConfig, description="CORS configuration")
 
     logfire_token: str | None = Field(None, description="Logfire token for logging")
     log_level: str = Field("INFO", description="Logging level")
@@ -156,6 +173,7 @@ class ServiceConfig(BaseSettings):
     model_config = SettingsConfigDict(
         env_file=["dev.env"],
         env_file_encoding="utf-8",
+        frozen=True,
     )
 
 

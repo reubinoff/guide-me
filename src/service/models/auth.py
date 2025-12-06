@@ -12,7 +12,7 @@ class GoogleAuthParams(BaseModel):
 class GoogleAuthResponse(BaseModel):
     access_token: str = Field(..., description="Google OAuth2 Access Token")
     id_token: str = Field(..., description="Google OAuth2 ID Token")
-    refresh_token: str = Field(..., description="Google OAuth2 Refresh Token")
+    refresh_token: str | None = Field(None, description="Google OAuth2 Refresh Token")
     expires_in: int = Field(..., description="Google OAuth2 Expires In")
     scope: str = Field(..., description="Google OAuth2 Scope")
     token_type: str = Field(..., description="Google OAuth2 Token Type")

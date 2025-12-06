@@ -5,6 +5,7 @@ from fastapi import APIRouter, Depends, HTTPException, Query, status
 from starlette.responses import RedirectResponse
 
 from service.config import ServiceConfig, get_config
+from service.db.service_dal import service_dal_depends
 from service.logic.auth import create_jwt_token, exchange_code_for_token, get_user_info_from_google
 from service.models.auth import GoogleAuthParams, GoogleAuthResponse
 
@@ -31,8 +32,9 @@ async def login(config: ServiceConfig = Depends(get_config)) -> RedirectResponse
     return RedirectResponse(url=google_auth_url)
 
 
-@auth_router.get("/cb", description="Callback endpoint for OAuth2", response_class=RedirectResponse)
-async def callback(
+@auth_router.get("/google/cb", description="Callback endpoint for OAuth2", response_class=RedirectResponse)
+async def google_callback(
+    service_dal: service_dal_depends,
     code: str = Query(..., description="Authorization code from Google"),
     config: ServiceConfig = Depends(get_config),
 ) -> RedirectResponse:
@@ -55,6 +57,8 @@ async def callback(
         # Get user info from the ID token
         logfire.info("Extracting user info from ID token")
         user_info = get_user_info_from_google(id_token, oauth_config)
+
+        await service_dal.users_dal.add_user(user_info)
 
         # Create our own JWT token for the user
         logfire.info("Creating JWT token for user", extra={"email": user_info.email})
