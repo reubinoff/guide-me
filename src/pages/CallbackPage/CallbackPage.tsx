@@ -10,31 +10,36 @@ export function CallbackPage() {
   const authContext = useContext(AuthContext)
 
   useEffect(() => {
-    if (!authContext) {
-      console.error('Auth context not available')
-      navigate('/login')
-      return
+    const processCallback = async () => {
+      if (!authContext) {
+        console.error('Auth context not available')
+        navigate('/login')
+        return
+      }
+
+      // Extract token from URL query params
+      const token = searchParams.get('token')
+
+      if (!token) {
+        console.error('No token found in callback URL')
+        navigate('/login')
+        return
+      }
+
+      try {
+        // Set token in auth context (which will decode it and update user state)
+        // Wait for the async operation to complete before navigating
+        await authContext.setToken(token)
+
+        // Redirect to home page
+        navigate('/', { replace: true })
+      } catch (error) {
+        console.error('Error processing authentication callback:', error)
+        navigate('/login')
+      }
     }
 
-    // Extract token from URL query params
-    const token = searchParams.get('token')
-
-    if (!token) {
-      console.error('No token found in callback URL')
-      navigate('/login')
-      return
-    }
-
-    try {
-      // Set token in auth context (which will decode it and update user state)
-      authContext.setToken(token)
-
-      // Redirect to home page
-      navigate('/', { replace: true })
-    } catch (error) {
-      console.error('Error processing authentication callback:', error)
-      navigate('/login')
-    }
+    processCallback()
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [searchParams, navigate])
 
