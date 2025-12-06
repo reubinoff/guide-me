@@ -34,9 +34,6 @@ repos:
       - id: trailing-whitespace
         types: [file]
         files: \.(ts|tsx|js|jsx|json|css|md)$
-      - id: end-of-file-fixer
-        types: [file]
-        files: \.(ts|tsx|js|jsx|json|css|md)$
       - id: check-yaml
       - id: check-json
         exclude: ^tsconfig.*\.json$
