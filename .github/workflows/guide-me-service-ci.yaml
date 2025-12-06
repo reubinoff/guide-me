@@ -107,4 +107,4 @@ jobs:
         id: deploy-to-webapp
         with:
           app-name: "guide-me-service"
-          startup-command: "python -m fastapi run src/service/main.py"
+          startup-command: "python -m uv run cli start-service"

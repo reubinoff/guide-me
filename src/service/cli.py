@@ -1,9 +1,11 @@
+import os
 import subprocess
 import sys
 import tomllib
 from pathlib import Path
 
 import typer
+from dotenv import load_dotenv
 
 app = typer.Typer(
     name="cli",
@@ -12,7 +14,32 @@ app = typer.Typer(
 )
 
 
-def _run_command(command: list[str], description: str) -> bool:
+def _load_env_vars(load_project_env: bool) -> dict[str, str]:
+    """Load environment variables, optionally including dev.env file."""
+    env = os.environ.copy()
+
+    if load_project_env:
+        project_root = Path(__file__).parent.parent.parent
+        env_file = project_root / "dev.env"
+
+        if env_file.exists():
+            typer.secho(f"Loading environment from {env_file}\n", fg=typer.colors.YELLOW)
+            load_dotenv(env_file, override=True)
+            # Merge loaded env vars with the copy
+            env.update(os.environ)
+        else:
+            typer.secho(
+                f"Warning: dev.env file not found at {env_file}",
+                fg=typer.colors.YELLOW,
+                bold=True,
+            )
+    else:
+        typer.secho("Using system environment variables\n", fg=typer.colors.BLUE)
+
+    return env
+
+
+def _run_command(command: list[str], description: str, env: dict[str, str] | None = None) -> bool:
     typer.echo(f"\n{'=' * 60}")
     typer.echo(f"Running {description}...")
     typer.echo(f"{'=' * 60}\n")
@@ -22,6 +49,7 @@ def _run_command(command: list[str], description: str) -> bool:
             command,
             check=False,
             cwd=Path(__file__).parent.parent.parent,
+            env=env,
         )
 
         if result.returncode == 0:
@@ -319,6 +347,256 @@ def get_version() -> None:
         sys.exit(1)
     except Exception as e:
         typer.secho(f"Error reading version: {e}", fg=typer.colors.RED, bold=True)
+        sys.exit(1)
+
+
+# Alembic sub-commands
+alembic_app = typer.Typer(
+    name="alembic",
+    help="Database migration commands using Alembic.",
+    add_completion=False,
+)
+app.add_typer(alembic_app, name="alembic")
+
+
+@alembic_app.command(
+    name="upgrade",
+    help="Run Alembic migrations to upgrade the database schema.",
+)
+def alembic_upgrade(
+    revision: str = typer.Argument("head", help="Target revision (default: head)"),
+    load_project_env: bool = typer.Option(
+        True,
+        "--load-env/--no-load-env",
+        help="Load environment variables from dev.env (default: True for development, "
+        "use --no-load-env for production)",
+    ),
+) -> None:
+    typer.secho(f"Running Alembic upgrade to '{revision}'...\n", fg=typer.colors.BLUE, bold=True)
+
+    if not _container_running():
+        typer.secho(
+            f"Warning: Container '{CONTAINER_NAME}' is not running.\n"
+            "💡 Tip: Run 'cli db start' to start the container.",
+            fg=typer.colors.YELLOW,
+            bold=True,
+        )
+
+    env = _load_env_vars(load_project_env)
+    result = _run_command(
+        ["uv", "run", "--no-sync", "alembic", "-c", "src/alembic/alembic.ini", "upgrade", revision],
+        f"alembic upgrade {revision}",
+        env=env,
+    )
+    if not result:
+        sys.exit(1)
+    typer.secho(f"Alembic upgrade to '{revision}' completed! 🎉", fg=typer.colors.GREEN, bold=True)
+
+
+@alembic_app.command(
+    name="generate",
+    help="Generate a new Alembic migration based on model changes.",
+)
+def alembic_generate(
+    message: str = typer.Option(..., "--message", "-m", help="Migration message/description"),
+    load_project_env: bool = typer.Option(
+        True,
+        "--load-env/--no-load-env",
+        help="Load environment variables from dev.env (default: True for development, "
+        "use --no-load-env for production)",
+    ),
+) -> None:
+    typer.secho(f"Generating Alembic migration: '{message}'...\n", fg=typer.colors.BLUE, bold=True)
+
+    if not _container_running():
+        typer.secho(
+            f"Warning: Container '{CONTAINER_NAME}' is not running.\n"
+            "💡 Tip: Run 'cli db start' to start the container.",
+            fg=typer.colors.YELLOW,
+            bold=True,
+        )
+
+    env = _load_env_vars(load_project_env)
+    result = _run_command(
+        [
+            "uv",
+            "run",
+            "--no-sync",
+            "alembic",
+            "-c",
+            "src/alembic/alembic.ini",
+            "revision",
+            "--autogenerate",
+            "-m",
+            message,
+        ],
+        "alembic revision (autogenerate)",
+        env=env,
+    )
+    if not result:
+        sys.exit(1)
+    typer.secho(f"Alembic migration '{message}' generated! 🎉", fg=typer.colors.GREEN, bold=True)
+
+
+@alembic_app.command(
+    name="downgrade",
+    help="Downgrade the database schema to a previous revision.",
+)
+def alembic_downgrade(
+    revision: str = typer.Argument("-1", help="Target revision (default: -1 for one step back)"),
+    load_project_env: bool = typer.Option(
+        True,
+        "--load-env/--no-load-env",
+        help="Load environment variables from dev.env (default: True for development, "
+        "use --no-load-env for production)",
+    ),
+) -> None:
+    typer.secho(f"Running Alembic downgrade to '{revision}'...\n", fg=typer.colors.BLUE, bold=True)
+
+    if not _container_running():
+        typer.secho(
+            f"Warning: Container '{CONTAINER_NAME}' is not running.\n"
+            "💡 Tip: Run 'cli db start' to start the container.",
+            fg=typer.colors.YELLOW,
+            bold=True,
+        )
+
+    env = _load_env_vars(load_project_env)
+    result = _run_command(
+        ["uv", "run", "--no-sync", "alembic", "-c", "src/alembic/alembic.ini", "downgrade", revision],
+        f"alembic downgrade {revision}",
+        env=env,
+    )
+    if not result:
+        sys.exit(1)
+    typer.secho(f"Alembic downgrade to '{revision}' completed! 🎉", fg=typer.colors.GREEN, bold=True)
+
+
+@alembic_app.command(
+    name="current",
+    help="Show the current database migration revision.",
+)
+def alembic_current(
+    load_project_env: bool = typer.Option(
+        True,
+        "--load-env/--no-load-env",
+        help="Load environment variables from dev.env (default: True for development, "
+        "use --no-load-env for production)",
+    ),
+) -> None:
+    typer.secho("Getting current Alembic revision...\n", fg=typer.colors.BLUE, bold=True)
+
+    if not _container_running():
+        typer.secho(
+            f"Warning: Container '{CONTAINER_NAME}' is not running.\n"
+            "💡 Tip: Run 'cli db start' to start the container.",
+            fg=typer.colors.YELLOW,
+            bold=True,
+        )
+
+    env = _load_env_vars(load_project_env)
+    result = _run_command(
+        ["uv", "run", "--no-sync", "alembic", "-c", "src/alembic/alembic.ini", "current"],
+        "alembic current",
+        env=env,
+    )
+    if not result:
+        sys.exit(1)
+
+
+@alembic_app.command(
+    name="history",
+    help="Show the migration history.",
+)
+def alembic_history(
+    load_project_env: bool = typer.Option(
+        True,
+        "--load-env/--no-load-env",
+        help="Load environment variables from dev.env (default: True for development, "
+        "use --no-load-env for production)",
+    ),
+) -> None:
+    typer.secho("Getting Alembic migration history...\n", fg=typer.colors.BLUE, bold=True)
+
+    env = _load_env_vars(load_project_env)
+    result = _run_command(
+        ["uv", "run", "--no-sync", "alembic", "-c", "src/alembic/alembic.ini", "history"],
+        "alembic history",
+        env=env,
+    )
+    if not result:
+        sys.exit(1)
+
+
+@app.command(
+    name="start-service",
+    help="Run database migrations and start the FastAPI service.",
+)
+def start_service(
+    host: str = typer.Option("0.0.0.0", "--host", help="Host to bind the service to"),
+    port: int = typer.Option(8000, "--port", help="Port to bind the service to"),
+    reload: bool = typer.Option(False, "--reload", help="Enable auto-reload for development"),
+    load_project_env: bool = typer.Option(
+        True,
+        "--load-env/--no-load-env",
+        help="Load environment variables from dev.env (default: True for development, "
+        "use --no-load-env for production)",
+    ),
+) -> None:
+    typer.secho("Starting Guide Me Service...\n", fg=typer.colors.BLUE, bold=True)
+
+    # Step 1: Run migrations
+    typer.secho("Step 1: Running database migrations...\n", fg=typer.colors.CYAN, bold=True)
+    env = _load_env_vars(load_project_env)
+
+    migration_result = _run_command(
+        ["uv", "run", "--no-sync", "alembic", "-c", "src/alembic/alembic.ini", "upgrade", "head"],
+        "alembic upgrade head",
+        env=env,
+    )
+
+    if not migration_result:
+        typer.secho(
+            "\n✗ Migration failed! Service will not start.\n",
+            fg=typer.colors.RED,
+            bold=True,
+        )
+        sys.exit(1)
+
+    typer.secho("\n✓ Migrations completed successfully!\n", fg=typer.colors.GREEN, bold=True)
+
+    # Step 2: Start the service
+    typer.secho("Step 2: Starting FastAPI service...\n", fg=typer.colors.CYAN, bold=True)
+    typer.secho(f"Service will be available at http://{host}:{port}\n", fg=typer.colors.GREEN)
+
+    command = [
+        "python",
+        "-m",
+        "fastapi",
+        "run",
+        "src/service/main.py",
+        "--host",
+        host,
+        "--port",
+        str(port),
+    ]
+
+    if reload:
+        command.append("--reload")
+        typer.secho("⚠️  Auto-reload enabled (development mode)\n", fg=typer.colors.YELLOW)
+
+    # Run the service (this will block until service is stopped)
+    try:
+        subprocess.run(
+            command,
+            check=True,
+            cwd=Path(__file__).parent.parent.parent,
+            env=env,
+        )
+    except KeyboardInterrupt:
+        typer.secho("\n\n✓ Service stopped by user\n", fg=typer.colors.YELLOW, bold=True)
+    except subprocess.CalledProcessError as e:
+        typer.secho(f"\n✗ Service failed with error: {e}\n", fg=typer.colors.RED, bold=True)
         sys.exit(1)
 
 

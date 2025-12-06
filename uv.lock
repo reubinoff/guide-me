@@ -1092,6 +1092,7 @@ name = "guide-me"
 version = "0.1.0"
 source = { editable = "." }
 dependencies = [
+    { name = "alembic" },
     { name = "alembic-postgresql-enum" },
     { name = "asyncpg" },
     { name = "fastapi", extra = ["standard"] },
@@ -1126,6 +1127,7 @@ dev = [
 
 [package.metadata]
 requires-dist = [
+    { name = "alembic", specifier = ">=1.17.2" },
     { name = "alembic-postgresql-enum", specifier = ">=1.8.0" },
     { name = "asyncpg", specifier = ">=0.31.0" },
     { name = "fastapi", extras = ["standard"], specifier = ">=0.115.0,<0.122.0" },
