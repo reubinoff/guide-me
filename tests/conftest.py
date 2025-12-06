@@ -24,6 +24,19 @@ RESOURCES_DIR = Path(__file__).parent / "resources"
 logfire.configure(send_to_logfire=False, service_name="tests")
 
 
+@pytest.fixture(scope="session", autouse=True)
+def init_test_database():
+    """Initialize database tables before running tests."""
+    from service.config import get_config
+    from service.db.tables import PlacesTable, UsersTable  # noqa: F401
+    from service.utils.init_db import init_tables
+
+    config = get_config()
+    # Import all table models to ensure they're registered with SQLModel
+    init_tables(config.db)
+    yield
+
+
 @pytest.fixture
 def places_result_data() -> dict:
     with open(RESOURCES_DIR / "places_result.json") as f:
