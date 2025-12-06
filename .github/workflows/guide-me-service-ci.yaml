@@ -107,4 +107,4 @@ jobs:
         id: deploy-to-webapp
         with:
           app-name: "guide-me-service"
-          startup-command: "pip install uv && uv runcli start-service --no-load-env"
+          startup-command: "alembic -c src/alembic/alembic.ini upgrade head && python -m fastapi run src/service/main.py --host 0.0.0.0 --port 8000"
