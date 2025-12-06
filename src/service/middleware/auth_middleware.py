@@ -1,3 +1,4 @@
+import logfire
 from fastapi import Depends, HTTPException, status
 from fastapi.security import HTTPAuthorizationCredentials, HTTPBearer
 
@@ -25,4 +26,5 @@ async def get_current_user(
     # Verify and decode the JWT token
     jwt_payload = verify_jwt_token(token, config.jwt)
 
+    logfire.info("JWT token verified", extra={"email": jwt_payload.email})
     return jwt_payload
