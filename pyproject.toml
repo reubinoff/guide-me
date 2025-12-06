@@ -9,7 +9,7 @@ authors = [
 ]
 dependencies = [
     "fastapi[standard]>=0.115.0,<0.122.0",
-    "logfire[fastapi]>=4.15.1",
+    "logfire[fastapi,sqlalchemy]>=4.15.1",
     "pydantic-settings>=2.12.0",
     "geopy>=2.4.1",
     "pydantic-ai>=0.0.14",
@@ -23,6 +23,7 @@ dependencies = [
     "asyncpg>=0.31.0",
     "sqlalchemy-utils>=0.42.0",
     "alembic-postgresql-enum>=1.8.0",
+    "pyjwt>=2.9.0",
 ]
 
 [project.scripts]

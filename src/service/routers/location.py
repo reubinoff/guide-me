@@ -1,8 +1,10 @@
-from fastapi import APIRouter, Query
+from fastapi import APIRouter, Depends, Query
 
 from service.config import get_config
 from service.logic.places.service import GoogleMapsService
+from service.middleware.auth_middleware import get_current_user
 from service.models import Coordinates, GeocodingResult, NearbySearchResult
+from service.models.auth import JWTPayload
 from service.models.location import LatitudeType, LongitudeType, RadiusType
 
 location_router = APIRouter(prefix="/location", tags=["location"])
@@ -12,6 +14,7 @@ location_router = APIRouter(prefix="/location", tags=["location"])
 async def get_street_address(
     latitude: LatitudeType = Query(description="Latitude coordinate", default=32.185125),
     longitude: LongitudeType = Query(description="Longitude coordinate", default=34.853925),
+    current_user: JWTPayload = Depends(get_current_user),
 ) -> GeocodingResult:
     coordinates = Coordinates(latitude=latitude, longitude=longitude)
     google_maps_service = GoogleMapsService()
@@ -24,6 +27,7 @@ async def get_nearby_places(
     latitude: LatitudeType = Query(description="Latitude coordinate", default=32.185125),
     longitude: LongitudeType = Query(description="Longitude coordinate", default=34.853925),
     radius: RadiusType = Query(description="Radius in meters", default=get_config().google_maps.radius_in_meters),
+    current_user: JWTPayload = Depends(get_current_user),
 ) -> NearbySearchResult:
     coordinates = Coordinates(latitude=latitude, longitude=longitude)
     google_maps_service = GoogleMapsService()

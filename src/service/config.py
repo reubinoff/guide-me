@@ -116,10 +116,35 @@ class GoogleMapsConfig(BaseSettings):
     )
 
 
+class OAuthConfig(BaseSettings):
+    google_client_id: str = Field(..., description="Google OAuth2 Client ID")
+    google_client_secret: str = Field(..., description="Google OAuth2 Client Secret")
+    google_redirect_uri: str = "http://localhost:3000/auth/cb"
+    frontend_redirect_url: str = "http://localhost:8080/cb"
+
+    model_config = SettingsConfigDict(
+        env_prefix="OAUTH_",
+    )
+
+
+class JWTConfig(BaseSettings):
+    secret_key: str = Field(..., description="JWT Secret Key for signing tokens")
+    algorithm: str = Field("HS256", description="JWT Algorithm")
+    expiration_minutes: int = Field(1440, description="JWT Token expiration in minutes (default 24 hours)")
+
+    model_config = SettingsConfigDict(
+        env_prefix="JWT_",
+    )
+
+
 class ServiceConfig(BaseSettings):
     # cloud
     google_maps: GoogleMapsConfig = Field(default_factory=GoogleMapsConfig, description="Google Maps configuration")
     azure: AzureConfig = Field(default_factory=AzureConfig, description="Azure OpenAI configuration")
+
+    # authentication
+    oauth: OAuthConfig = Field(default_factory=OAuthConfig, description="OAuth configuration")
+    jwt: JWTConfig = Field(default_factory=JWTConfig, description="JWT configuration")
 
     logfire_token: str | None = Field(None, description="Logfire token for logging")
     log_level: str = Field("INFO", description="Logging level")

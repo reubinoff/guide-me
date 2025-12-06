@@ -1,0 +1,19 @@
+from collections.abc import AsyncGenerator
+
+from sqlmodel.ext.asyncio.session import AsyncSession
+
+from service.config import get_config
+from service.db.users_dal import UsersDAL
+from service.utils.init_db import get_async_session
+
+
+class ServiceDAL:
+    def __init__(self, session: AsyncSession) -> None:
+        self._session: AsyncSession = session
+        self.users_dal = UsersDAL(session)
+
+
+async def get_service_dal() -> AsyncGenerator[ServiceDAL]:
+    async with get_async_session(get_config().db) as async_session:
+        yield ServiceDAL(async_session)
+        await async_session.commit()

@@ -1,11 +1,16 @@
+import asyncio
+from collections.abc import AsyncIterator
+from contextlib import asynccontextmanager
+from functools import lru_cache
 from threading import Lock
 from typing import Any
 
 import logfire
 import orjson
 from sqlalchemy import Engine
-from sqlalchemy.ext.asyncio import AsyncEngine, create_async_engine
+from sqlalchemy.ext.asyncio import AsyncEngine, async_sessionmaker, create_async_engine
 from sqlmodel import SQLModel, create_engine
+from sqlmodel.ext.asyncio.session import AsyncSession
 
 from service.config import DBSettings
 
@@ -101,3 +106,48 @@ def _get_db_conn_args(config: DBSettings, async_db: bool = False) -> dict[str, A
     else:
         kwargs["connect_args"]["sslmode"] = "allow"
     return kwargs
+
+
+def _get_async_db_engine(config: DBSettings) -> AsyncEngine:
+    with _engine_creation_lock:
+        db_url: str = config.build_db_url(True)
+        kwargs = _get_db_conn_args(config)
+        db_url_print = (db_url.replace(config.password, "******"),)
+        logfire.info(f"Creating async db engine with url={db_url_print}, kwargs={kwargs}")
+        return create_async_engine(db_url, **kwargs)
+
+
+@lru_cache(maxsize=1)
+def _get_async_db_engine_cached(config: DBSettings, event_id: int) -> AsyncEngine:
+    del event_id
+    return _get_async_db_engine(config)
+
+
+@lru_cache(maxsize=1)
+def _get_async_session_maker_cached(config: DBSettings, event_id: int) -> async_sessionmaker[AsyncSession]:
+    db_engine = _get_async_db_engine_cached(config, event_id)
+    return async_sessionmaker(bind=db_engine, expire_on_commit=False, class_=AsyncSession)
+
+
+@asynccontextmanager
+async def _get_async_session_imp(config: DBSettings) -> AsyncIterator[AsyncSession]:
+    if type(config) is not DBSettings:
+        config = DBSettings(
+            **config.model_dump(include=set(DBSettings.model_fields.keys())),
+        )
+    session_maker = _get_async_session_maker_cached(config, id(asyncio.get_running_loop()))
+    async with session_maker() as session:
+        yield session
+
+
+@asynccontextmanager
+async def get_async_session(config: DBSettings) -> AsyncIterator[AsyncSession]:
+    logfire.info("Creating async db engine")
+    async with _get_async_session_imp(config) as session:
+        try:
+            yield session
+        except Exception:
+            await session.rollback()
+            raise
+        finally:
+            await session.close()
