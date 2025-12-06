@@ -9,4 +9,5 @@ export {
   isTokenExpired,
   handleAuthCallback,
   logout,
+  getUserInfo,
 } from './authApi'

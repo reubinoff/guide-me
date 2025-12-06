@@ -35,7 +35,8 @@ export function CallbackPage() {
       console.error('Error processing authentication callback:', error)
       navigate('/login')
     }
-  }, [searchParams, navigate, authContext])
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [searchParams, navigate])
 
   return (
     <div className={styles.container}>

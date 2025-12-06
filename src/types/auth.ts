@@ -2,6 +2,7 @@ export interface User {
   email: string
   name: string
   google_id: string
+  picture?: string
 }
 
 export interface AuthState {

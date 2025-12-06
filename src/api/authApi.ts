@@ -124,3 +124,28 @@ export function handleAuthCallback(token: string): User | null {
 export function logout(): void {
   clearStoredToken()
 }
+
+/**
+ * Fetch user info from the backend
+ */
+export async function getUserInfo(token: string): Promise<User> {
+  const response = await fetch(`${API_CONFIG.baseUrl}/users/get-user-info`, {
+    method: 'GET',
+    headers: {
+      'Content-Type': 'application/json',
+      'Authorization': `Bearer ${token}`,
+    },
+  })
+
+  if (!response.ok) {
+    throw new Error('Failed to fetch user info')
+  }
+
+  const data = await response.json()
+  return {
+    email: data.email,
+    name: data.name,
+    google_id: data.google_id,
+    picture: data.picture,
+  }
+}

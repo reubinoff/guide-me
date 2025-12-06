@@ -211,6 +211,13 @@ export function HomePage() {
           animate={{ opacity: 1, y: 0 }}
           transition={{ delay: 0.2 }}
         >
+          {user.picture && (
+            <img
+              src={user.picture}
+              alt={user.name}
+              className={styles.userAvatar}
+            />
+          )}
           <span className={styles.userName}>{user.name}</span>
           <button
             type="button"
