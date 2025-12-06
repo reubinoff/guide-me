@@ -181,3 +181,17 @@ async def test_protected_endpoint_rejects_invalid_token():
 
         assert response.status_code == 401  # Unauthorized
         assert "detail" in response.json()
+
+
+@pytest.mark.asyncio
+async def test_callback_missing_code_parameter():
+    """Test that callback endpoint returns error when code parameter is missing."""
+    transport = httpx.ASGITransport(app=app)
+    async with httpx.AsyncClient(transport=transport, base_url="http://test") as ac:
+        # Call without code parameter
+        response = await ac.get("/auth/cb", follow_redirects=False)
+
+        assert response.status_code == 422  # Unprocessable Entity (missing required parameter)
+        data = response.json()
+        assert "details" in data or "detail" in data
+        assert "error" in data

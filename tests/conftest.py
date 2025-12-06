@@ -117,47 +117,4 @@ def mock_agent_result(sample_ai_response: PlaceDetailsAiResponse) -> MagicMock:
 
 
 # Auth/OAuth Fixtures
-
-
-def create_mock_google_id_token(email: str = "test@example.com", name: str = "Test User") -> str:
-    """Create a mock Google ID token for testing."""
-    import base64
-
-    payload = {
-        "iss": "https://accounts.google.com",
-        "sub": "123456789",
-        "aud": "test-client-id.apps.googleusercontent.com",
-        "email": email,
-        "email_verified": True,
-        "name": name,
-        "picture": "https://example.com/photo.jpg",
-    }
-    # Create a simple base64 encoded token (not a real JWT, just for testing decode without verification)
-    header = base64.urlsafe_b64encode(json.dumps({"alg": "RS256", "typ": "JWT"}).encode()).decode().rstrip("=")
-    body = base64.urlsafe_b64encode(json.dumps(payload).encode()).decode().rstrip("=")
-    signature = base64.urlsafe_b64encode(b"fake_signature").decode().rstrip("=")
-    return f"{header}.{body}.{signature}"
-
-
-@pytest.fixture
-def mock_google_oauth():
-    """Mock Google OAuth endpoints for testing authentication."""
-    mock_id_token = create_mock_google_id_token()
-
-    with aioresponses() as m:
-        # Mock Google token exchange endpoint
-        m.post(
-            "https://oauth2.googleapis.com/token",
-            payload={
-                "access_token": "mock_access_token",
-                "expires_in": 3600,
-                "token_type": "Bearer",
-                "scope": "openid email profile",
-                "id_token": mock_id_token,
-                "refresh_token": "mock_refresh_token",
-            },
-            status=200,
-            repeat=True,
-        )
-
-        yield m
+# Auth tests use monkeypatch instead of aioresponses for better control
