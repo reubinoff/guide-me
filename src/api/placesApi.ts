@@ -1,5 +1,6 @@
 import type { Coordinates, PlacesResponse, PlaceDetails } from '../types'
 import { API_CONFIG } from './config'
+import { getStoredToken } from './authApi'
 
 interface FetchPlacesParams {
   coordinates: Coordinates
@@ -13,6 +14,22 @@ interface FetchPlaceDetailsParams {
   placeAddress: string
   verboseLevel?: VerboseLevel
   recommendedDurationMinutes?: number
+}
+
+/**
+ * Get headers with authentication token
+ */
+function getAuthHeaders(): HeadersInit {
+  const headers: HeadersInit = {
+    'Content-Type': 'application/json',
+  }
+
+  const token = getStoredToken()
+  if (token) {
+    headers['Authorization'] = `Bearer ${token}`
+  }
+
+  return headers
 }
 
 /**
@@ -36,13 +53,17 @@ export async function fetchPlaces(
     `${API_CONFIG.baseUrl}/location/nearby?${queryParams.toString()}`,
     {
       method: 'GET',
-      headers: {
-        'Content-Type': 'application/json',
-      },
+      headers: getAuthHeaders(),
     }
   )
 
   if (!response.ok) {
+    // Handle authentication errors
+    if (response.status === 401 || response.status === 403) {
+      // Redirect to login page
+      window.location.href = '/login'
+      throw new Error('Authentication required')
+    }
     throw new Error(`Failed to fetch places: ${response.statusText}`)
   }
 
@@ -66,9 +87,7 @@ export async function fetchPlaceDetails(
     `${API_CONFIG.baseUrl}/gen-ai/place-details`,
     {
       method: 'POST',
-      headers: {
-        'Content-Type': 'application/json',
-      },
+      headers: getAuthHeaders(),
       body: JSON.stringify({
         place_name: placeName,
         place_address: placeAddress,
@@ -79,6 +98,12 @@ export async function fetchPlaceDetails(
   )
 
   if (!response.ok) {
+    // Handle authentication errors
+    if (response.status === 401 || response.status === 403) {
+      // Redirect to login page
+      window.location.href = '/login'
+      throw new Error('Authentication required')
+    }
     throw new Error(`Failed to fetch place details: ${response.statusText}`)
   }
 

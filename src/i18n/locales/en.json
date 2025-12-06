@@ -37,5 +37,10 @@
         "pause": "Pause",
         "resume": "Resume",
         "stop": "Stop"
+    },
+    "login": {
+        "welcome": "Welcome to Guide Me",
+        "description": "Discover amazing places around you with AI-powered guides",
+        "signInWithGoogle": "Sign in with Google"
     }
 }

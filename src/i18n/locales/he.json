@@ -37,5 +37,10 @@
         "pause": "השהה",
         "resume": "המשך",
         "stop": "עצור"
+    },
+    "login": {
+        "welcome": "ברוכים הבאים ל-Guide Me",
+        "description": "גלה מקומות מדהימים סביבך עם מדריכים מבוססי AI",
+        "signInWithGoogle": "התחבר עם Google"
     }
 }

@@ -1,6 +1,8 @@
 import { useEffect } from 'react'
+import { Routes, Route, Navigate } from 'react-router-dom'
 import { useTranslation } from 'react-i18next'
-import { HomePage } from './pages'
+import { HomePage, LoginPage, CallbackPage } from './pages'
+import { ProtectedRoute } from './components'
 import { useLanguage } from './hooks'
 
 const TEST_BANNER_HEIGHT = 24
@@ -43,6 +45,22 @@ function App() {
     document.documentElement.dir = isRtl ? 'rtl' : 'ltr'
   }, [isRtl])
 
+  const routes = (
+    <Routes>
+      <Route path="/login" element={<LoginPage />} />
+      <Route path="/callback" element={<CallbackPage />} />
+      <Route
+        path="/"
+        element={
+          <ProtectedRoute>
+            <HomePage />
+          </ProtectedRoute>
+        }
+      />
+      <Route path="*" element={<Navigate to="/" replace />} />
+    </Routes>
+  )
+
   if (isDevMode) {
     return (
       <>
@@ -50,13 +68,13 @@ function App() {
           {t('home.testMode')}
         </div>
         <div style={contentWrapperStyle}>
-          <HomePage />
+          {routes}
         </div>
       </>
     )
   }
 
-  return <HomePage />
+  return routes
 }
 
 export default App

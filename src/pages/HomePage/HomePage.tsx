@@ -1,8 +1,9 @@
 import { useCallback, useEffect, useState } from 'react'
 import { useTranslation } from 'react-i18next'
 import { motion } from 'framer-motion'
+import { LogOut } from 'lucide-react'
 import { Alert, BottomSheet, GuideButton, MapBackground, PlaceCard, RadiusSlider } from '../../components'
-import { useLanguage, usePlaces, useSpeech } from '../../hooks'
+import { useAuth, useLanguage, usePlaces, useSpeech } from '../../hooks'
 import { fetchPlaceDetails } from '../../api'
 import type { Place, PlaceDetails } from '../../types'
 import styles from './HomePage.module.css'
@@ -34,6 +35,7 @@ const saveCachedDetails = (details: Record<string, PlaceDetails>): void => {
 
 export function HomePage() {
   const { t } = useTranslation()
+  const { user, logout } = useAuth()
   const { data, isLoading, error, fetchData, reset } = usePlaces()
   const { currentLanguage } = useLanguage()
   const { speak, stop, pause, resume, isSpeaking, isPaused } = useSpeech()
@@ -185,9 +187,41 @@ export function HomePage() {
     setSpeakingPlaceId(null)
   }, [stop])
 
+  const handleLogout = useCallback(() => {
+    // Stop any ongoing speech
+    stop()
+    setSpeakingPlaceId(null)
+    // Reset state
+    reset()
+    setExpandedPlaceId(null)
+    setPlaceDetailsMap({})
+    // Logout
+    logout()
+  }, [stop, reset, logout])
+
   return (
     <div className={styles.container}>
       <MapBackground blur={data ? 3 : 0} brightness={data ? 0.7 : 0.4} />
+
+      {/* User info and logout button */}
+      {!data && user && (
+        <motion.div
+          className={styles.userInfo}
+          initial={{ opacity: 0, y: -20 }}
+          animate={{ opacity: 1, y: 0 }}
+          transition={{ delay: 0.2 }}
+        >
+          <span className={styles.userName}>{user.name}</span>
+          <button
+            type="button"
+            onClick={handleLogout}
+            className={styles.logoutButton}
+            aria-label="Logout"
+          >
+            <LogOut size={20} />
+          </button>
+        </motion.div>
+      )}
 
       {!data && (
         <div className={styles.overlay}>
