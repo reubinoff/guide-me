@@ -50,16 +50,25 @@ def get_user_info_from_google(id_token: str, oauth_config: OAuthConfig) -> Googl
 
         # Verify the token is for our client
         if payload.get("aud") != oauth_config.google_client_id:
+            logfire.error(
+                "Invalid token audience",
+                extra={"audience": payload.get("aud"), "expected": oauth_config.google_client_id},
+            )
             raise HTTPException(
                 status_code=status.HTTP_401_UNAUTHORIZED,
-                detail="Invalid token audience",
             )
 
         # Verify the issuer is Google
-        if payload.get("iss") not in ["https://accounts.google.com", "accounts.google.com"]:
+        if payload.get("iss") not in {"https://accounts.google.com", "accounts.google.com"}:
+            logfire.error(
+                "Invalid token issuer",
+                extra={
+                    "issuer": payload.get("iss"),
+                    "expected": ["https://accounts.google.com", "accounts.google.com"],
+                },
+            )
             raise HTTPException(
                 status_code=status.HTTP_401_UNAUTHORIZED,
-                detail="Invalid token issuer",
             )
 
         return GoogleUserInfo(
@@ -73,11 +82,9 @@ def get_user_info_from_google(id_token: str, oauth_config: OAuthConfig) -> Googl
         logfire.exception("Failed to decode Google ID token")
         raise HTTPException(
             status_code=status.HTTP_401_UNAUTHORIZED,
-            detail="Invalid ID token",
         ) from e
     except (KeyError, ValueError) as e:
         logfire.exception("Missing required fields in Google ID token")
         raise HTTPException(
             status_code=status.HTTP_401_UNAUTHORIZED,
-            detail="Invalid user information in token",
         ) from e

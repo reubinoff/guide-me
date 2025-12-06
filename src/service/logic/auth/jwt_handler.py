@@ -2,6 +2,7 @@ from datetime import UTC, datetime, timedelta
 from typing import Any
 
 import jwt
+import logfire
 from fastapi import HTTPException, status
 
 from service.config import JWTConfig
@@ -39,14 +40,10 @@ def verify_jwt_token(token: str, jwt_config: JWTConfig) -> JWTPayload:
         )
         return JWTPayload.model_validate(payload)
     except jwt.ExpiredSignatureError as e:
+        logfire.error("Token has expired")
         raise HTTPException(
             status_code=status.HTTP_401_UNAUTHORIZED,
-            detail="Token has expired",
-            headers={"WWW-Authenticate": "Bearer"},
         ) from e
     except jwt.InvalidTokenError as e:
-        raise HTTPException(
-            status_code=status.HTTP_401_UNAUTHORIZED,
-            detail="Invalid token",
-            headers={"WWW-Authenticate": "Bearer"},
-        ) from e
+        logfire.error("Invalid token")
+        raise HTTPException(status_code=status.HTTP_401_UNAUTHORIZED) from e
