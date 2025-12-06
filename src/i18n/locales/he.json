@@ -42,5 +42,15 @@
         "welcome": "ברוכים הבאים ל-Guide Me",
         "description": "גלה מקומות מדהימים סביבך עם מדריכים מבוססי AI",
         "signInWithGoogle": "התחבר עם Google"
+    },
+    "menu": {
+        "title": "תפריט",
+        "profile": "פרופיל",
+        "settings": "הגדרות",
+        "language": "שפה",
+        "selectLanguage": "בחר שפה",
+        "logout": "התנתק",
+        "close": "סגור תפריט",
+        "moreSettingsSoon": "הגדרות נוספות בקרוב..."
     }
 }

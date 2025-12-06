@@ -42,5 +42,15 @@
         "welcome": "Welcome to Guide Me",
         "description": "Discover amazing places around you with AI-powered guides",
         "signInWithGoogle": "Sign in with Google"
+    },
+    "menu": {
+        "title": "Menu",
+        "profile": "Profile",
+        "settings": "Settings",
+        "language": "Language",
+        "selectLanguage": "Select language",
+        "logout": "Logout",
+        "close": "Close menu",
+        "moreSettingsSoon": "More settings coming soon..."
     }
 }

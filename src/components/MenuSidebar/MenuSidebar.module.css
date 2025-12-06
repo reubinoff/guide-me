@@ -1,0 +1,253 @@
+.overlay {
+  position: fixed;
+  inset: 0;
+  z-index: 40;
+  background: rgba(0, 0, 0, 0.5);
+  backdrop-filter: blur(4px);
+}
+
+.sidebar {
+  position: fixed;
+  top: 0;
+  left: 0;
+  bottom: 0;
+  z-index: 50;
+  width: 100%;
+  max-width: 320px;
+  background: var(--color-bg-elevated);
+  backdrop-filter: blur(24px);
+  border-right: 1px solid var(--glass-border);
+  box-shadow: 10px 0 40px rgba(0, 0, 0, 0.4);
+  display: flex;
+  flex-direction: column;
+  overflow-y: auto;
+  overscroll-behavior: contain;
+  -webkit-overflow-scrolling: touch;
+}
+
+/* Profile Section */
+.profileSection {
+  display: flex;
+  align-items: center;
+  gap: 1rem;
+  padding: 1.5rem;
+  padding-top: 2rem;
+  background: linear-gradient(
+    135deg,
+    rgba(255, 107, 91, 0.1) 0%,
+    rgba(234, 88, 12, 0.05) 100%
+  );
+  border-bottom: 1px solid var(--glass-border-light);
+}
+
+.avatar {
+  width: 64px;
+  height: 64px;
+  border-radius: 50%;
+  object-fit: cover;
+  border: 2px solid var(--color-primary);
+  box-shadow: 0 4px 12px rgba(255, 107, 91, 0.3);
+}
+
+.userInfo {
+  flex: 1;
+  min-width: 0;
+}
+
+.userName {
+  font-size: var(--text-lg);
+  font-weight: 700;
+  color: var(--color-text-primary);
+  margin: 0 0 0.25rem;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  letter-spacing: -0.02em;
+}
+
+.userEmail {
+  font-size: var(--text-sm);
+  color: var(--color-text-secondary);
+  margin: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+/* Divider */
+.divider {
+  height: 1px;
+  background: var(--glass-border-light);
+  margin: 0;
+}
+
+/* Menu Items Section */
+.menuItems {
+  flex: 1;
+  padding: 1rem;
+  display: flex;
+  flex-direction: column;
+  gap: 0.5rem;
+}
+
+.menuItem {
+  display: flex;
+  flex-direction: column;
+  gap: 0.5rem;
+  padding: 1rem;
+  background: rgba(255, 255, 255, 0.03);
+  border: 1px solid var(--glass-border-light);
+  border-radius: 12px;
+  transition: all 0.2s ease;
+}
+
+.menuItem:hover {
+  background: rgba(255, 255, 255, 0.05);
+  border-color: var(--glass-border);
+}
+
+.menuLabel {
+  display: flex;
+  align-items: center;
+  gap: 0.75rem;
+  font-size: var(--text-base);
+  font-weight: 600;
+  color: var(--color-text-primary);
+  cursor: pointer;
+}
+
+.menuIcon {
+  color: var(--color-primary);
+}
+
+/* Language Select */
+.languageSelect {
+  width: 100%;
+  padding: 0.75rem;
+  background: rgba(22, 27, 34, 0.6);
+  backdrop-filter: blur(10px);
+  border: 1px solid var(--glass-border);
+  border-radius: 8px;
+  color: var(--color-text-primary);
+  font-size: var(--text-base);
+  font-family: inherit;
+  cursor: pointer;
+  transition: all 0.2s ease;
+}
+
+.languageSelect:hover {
+  background: rgba(22, 27, 34, 0.8);
+  border-color: var(--color-primary);
+}
+
+.languageSelect:focus {
+  outline: none;
+  border-color: var(--color-primary);
+  box-shadow: 0 0 0 3px rgba(255, 107, 91, 0.2);
+}
+
+.languageSelect option {
+  background: var(--color-bg-elevated);
+  color: var(--color-text-primary);
+}
+
+/* Placeholder Section */
+.placeholderSection {
+  margin-top: 1rem;
+  padding: 1rem;
+  text-align: center;
+}
+
+.placeholderText {
+  font-size: var(--text-sm);
+  color: var(--color-text-tertiary);
+  margin: 0;
+  font-style: italic;
+}
+
+/* Footer - Logout Button */
+.footer {
+  padding: 1rem;
+  border-top: 1px solid var(--glass-border-light);
+  background: rgba(22, 27, 34, 0.5);
+}
+
+.logoutButton {
+  width: 100%;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 0.75rem;
+  padding: 1rem;
+  background: transparent;
+  border: 1px solid rgba(255, 107, 91, 0.3);
+  border-radius: 12px;
+  color: var(--color-primary);
+  font-size: var(--text-base);
+  font-weight: 600;
+  font-family: inherit;
+  cursor: pointer;
+  transition: all 0.2s ease;
+}
+
+.logoutButton:hover {
+  background: rgba(255, 107, 91, 0.1);
+  border-color: var(--color-primary);
+  box-shadow: 0 4px 12px rgba(255, 107, 91, 0.2);
+}
+
+.logoutButton:active {
+  transform: scale(0.98);
+}
+
+.logoutButton:focus-visible {
+  outline: 3px solid var(--color-primary);
+  outline-offset: 2px;
+}
+
+/* Custom scrollbar */
+.sidebar::-webkit-scrollbar {
+  width: 6px;
+}
+
+.sidebar::-webkit-scrollbar-track {
+  background: transparent;
+}
+
+.sidebar::-webkit-scrollbar-thumb {
+  background: var(--glass-border);
+  border-radius: 3px;
+}
+
+.sidebar::-webkit-scrollbar-thumb:hover {
+  background: var(--glass-border-light);
+}
+
+/* RTL Support */
+:global(html[dir='rtl']) .sidebar {
+  left: auto;
+  right: 0;
+  border-right: none;
+  border-left: 1px solid var(--glass-border);
+  box-shadow: -10px 0 40px rgba(0, 0, 0, 0.4);
+}
+
+:global(html[dir='rtl']) .profileSection,
+:global(html[dir='rtl']) .menuLabel,
+:global(html[dir='rtl']) .logoutButton {
+  text-align: right;
+}
+
+/* Mobile adjustments */
+@media (max-width: 400px) {
+  .sidebar {
+    max-width: 85vw;
+  }
+}
+
+/* Desktop */
+@media (min-width: 768px) {
+  .sidebar {
+    max-width: 360px;
+  }
+}

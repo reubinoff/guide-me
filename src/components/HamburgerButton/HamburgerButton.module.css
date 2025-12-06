@@ -1,0 +1,44 @@
+.button {
+  position: fixed;
+  top: 1rem;
+  left: 1rem;
+  z-index: 30;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  width: 56px;
+  height: 56px;
+  padding: 0;
+  background: transparent;
+  border: none;
+  color: rgba(255, 107, 91, 0.7);
+  cursor: pointer;
+  transition: all 0.2s ease;
+}
+
+.button:hover {
+  color: rgba(255, 107, 91, 0.9);
+  transform: scale(1.05);
+}
+
+.button:active {
+  transform: scale(0.95);
+}
+
+.button:focus-visible {
+  outline: 3px solid var(--color-primary);
+  outline-offset: 2px;
+}
+
+/* RTL support */
+:global(html[dir='rtl']) .button {
+  left: auto;
+  right: 1rem;
+}
+
+/* Ensure icon is centered */
+.button > * {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+}

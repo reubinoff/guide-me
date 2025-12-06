@@ -1,8 +1,7 @@
 import { useCallback, useEffect, useState } from 'react'
 import { useTranslation } from 'react-i18next'
 import { motion } from 'framer-motion'
-import { LogOut } from 'lucide-react'
-import { Alert, BottomSheet, GuideButton, MapBackground, PlaceCard, RadiusSlider } from '../../components'
+import { Alert, BottomSheet, GuideButton, HamburgerButton, MapBackground, MenuSidebar, PlaceCard, RadiusSlider } from '../../components'
 import { useAuth, useLanguage, usePlaces, useSpeech } from '../../hooks'
 import { fetchPlaceDetails } from '../../api'
 import type { Place, PlaceDetails } from '../../types'
@@ -37,12 +36,15 @@ export function HomePage() {
   const { t } = useTranslation()
   const { user, logout } = useAuth()
   const { data, isLoading, error, fetchData, reset } = usePlaces()
-  const { currentLanguage } = useLanguage()
+  const { currentLanguage, changeLanguage, supportedLanguages } = useLanguage()
   const { speak, stop, pause, resume, isSpeaking, isPaused } = useSpeech()
 
   // Key to force GuideButton re-mount and replay animation
   const [buttonKey, setButtonKey] = useState(0)
   const [radius, setRadius] = useState(DEFAULT_RADIUS)
+
+  // Menu state
+  const [isMenuOpen, setIsMenuOpen] = useState(false)
 
   // GenAI expanded state
   const [expandedPlaceId, setExpandedPlaceId] = useState<string | null>(null)
@@ -195,40 +197,43 @@ export function HomePage() {
     reset()
     setExpandedPlaceId(null)
     setPlaceDetailsMap({})
+    // Close menu
+    setIsMenuOpen(false)
     // Logout
     logout()
   }, [stop, reset, logout])
+
+  const handleMenuToggle = useCallback(() => {
+    setIsMenuOpen((prev) => !prev)
+  }, [])
+
+  const handleMenuClose = useCallback(() => {
+    setIsMenuOpen(false)
+  }, [])
 
   return (
     <div className={styles.container}>
       <MapBackground blur={data ? 3 : 0} brightness={data ? 0.7 : 0.4} />
 
-      {/* User info and logout button */}
-      {!data && user && (
-        <motion.div
-          className={styles.userInfo}
-          initial={{ opacity: 0, y: -20 }}
-          animate={{ opacity: 1, y: 0 }}
-          transition={{ delay: 0.2 }}
-        >
-          {user.picture && (
-            <img
-              src={user.picture}
-              alt={user.name}
-              className={styles.userAvatar}
-            />
-          )}
-          <span className={styles.userName}>{user.name}</span>
-          <button
-            type="button"
-            onClick={handleLogout}
-            className={styles.logoutButton}
-            aria-label="Logout"
-          >
-            <LogOut size={20} />
-          </button>
-        </motion.div>
+      {/* Hamburger Menu Button */}
+      {!data && (
+        <HamburgerButton
+          isOpen={isMenuOpen}
+          onClick={handleMenuToggle}
+          ariaLabel={isMenuOpen ? t('menu.close') : t('menu.title')}
+        />
       )}
+
+      {/* Menu Sidebar */}
+      <MenuSidebar
+        isOpen={isMenuOpen}
+        onClose={handleMenuClose}
+        user={user}
+        currentLanguage={currentLanguage}
+        supportedLanguages={supportedLanguages}
+        onLanguageChange={changeLanguage}
+        onLogout={handleLogout}
+      />
 
       {!data && (
         <div className={styles.overlay}>
