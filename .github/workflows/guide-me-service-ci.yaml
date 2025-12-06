@@ -90,11 +90,12 @@ jobs:
       contents: read #This is required for actions/checkout
 
     steps:
-      - name: Download artifact from build job
-        uses: actions/download-artifact@v6
-        with:
-          name: python-app
+      # - name: Download artifact from build job
+      #   uses: actions/download-artifact@v6
+      #   with:
+      #     name: python-app
 
+      - uses: actions/checkout@v6
       - name: Login to Azure
         uses: azure/login@v2
         with:
@@ -108,3 +109,8 @@ jobs:
         with:
           app-name: "guide-me-service"
           startup-command: "alembic -c src/alembic/alembic.ini upgrade head && python -m fastapi run src/service/main.py --host 0.0.0.0 --port 8000"
+
+      - name: Logout from Azure
+        if: always()
+        run: |
+          az logout
