@@ -12,67 +12,184 @@
   position: relative;
   z-index: 10;
   width: 100%;
-  max-width: 420px;
-  padding: 20px;
+  max-width: 440px;
+  padding: 24px;
 }
 
 .card {
-  background: rgba(255, 255, 255, 0.95);
-  backdrop-filter: blur(20px);
+  position: relative;
+  background: rgba(22, 27, 34, 0.6);
+  backdrop-filter: blur(24px);
   border-radius: 24px;
-  padding: 48px 32px;
-  box-shadow: 0 10px 40px rgba(0, 0, 0, 0.2);
+  padding: 56px 40px;
+  box-shadow: 0 10px 40px rgba(0, 0, 0, 0.5), 0 0 0 1px var(--glass-border);
   text-align: center;
+  border: 1px solid var(--glass-border);
+  overflow: hidden;
+}
+
+/* Noise texture overlay for depth */
+.card::before {
+  content: '';
+  position: absolute;
+  inset: 0;
+  opacity: 0.15;
+  background-image: url("data:image/svg+xml,%3Csvg viewBox='0 0 200 200' xmlns='http://www.w3.org/2000/svg'%3E%3Cfilter id='noise'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='0.9' numOctaves='4' stitchTiles='stitch'/%3E%3C/filter%3E%3Crect width='100%25' height='100%25' filter='url(%23noise)'/%3E%3C/svg%3E");
+  background-size: 200px 200px;
+  mix-blend-mode: overlay;
+  pointer-events: none;
+  border-radius: 24px;
+}
+
+/* Animated gradient glow behind card */
+.card::after {
+  content: '';
+  position: absolute;
+  inset: -2px;
+  z-index: -1;
+  background: linear-gradient(135deg,
+    rgba(255, 107, 91, 0.15) 0%,
+    rgba(234, 88, 12, 0.15) 50%,
+    rgba(255, 107, 91, 0.15) 100%);
+  border-radius: 24px;
+  opacity: 0;
+  transition: opacity 0.3s ease;
+}
+
+.card:hover::after {
+  opacity: 1;
+}
+
+.logoContainer {
+  margin-bottom: 24px;
+  display: flex;
+  justify-content: center;
+}
+
+.logo {
+  width: 72px;
+  height: 72px;
+  border-radius: 16px;
+  background: linear-gradient(135deg, #FF6B5B 0%, #EA580C 100%);
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  box-shadow: 0 4px 20px rgba(255, 107, 91, 0.3);
+  font-size: 36px;
+  font-weight: 700;
+  color: white;
+  letter-spacing: -0.02em;
 }
 
 .title {
   font-size: 32px;
   font-weight: 700;
-  color: #1a1a1a;
+  color: var(--color-text-primary);
   margin: 0 0 12px 0;
+  letter-spacing: -0.02em;
+  background: linear-gradient(135deg, var(--color-text-primary) 0%, rgba(255, 107, 91, 0.9) 100%);
+  background-clip: text;
+  -webkit-background-clip: text;
+  -webkit-text-fill-color: transparent;
+  background-size: 200% 100%;
 }
 
 .subtitle {
   font-size: 16px;
-  color: #666;
-  margin: 0 0 32px 0;
-  line-height: 1.5;
+  color: var(--color-text-secondary);
+  margin: 0 0 40px 0;
+  line-height: 1.6;
+  font-weight: 400;
 }
 
 .googleButton {
+  position: relative;
   width: 100%;
   display: flex;
   align-items: center;
   justify-content: center;
   gap: 12px;
-  padding: 14px 24px;
-  background: #fff;
-  border: 2px solid #ddd;
+  padding: 16px 28px;
+  background: rgba(255, 255, 255, 0.05);
+  border: 1.5px solid var(--glass-border);
   border-radius: 12px;
   font-size: 16px;
   font-weight: 600;
-  color: #1a1a1a;
+  color: var(--color-text-primary);
   cursor: pointer;
-  transition: all 0.2s ease;
+  transition: all 0.3s cubic-bezier(0.34, 1.56, 0.64, 1);
+  overflow: hidden;
+}
+
+/* Glass shimmer effect */
+.googleButton::before {
+  content: '';
+  position: absolute;
+  inset: 0;
+  background: linear-gradient(
+    90deg,
+    transparent 0%,
+    rgba(255, 255, 255, 0.1) 50%,
+    transparent 100%
+  );
+  transform: translateX(-100%);
+  transition: transform 0.6s ease;
+}
+
+.googleButton:hover::before {
+  transform: translateX(100%);
 }
 
 .googleButton:hover {
-  background: #f8f8f8;
-  border-color: #bbb;
+  background: rgba(255, 255, 255, 0.08);
+  border-color: rgba(255, 107, 91, 0.5);
   transform: translateY(-2px);
-  box-shadow: 0 4px 12px rgba(0, 0, 0, 0.1);
+  box-shadow:
+    0 4px 20px rgba(255, 107, 91, 0.2),
+    0 0 40px rgba(255, 107, 91, 0.1);
 }
 
 .googleButton:active {
-  transform: translateY(0);
+  transform: translateY(0) scale(0.98);
+}
+
+.googleButton:disabled {
+  opacity: 0.5;
+  cursor: not-allowed;
+  transform: none !important;
 }
 
 .googleIcon {
   width: 24px;
   height: 24px;
+  filter: drop-shadow(0 2px 4px rgba(0, 0, 0, 0.2));
 }
 
 /* RTL support */
 [dir='rtl'] .googleButton {
   flex-direction: row-reverse;
+}
+
+[dir='rtl'] .title,
+[dir='rtl'] .subtitle {
+  text-align: right;
+}
+
+/* Responsive adjustments */
+@media (max-width: 480px) {
+  .content {
+    padding: 20px;
+  }
+
+  .card {
+    padding: 48px 28px;
+  }
+
+  .title {
+    font-size: 28px;
+  }
+
+  .subtitle {
+    font-size: 15px;
+  }
 }

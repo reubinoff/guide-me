@@ -1,6 +1,7 @@
 import { useEffect } from 'react'
 import { useNavigate } from 'react-router-dom'
 import { useTranslation } from 'react-i18next'
+import { motion } from 'framer-motion'
 import { MapBackground } from '../../components'
 import { API_CONFIG } from '../../api/config'
 import { useAuth } from '../../hooks'
@@ -23,19 +24,101 @@ export function LoginPage() {
     window.location.href = `${API_CONFIG.baseUrl}/auth/login`
   }
 
+  // Animation variants
+  const containerVariants = {
+    hidden: { opacity: 0 },
+    visible: {
+      opacity: 1,
+      transition: {
+        staggerChildren: 0.15,
+        delayChildren: 0.2,
+      },
+    },
+  }
+
+  const cardVariants = {
+    hidden: {
+      scale: 0.8,
+      opacity: 0,
+      filter: 'blur(10px)',
+    },
+    visible: {
+      scale: 1,
+      opacity: 1,
+      filter: 'blur(0px)',
+      transition: {
+        type: 'spring' as const,
+        damping: 20,
+        stiffness: 100,
+        duration: 0.6,
+      },
+    },
+  }
+
+  const itemVariants = {
+    hidden: {
+      y: 20,
+      opacity: 0,
+    },
+    visible: {
+      y: 0,
+      opacity: 1,
+      transition: {
+        type: 'spring' as const,
+        damping: 20,
+        stiffness: 100,
+      },
+    },
+  }
+
   return (
     <div className={styles.container}>
-      <MapBackground blur={2} brightness={0.5} />
+      <MapBackground blur={3} brightness={0.4} />
 
-      <div className={styles.content}>
-        <div className={styles.card}>
-          <h1 className={styles.title}>{t('login.welcome')}</h1>
-          <p className={styles.subtitle}>{t('login.description')}</p>
+      <motion.div
+        className={styles.content}
+        variants={containerVariants}
+        initial="hidden"
+        animate="visible"
+      >
+        <motion.div
+          className={styles.card}
+          variants={cardVariants}
+        >
+          <motion.div
+            className={styles.logoContainer}
+            variants={itemVariants}
+          >
+            <div className={styles.logo}>G</div>
+          </motion.div>
 
-          <button
+          <motion.h1
+            className={styles.title}
+            variants={itemVariants}
+          >
+            {t('login.welcome')}
+          </motion.h1>
+
+          <motion.p
+            className={styles.subtitle}
+            variants={itemVariants}
+          >
+            {t('login.description')}
+          </motion.p>
+
+          <motion.button
             type="button"
             onClick={handleGoogleLogin}
             className={styles.googleButton}
+            variants={itemVariants}
+            whileHover={{
+              scale: 1.02,
+              transition: { type: 'spring' as const, stiffness: 400, damping: 10 }
+            }}
+            whileTap={{
+              scale: 0.98,
+              transition: { type: 'spring' as const, stiffness: 400, damping: 10 }
+            }}
           >
             <svg className={styles.googleIcon} viewBox="0 0 24 24">
               <path
@@ -56,9 +139,9 @@ export function LoginPage() {
               />
             </svg>
             {t('login.signInWithGoogle')}
-          </button>
-        </div>
-      </div>
+          </motion.button>
+        </motion.div>
+      </motion.div>
     </div>
   )
 }
