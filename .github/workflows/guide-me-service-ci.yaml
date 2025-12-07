@@ -118,7 +118,7 @@ jobs:
         id: deploy-to-webapp
         with:
           app-name: "guide-me-service-container"
-          image: ${{ env.DOCKER_REGISTRY_URL }}/guide-me-service:${{ github.sha }}
+          images: ${{ env.DOCKER_REGISTRY_URL }}/guide-me-service:${{ github.sha }}
 
       - name: Logout from Azure
         if: always()
