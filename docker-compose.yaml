@@ -22,11 +22,11 @@ services:
     ports:
       - "8000:8000"
     env_file:
-      - dev.env
+      - tests/test.env
     environment:
       # - DB_hostname=host.docker.internal
-      - DB_hostname=postgres
-      - DB_port=5432
+      - db_hostname=postgres
+      - db_port=5432
     extra_hosts:
       - "host.docker.internal:host-gateway"
 

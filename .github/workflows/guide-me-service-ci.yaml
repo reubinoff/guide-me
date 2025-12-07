@@ -77,6 +77,8 @@ jobs:
 
       - name: Run Docker Compose
         run: |
+          docker pull ${{ env.DOCKER_REGISTRY_URL }}/guide-me-service:${{ github.sha }}
+          docker tag ${{ env.DOCKER_REGISTRY_URL }}/guide-me-service:${{ github.sha }} guide-me-service:local
           docker compose up -d
           docker compose ps
           wget http://localhost:8000/health
