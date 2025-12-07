@@ -1,0 +1,38 @@
+services:
+  postgres:
+    image: postgres:17
+    environment:
+      POSTGRES_PASSWORD: guideme
+      POSTGRES_USER: guideme
+      POSTGRES_DB: guide-me
+    ports:
+      - "5555:5432"
+    healthcheck:
+      test: ["CMD", "pg_isready", "-U", "guideme", "-d", "guide-me"]
+      interval: 10s
+      timeout: 5s
+      retries: 5
+      start_period: 10s
+
+  guide-me-service:
+    depends_on:
+      postgres:
+        condition: service_healthy
+    build: .
+    ports:
+      - "8000:8000"
+    env_file:
+      - dev.env
+    environment:
+      # - DB_hostname=host.docker.internal
+      - DB_hostname=postgres
+      - DB_port=5432
+    extra_hosts:
+      - "host.docker.internal:host-gateway"
+
+    healthcheck:
+      test: ["CMD", "curl", "-f", "http://localhost:8000/health"]
+      interval: 10s
+      timeout: 5s
+      retries: 5
+      start_period: 10s

@@ -75,6 +75,19 @@ jobs:
           cache-from: type=gha
           cache-to: type=gha,mode=max
 
+      - name: Run Docker Compose
+        run: |
+          docker compose up -d
+          docker compose ps
+          wget http://localhost:8000/health
+          if [ $? -ne 0 ]; then
+            echo "Health check failed"
+            exit 1
+          fi
+          echo "Health check passed"
+          exit 0
+          docker compose down
+
   deploy:
     runs-on: ubuntu-latest
     needs:
