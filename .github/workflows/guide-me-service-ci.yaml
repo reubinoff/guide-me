@@ -100,12 +100,7 @@ jobs:
 
     steps:
       - uses: actions/checkout@v6
-      - name: Login to Azure
-        uses: azure/login@v2
-        with:
-          client-id: ${{ secrets.AZUREAPPSERVICE_CLIENTID_3718DF170C86496E8C506F3AFD4434E2 }}
-          tenant-id: ${{ secrets.AZUREAPPSERVICE_TENANTID_12708FBED4E24E3AB3CDC87411F75A03 }}
-          subscription-id: ${{ secrets.AZUREAPPSERVICE_SUBSCRIPTIONID_F07072730D8C43E19E0F2667849A9BED }}
+
       - name: ACR authentication
         uses: azure/docker-login@v2
         with:
@@ -118,6 +113,7 @@ jobs:
         with:
           app-name: "guide-me-service-container"
           images: ${{ env.DOCKER_REGISTRY_URL }}/guide-me-service:${{ github.sha }}
+          publish-profile: ${{ secrets.AZURE_PUBLISH_PROFILE }}
 
       - name: Logout from Azure
         if: always()
