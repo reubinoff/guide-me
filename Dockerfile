@@ -1,6 +1,5 @@
 FROM python:3.13-slim AS builder
 
-ENV PORT=8000
 RUN apt-get update && apt-get install -y --no-install-recommends \
     build-essential \
     libpq-dev  \
@@ -31,9 +30,6 @@ ENV PYTHONPATH=/app/src
 COPY --from=builder /usr/local /usr/local
 COPY --from=builder /app /app
 
-RUN useradd -m appuser
-USER appuser
+EXPOSE 8000
 
-EXPOSE ${PORT}
-
-CMD ["fastapi", "run", "/app/src/service/main.py", "--proxy-headers", "--port", "${PORT}"]
+CMD ["fastapi", "run", "/app/src/service/main.py", "--proxy-headers", "--port", "8000"]
