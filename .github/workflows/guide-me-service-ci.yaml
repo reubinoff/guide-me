@@ -101,7 +101,7 @@ jobs:
         uses: azure/webapps-deploy@v3
         id: deploy-to-webapp
         with:
-          app-name: "guide-me-service"
+          app-name: "guide-me-service-container"
           image: ${{ env.DOCKER_REGISTRY_URL }}/guide-me-service:${{ github.sha }}
 
       - name: Logout from Azure
