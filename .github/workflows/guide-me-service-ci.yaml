@@ -74,6 +74,7 @@ jobs:
           push: true
           cache-from: type=gha
           cache-to: type=gha,mode=max
+          load: true
 
       - name: Run Docker Compose
         run: |

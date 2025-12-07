@@ -9,15 +9,15 @@ services:
       - "5555:5432"
     healthcheck:
       test: ["CMD", "pg_isready", "-U", "guideme", "-d", "guide-me"]
-      interval: 10s
+      interval: 5s
       timeout: 5s
       retries: 5
-      start_period: 10s
 
   guide-me-service:
     depends_on:
       postgres:
         condition: service_healthy
+    image: guide-me-service:local
     build: .
     ports:
       - "8000:8000"
