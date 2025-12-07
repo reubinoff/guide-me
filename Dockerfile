@@ -29,7 +29,8 @@ WORKDIR /app
 ENV PYTHONPATH=/app/src
 COPY --from=builder /usr/local /usr/local
 COPY --from=builder /app /app
+COPY --from=builder /bin/uv /bin/uv
 
 EXPOSE 8000
 
-CMD ["fastapi", "run", "/app/src/service/main.py", "--proxy-headers", "--port", "8000"]
+CMD ["python", "-m", "service.cli", "start-service", "--host", "0.0.0.0", "--port", "8000", "--no-load-env"]

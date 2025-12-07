@@ -8,9 +8,9 @@ def setup_logfire(app: FastAPI) -> None:
     config = get_config()
 
     logfire.configure(
+        send_to_logfire=bool(config.logfire_token),
         token=config.logfire_token,
         service_name=config.service_name,
-        send_to_logfire="if-token-present",
     )
     logfire.instrument_fastapi(app)
     logfire.instrument_pydantic_ai()
