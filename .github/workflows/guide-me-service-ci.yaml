@@ -7,6 +7,7 @@ on:
 
 env:
   PYTHON_VERSION: ${{ vars.PYTHON_VERSION }}
+  DOCKER_REGISTRY_URL: "reubinoff.azurecr.io"
 
 concurrency:
   group: ${{ github.workflow }}-${{ github.ref }}
@@ -49,10 +50,33 @@ jobs:
       - name: lint
         run: uv run cli lint
 
-  deploy:
+  build:
     runs-on: ubuntu-latest
     needs:
       - tests
+    steps:
+      - name: Checkout code
+        uses: actions/checkout@v6
+      - name: ACR authentication
+        uses: azure/docker-login@v2
+        with:
+          login-server: ${{ env.DOCKER_REGISTRY_URL }}
+          username: ${{ secrets.REGISTRY_USERNAME }}
+          password: ${{ secrets.REGISTRY_PASSWORD }}
+      - name: Build Docker image
+        uses: docker/build-push-action@v6
+        with:
+          context: .
+          file: Dockerfile
+          tags: ${{ env.DOCKER_REGISTRY_URL }}/guide-me-service:${{ github.sha }}
+          push: true
+          cache-from: type=gha
+          cache-to: type=gha,mode=max
+
+  deploy:
+    runs-on: ubuntu-latest
+    needs:
+      - build
     permissions:
       id-token: write #This is required for requesting the JWT
       contents: read #This is required for actions/checkout
