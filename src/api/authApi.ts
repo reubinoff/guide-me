@@ -15,8 +15,11 @@ export function getAuthUrl(): string {
  */
 export function getStoredToken(): string | null {
   try {
-    return localStorage.getItem(TOKEN_KEY)
-  } catch {
+    const token = localStorage.getItem(TOKEN_KEY)
+    console.log('[authApi] getStoredToken:', token ? token.substring(0, 20) + '...' : 'null')
+    return token
+  } catch (error) {
+    console.error('[authApi] Error getting stored token:', error)
     return null
   }
 }
@@ -26,9 +29,14 @@ export function getStoredToken(): string | null {
  */
 export function setStoredToken(token: string): void {
   try {
+    console.log('[authApi] setStoredToken called, token length:', token.length)
     localStorage.setItem(TOKEN_KEY, token)
+    console.log('[authApi] Token stored successfully in localStorage')
+    // Verify it was stored
+    const stored = localStorage.getItem(TOKEN_KEY)
+    console.log('[authApi] Verification - token in localStorage:', stored ? 'YES' : 'NO')
   } catch (error) {
-    console.error('Failed to store auth token:', error)
+    console.error('[authApi] Failed to store auth token:', error)
   }
 }
 

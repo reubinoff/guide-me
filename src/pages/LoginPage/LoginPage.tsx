@@ -14,7 +14,9 @@ export function LoginPage() {
 
   // Redirect to home if already authenticated
   useEffect(() => {
+    console.log('[LoginPage] Auth state:', { isLoading, isAuthenticated })
     if (!isLoading && isAuthenticated) {
+      console.log('[LoginPage] Already authenticated, redirecting to home...')
       navigate('/', { replace: true })
     }
   }, [isAuthenticated, isLoading, navigate])

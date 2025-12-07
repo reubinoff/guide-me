@@ -67,23 +67,33 @@ export function AuthProvider({ children }: AuthProviderProps) {
   }, [])
 
   const setToken = useCallback(async (newToken: string) => {
+    console.log('[AuthContext] setToken called with token:', newToken?.substring(0, 20) + '...')
     const decodedUser = decodeToken(newToken)
+    console.log('[AuthContext] Decoded user:', decodedUser)
 
     if (decodedUser) {
       // Store the token in localStorage
       setStoredToken(newToken)
+      console.log('[AuthContext] Token stored in localStorage')
+
       // Update state with decoded user (temporary, without picture)
       setTokenState(newToken)
+      console.log('[AuthContext] Token state updated')
 
       // Fetch full user info from API
       try {
+        console.log('[AuthContext] Fetching full user info from API...')
         const fullUserInfo = await getUserInfo(newToken)
+        console.log('[AuthContext] Full user info received:', fullUserInfo)
         setUser(fullUserInfo)
       } catch (error) {
-        console.error('Failed to fetch user info:', error)
+        console.error('[AuthContext] Failed to fetch user info:', error)
         // Fallback to decoded user if API call fails
+        console.log('[AuthContext] Using decoded user as fallback')
         setUser(decodedUser)
       }
+    } else {
+      console.error('[AuthContext] Failed to decode token')
     }
   }, [])
 

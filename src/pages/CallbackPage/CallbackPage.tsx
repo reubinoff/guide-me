@@ -11,17 +11,19 @@ export function CallbackPage() {
 
   useEffect(() => {
     const processCallback = async () => {
+      console.log('[CallbackPage] Processing callback...')
       if (!authContext) {
-        console.error('Auth context not available')
+        console.error('[CallbackPage] Auth context not available')
         navigate('/login')
         return
       }
 
       // Extract token from URL query params
       const token = searchParams.get('token')
+      console.log('[CallbackPage] Token from URL:', token?.substring(0, 20) + '...')
 
       if (!token) {
-        console.error('No token found in callback URL')
+        console.error('[CallbackPage] No token found in callback URL')
         navigate('/login')
         return
       }
@@ -29,12 +31,14 @@ export function CallbackPage() {
       try {
         // Set token in auth context (which will decode it and update user state)
         // Wait for the async operation to complete before navigating
+        console.log('[CallbackPage] Calling authContext.setToken...')
         await authContext.setToken(token)
+        console.log('[CallbackPage] Token set successfully, navigating to home...')
 
         // Redirect to home page
         navigate('/', { replace: true })
       } catch (error) {
-        console.error('Error processing authentication callback:', error)
+        console.error('[CallbackPage] Error processing authentication callback:', error)
         navigate('/login')
       }
     }
