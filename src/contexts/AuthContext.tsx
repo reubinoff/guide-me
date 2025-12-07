@@ -13,6 +13,7 @@ export function AuthProvider({ children }: AuthProviderProps) {
   const [user, setUser] = useState<User | null>(null)
   const [token, setTokenState] = useState<string | null>(null)
   const [isLoading, setIsLoading] = useState(true)
+  const [isSettingToken, setIsSettingToken] = useState(false)
 
   // Restore auth state from localStorage on mount
   useEffect(() => {
@@ -68,32 +69,42 @@ export function AuthProvider({ children }: AuthProviderProps) {
 
   const setToken = useCallback(async (newToken: string) => {
     console.log('[AuthContext] setToken called with token:', newToken?.substring(0, 20) + '...')
-    const decodedUser = decodeToken(newToken)
-    console.log('[AuthContext] Decoded user:', decodedUser)
+    setIsSettingToken(true)
 
-    if (decodedUser) {
-      // Store the token in localStorage
-      setStoredToken(newToken)
-      console.log('[AuthContext] Token stored in localStorage')
+    try {
+      const decodedUser = decodeToken(newToken)
+      console.log('[AuthContext] Decoded user:', decodedUser)
 
-      // Update state with decoded user (temporary, without picture)
-      setTokenState(newToken)
-      console.log('[AuthContext] Token state updated')
+      if (decodedUser) {
+        // Store the token in localStorage
+        setStoredToken(newToken)
+        console.log('[AuthContext] Token stored in localStorage')
 
-      // Fetch full user info from API
-      try {
-        console.log('[AuthContext] Fetching full user info from API...')
-        const fullUserInfo = await getUserInfo(newToken)
-        console.log('[AuthContext] Full user info received:', fullUserInfo)
-        setUser(fullUserInfo)
-      } catch (error) {
-        console.error('[AuthContext] Failed to fetch user info:', error)
-        // Fallback to decoded user if API call fails
-        console.log('[AuthContext] Using decoded user as fallback')
-        setUser(decodedUser)
+        // Update state with decoded user (temporary, without picture)
+        setTokenState(newToken)
+        console.log('[AuthContext] Token state updated')
+
+        // Fetch full user info from API
+        try {
+          console.log('[AuthContext] Fetching full user info from API...')
+          const fullUserInfo = await getUserInfo(newToken)
+          console.log('[AuthContext] Full user info received:', fullUserInfo)
+          setUser(fullUserInfo)
+        } catch (error) {
+          console.error('[AuthContext] Failed to fetch user info:', error)
+          // Fallback to decoded user if API call fails
+          console.log('[AuthContext] Using decoded user as fallback')
+          setUser(decodedUser)
+        }
+
+        // Wait a tick to ensure React processes the state updates
+        await new Promise(resolve => setTimeout(resolve, 0))
+        console.log('[AuthContext] Token setting complete')
+      } else {
+        console.error('[AuthContext] Failed to decode token')
       }
-    } else {
-      console.error('[AuthContext] Failed to decode token')
+    } finally {
+      setIsSettingToken(false)
     }
   }, [])
 
@@ -102,12 +113,12 @@ export function AuthProvider({ children }: AuthProviderProps) {
       user,
       token,
       isAuthenticated: !!user && !!token,
-      isLoading,
+      isLoading: isLoading || isSettingToken,
       login,
       logout,
       setToken,
     }),
-    [user, token, isLoading, login, logout, setToken]
+    [user, token, isLoading, isSettingToken, login, logout, setToken]
   )
 
   return <AuthContext.Provider value={value}>{children}</AuthContext.Provider>

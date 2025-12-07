@@ -1,0 +1,287 @@
+import { describe, it, expect, beforeEach, afterEach, vi } from 'vitest'
+import {
+  getAuthUrl,
+  getStoredToken,
+  setStoredToken,
+  clearStoredToken,
+  decodeToken,
+  isTokenExpired,
+  handleAuthCallback,
+  getUserInfo,
+} from './authApi'
+import type { User } from '../types'
+
+describe('authApi', () => {
+  beforeEach(() => {
+    // Clear localStorage before each test
+    localStorage.clear()
+    // Clear all mocks
+    vi.clearAllMocks()
+  })
+
+  afterEach(() => {
+    localStorage.clear()
+  })
+
+  describe('getAuthUrl', () => {
+    it('should return the correct OAuth login URL', () => {
+      const url = getAuthUrl()
+      expect(url).toBe('http://localhost:8000/auth/login')
+    })
+  })
+
+  describe('localStorage operations', () => {
+    describe('setStoredToken', () => {
+      it('should store token in localStorage', () => {
+        const token = 'test-token-12345'
+        setStoredToken(token)
+
+        const stored = localStorage.getItem('guide-me-auth-token')
+        expect(stored).toBe(token)
+      })
+
+    })
+
+    describe('getStoredToken', () => {
+      it('should retrieve token from localStorage', () => {
+        const token = 'stored-token-67890'
+        localStorage.setItem('guide-me-auth-token', token)
+
+        const retrieved = getStoredToken()
+        expect(retrieved).toBe(token)
+      })
+
+      it('should return null if no token exists', () => {
+        const retrieved = getStoredToken()
+        expect(retrieved).toBeNull()
+      })
+
+    })
+
+    describe('clearStoredToken', () => {
+      it('should remove token from localStorage', () => {
+        localStorage.setItem('guide-me-auth-token', 'token-to-clear')
+
+        clearStoredToken()
+
+        const retrieved = localStorage.getItem('guide-me-auth-token')
+        expect(retrieved).toBeNull()
+      })
+
+    })
+  })
+
+  describe('decodeToken', () => {
+    it('should decode a valid JWT token', () => {
+      // Create a mock JWT token
+      const payload = {
+        email: 'test@example.com',
+        name: 'Test User',
+        google_id: '123456789',
+        exp: Math.floor(Date.now() / 1000) + 3600,
+      }
+      const header = btoa(JSON.stringify({ alg: 'HS256', typ: 'JWT' }))
+      const body = btoa(JSON.stringify(payload))
+      const signature = 'fake-signature'
+      const token = `${header}.${body}.${signature}`
+
+      const decoded = decodeToken(token)
+
+      expect(decoded).toEqual({
+        email: 'test@example.com',
+        name: 'Test User',
+        google_id: '123456789',
+      })
+    })
+
+    it('should return null for invalid token format', () => {
+      const invalidToken = 'not.a.valid.jwt.token'
+      const decoded = decodeToken(invalidToken)
+      expect(decoded).toBeNull()
+    })
+
+    it('should return null for token with invalid base64', () => {
+      const invalidToken = 'header.!!!invalid-base64!!!.signature'
+      const decoded = decodeToken(invalidToken)
+      expect(decoded).toBeNull()
+    })
+
+    it('should return null for malformed token', () => {
+      const malformedToken = 'only-one-part'
+      const decoded = decodeToken(malformedToken)
+      expect(decoded).toBeNull()
+    })
+
+    it('should handle decoding errors gracefully', () => {
+      const consoleErrorSpy = vi.spyOn(console, 'error').mockImplementation(() => {})
+      const invalidToken = 'header.body.signature'
+
+      const decoded = decodeToken(invalidToken)
+
+      expect(decoded).toBeNull()
+      expect(consoleErrorSpy).toHaveBeenCalled()
+      consoleErrorSpy.mockRestore()
+    })
+  })
+
+  describe('isTokenExpired', () => {
+    it('should return false for valid non-expired token', () => {
+      const futureTime = Math.floor(Date.now() / 1000) + 3600 // 1 hour from now
+      const payload = {
+        email: 'test@example.com',
+        name: 'Test User',
+        google_id: '123456789',
+        exp: futureTime,
+      }
+      const header = btoa(JSON.stringify({ alg: 'HS256', typ: 'JWT' }))
+      const body = btoa(JSON.stringify(payload))
+      const token = `${header}.${body}.signature`
+
+      expect(isTokenExpired(token)).toBe(false)
+    })
+
+    it('should return true for expired token', () => {
+      const pastTime = Math.floor(Date.now() / 1000) - 3600 // 1 hour ago
+      const payload = {
+        email: 'test@example.com',
+        name: 'Test User',
+        google_id: '123456789',
+        exp: pastTime,
+      }
+      const header = btoa(JSON.stringify({ alg: 'HS256', typ: 'JWT' }))
+      const body = btoa(JSON.stringify(payload))
+      const token = `${header}.${body}.signature`
+
+      expect(isTokenExpired(token)).toBe(true)
+    })
+
+    it('should return true for token without exp field', () => {
+      const payload = {
+        email: 'test@example.com',
+        name: 'Test User',
+        google_id: '123456789',
+      }
+      const header = btoa(JSON.stringify({ alg: 'HS256', typ: 'JWT' }))
+      const body = btoa(JSON.stringify(payload))
+      const token = `${header}.${body}.signature`
+
+      expect(isTokenExpired(token)).toBe(true)
+    })
+
+    it('should return true for malformed token', () => {
+      expect(isTokenExpired('invalid-token')).toBe(true)
+      expect(isTokenExpired('not.valid')).toBe(true)
+      expect(isTokenExpired('')).toBe(true)
+    })
+  })
+
+  describe('handleAuthCallback', () => {
+    it('should store token and return decoded user for valid token', () => {
+      const futureTime = Math.floor(Date.now() / 1000) + 3600
+      const payload = {
+        email: 'callback@example.com',
+        name: 'Callback User',
+        google_id: '987654321',
+        exp: futureTime,
+      }
+      const header = btoa(JSON.stringify({ alg: 'HS256', typ: 'JWT' }))
+      const body = btoa(JSON.stringify(payload))
+      const token = `${header}.${body}.signature`
+
+      const user = handleAuthCallback(token)
+
+      expect(user).toEqual({
+        email: 'callback@example.com',
+        name: 'Callback User',
+        google_id: '987654321',
+      })
+      expect(localStorage.getItem('guide-me-auth-token')).toBe(token)
+    })
+
+    it('should return null and not store token if token is empty', () => {
+      const consoleErrorSpy = vi.spyOn(console, 'error').mockImplementation(() => {})
+
+      const user = handleAuthCallback('')
+
+      expect(user).toBeNull()
+      expect(localStorage.getItem('guide-me-auth-token')).toBeNull()
+      expect(consoleErrorSpy).toHaveBeenCalledWith('No token provided in callback')
+      consoleErrorSpy.mockRestore()
+    })
+
+    it('should return null and not store expired token', () => {
+      const consoleErrorSpy = vi.spyOn(console, 'error').mockImplementation(() => {})
+      const pastTime = Math.floor(Date.now() / 1000) - 3600
+      const payload = {
+        email: 'expired@example.com',
+        name: 'Expired User',
+        google_id: '111111111',
+        exp: pastTime,
+      }
+      const header = btoa(JSON.stringify({ alg: 'HS256', typ: 'JWT' }))
+      const body = btoa(JSON.stringify(payload))
+      const token = `${header}.${body}.signature`
+
+      const user = handleAuthCallback(token)
+
+      expect(user).toBeNull()
+      expect(localStorage.getItem('guide-me-auth-token')).toBeNull()
+      expect(consoleErrorSpy).toHaveBeenCalledWith('Token is expired')
+      consoleErrorSpy.mockRestore()
+    })
+  })
+
+  describe('getUserInfo', () => {
+    it('should fetch user info from API with valid token', async () => {
+      const mockUser: User = {
+        email: 'api@example.com',
+        name: 'API User',
+        google_id: '555555555',
+        picture: 'https://example.com/photo.jpg',
+      }
+
+      // Mock fetch
+      global.fetch = vi.fn().mockResolvedValue({
+        ok: true,
+        json: async () => mockUser,
+      })
+
+      const token = 'valid-token'
+      const user = await getUserInfo(token)
+
+      expect(user).toEqual(mockUser)
+      expect(global.fetch).toHaveBeenCalledWith(
+        'http://localhost:8000/users/get-user-info',
+        {
+          method: 'GET',
+          headers: {
+            'Content-Type': 'application/json',
+            'Authorization': `Bearer ${token}`,
+          },
+        }
+      )
+    })
+
+    it('should throw error if API request fails', async () => {
+      // Mock fetch to return error response
+      global.fetch = vi.fn().mockResolvedValue({
+        ok: false,
+        status: 401,
+      })
+
+      const token = 'invalid-token'
+
+      await expect(getUserInfo(token)).rejects.toThrow('Failed to fetch user info')
+    })
+
+    it('should throw error if network request fails', async () => {
+      // Mock fetch to throw network error
+      global.fetch = vi.fn().mockRejectedValue(new Error('Network error'))
+
+      const token = 'valid-token'
+
+      await expect(getUserInfo(token)).rejects.toThrow('Network error')
+    })
+  })
+})
+
