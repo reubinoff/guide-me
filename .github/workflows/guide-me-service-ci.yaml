@@ -114,8 +114,3 @@ jobs:
           app-name: "guide-me-service-container"
           images: ${{ env.DOCKER_REGISTRY_URL }}/guide-me-service:${{ github.sha }}
           publish-profile: ${{ secrets.AZURE_PUBLISH_PROFILE }}
-
-      - name: Logout from Azure
-        if: always()
-        run: |
-          az logout

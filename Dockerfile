@@ -1,5 +1,6 @@
 FROM python:3.13-slim AS builder
 
+ENV PORT=8000
 RUN apt-get update && apt-get install -y --no-install-recommends \
     build-essential \
     libpq-dev  \
@@ -33,7 +34,6 @@ COPY --from=builder /app /app
 RUN useradd -m appuser
 USER appuser
 
-HEALTHCHECK --interval=30s --timeout=5s --start-period=10s --retries=3 \
-    CMD curl -f http://localhost:8000/health || exit 1
+EXPOSE ${PORT}
 
-CMD ["fastapi", "run", "/app/src/service/main.py", "--proxy-headers", "--port", "8000"]
+CMD ["fastapi", "run", "/app/src/service/main.py", "--proxy-headers", "--port", "${PORT}"]
