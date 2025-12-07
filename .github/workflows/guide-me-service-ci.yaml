@@ -57,6 +57,8 @@ jobs:
     steps:
       - name: Checkout code
         uses: actions/checkout@v6
+      - name: Set up Docker Buildx
+        uses: docker/setup-buildx-action@v3
       - name: ACR authentication
         uses: azure/docker-login@v2
         with:
@@ -89,13 +91,18 @@ jobs:
           client-id: ${{ secrets.AZUREAPPSERVICE_CLIENTID_3718DF170C86496E8C506F3AFD4434E2 }}
           tenant-id: ${{ secrets.AZUREAPPSERVICE_TENANTID_12708FBED4E24E3AB3CDC87411F75A03 }}
           subscription-id: ${{ secrets.AZUREAPPSERVICE_SUBSCRIPTIONID_F07072730D8C43E19E0F2667849A9BED }}
-
+      - name: ACR authentication
+        uses: azure/docker-login@v2
+        with:
+          login-server: ${{ env.DOCKER_REGISTRY_URL }}
+          username: ${{ secrets.REGISTRY_USERNAME }}
+          password: ${{ secrets.REGISTRY_PASSWORD }}
       - name: "Deploy to Azure Web App"
         uses: azure/webapps-deploy@v3
         id: deploy-to-webapp
         with:
           app-name: "guide-me-service"
-          startup-command: "alembic -c src/alembic/alembic.ini upgrade head && python -m fastapi run src/service/main.py --host 0.0.0.0 --port 8000"
+          image: ${{ env.DOCKER_REGISTRY_URL }}/guide-me-service:${{ github.sha }}
 
       - name: Logout from Azure
         if: always()
