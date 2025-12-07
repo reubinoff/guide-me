@@ -91,7 +91,7 @@ describe('ProtectedRoute', () => {
       expect(screen.queryByText('Login Page')).not.toBeInTheDocument()
 
       // Should show loading spinner (it's a div with className containing 'spinner')
-      const container = screen.getByText((content, element) => {
+      const container = screen.getByText((_content, element) => {
         return element?.className?.includes('container') || false
       }, { selector: 'div' }).parentElement
 

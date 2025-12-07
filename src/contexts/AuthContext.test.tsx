@@ -158,10 +158,17 @@ describe('AuthContext', () => {
     it('should redirect to OAuth URL', () => {
       vi.mocked(authApi.getStoredToken).mockReturnValue(null)
 
-      // Mock window.location
-      const originalLocation = window.location
-      delete (window as unknown as { location: Location }).location
-      window.location = { ...originalLocation, href: '' } as Location
+      // Mock window.location.href
+      const hrefSpy = vi.fn()
+      Object.defineProperty(window, 'location', {
+        value: { href: '' },
+        writable: true,
+        configurable: true,
+      })
+      Object.defineProperty(window.location, 'href', {
+        set: hrefSpy,
+        get: () => hrefSpy.mock.calls[hrefSpy.mock.calls.length - 1]?.[0] || '',
+      })
 
       const { result } = renderHook(() => {
         const context = useContext(AuthContext)
@@ -173,10 +180,7 @@ describe('AuthContext', () => {
         result.current.login()
       })
 
-      expect(window.location.href).toBe('http://localhost:8000/auth/login')
-
-      // Restore
-      window.location = originalLocation
+      expect(hrefSpy).toHaveBeenCalledWith('http://localhost:8000/auth/login')
     })
   })
 
