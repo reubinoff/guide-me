@@ -1,7 +1,7 @@
 from sqlmodel import SQLModel
 
 from .service_dal import ServiceDAL
-from .tables import PlacesTable
+from .tables import PlacesHistoryTable, UsersTable
 from .users_dal import UsersDAL
 
-__all__ = ["PlacesTable", "UsersDAL", "ServiceDAL", "SQLModel"]
+__all__ = ["PlacesHistoryTable", "UsersTable", "UsersDAL", "ServiceDAL", "SQLModel"]

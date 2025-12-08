@@ -8,13 +8,16 @@ class BaseGuideMeTable(SQLModel):
     pass
 
 
+DefaultFieldType = Field(
+    sa_type=DateTime(timezone=True),  # type: ignore[call-overload]
+    index=True,
+    default_factory=lambda: datetime.now(UTC),
+    nullable=False,
+)
+
+
 class AuditHistoryBaseTable(BaseGuideMeTable):
-    created_at: datetime | None = Field(
-        sa_type=DateTime(timezone=True),  # type: ignore[call-overload]
-        index=True,
-        default_factory=lambda: datetime.now(UTC),
-        nullable=False,
-    )
+    created_at: datetime | None = DefaultFieldType
     updated_at: datetime | None = Field(
         sa_type=DateTime(timezone=True),  # type: ignore[call-overload]
         index=True,

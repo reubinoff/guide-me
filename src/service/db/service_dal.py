@@ -5,6 +5,7 @@ from fastapi import Depends
 from sqlmodel.ext.asyncio.session import AsyncSession
 
 from service.config import get_config
+from service.db.places_history_dal import PlacesHistoryDAL
 from service.db.users_dal import UsersDAL
 from service.utils.init_db import get_async_session
 
@@ -13,6 +14,7 @@ class ServiceDAL:
     def __init__(self, session: AsyncSession) -> None:
         self._session: AsyncSession = session
         self.users_dal = UsersDAL(session)
+        self.places_history_dal = PlacesHistoryDAL(session)
 
 
 async def get_service_dal() -> AsyncGenerator[ServiceDAL]:
