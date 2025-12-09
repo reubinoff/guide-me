@@ -164,8 +164,6 @@ def sample_ai_response() -> PlaceDetailsAiResponse:
             "Explore the catacombs beneath the cathedral",
             "Marvel at the intricate stone carvings and stained glass",
         ],
-        guide="",
-        guide_duration_minutes=45,
     )
 
 
