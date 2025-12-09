@@ -19,3 +19,4 @@ coverage.xml
 htmlcov/
 
 .vscode/
+CODE_REVIEW.md

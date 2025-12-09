@@ -117,7 +117,7 @@ async def test_jwt_token_creation_and_verification():
     )
 
     # Create JWT token
-    token = create_jwt_token(user_info, config.jwt)
+    token = create_jwt_token(user_info, config.jwt, user_id=0)
     assert isinstance(token, str)
     assert len(token) > 0
 
@@ -157,7 +157,7 @@ async def test_protected_endpoint_works_with_valid_token(mock_aiohttp):
         google_id="123456789",
         email_verified=True,
     )
-    token = create_jwt_token(user_info, config.jwt)
+    token = create_jwt_token(user_info, config.jwt, user_id=0)
 
     # Use the token to access protected endpoint
     transport = httpx.ASGITransport(app=app)
@@ -213,7 +213,7 @@ async def test_get_user_info_endpoint():
         picture="https://example.com/avatar.jpg",
         email_verified=True,
     )
-    token = create_jwt_token(user_info, config.jwt)
+    token = create_jwt_token(user_info, config.jwt, user_id=0)
 
     # First, create the user by simulating the OAuth callback
     mock_id_token = create_mock_google_id_token()
