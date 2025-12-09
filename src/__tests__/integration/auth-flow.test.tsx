@@ -10,12 +10,17 @@ import type { User } from '../../types'
 // Mock the auth API
 vi.mock('../../api/authApi', () => ({
   getStoredToken: vi.fn(),
+  getStoredRefreshToken: vi.fn(),
   setStoredToken: vi.fn(),
+  storeTokenPair: vi.fn(),
   clearStoredToken: vi.fn(),
   decodeToken: vi.fn(),
   isTokenExpired: vi.fn(),
+  isTokenExpiringSoon: vi.fn(),
   getAuthUrl: vi.fn(() => 'http://localhost:8000/auth/login'),
   getUserInfo: vi.fn(),
+  refreshAccessToken: vi.fn(),
+  logout: vi.fn(),
 }))
 
 // Component to track navigation

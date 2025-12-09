@@ -4,11 +4,18 @@ export { API_CONFIG } from './config'
 export {
   getAuthUrl,
   getStoredToken,
+  getStoredRefreshToken,
   setStoredToken,
+  setStoredRefreshToken,
+  storeTokenPair,
   clearStoredToken,
   decodeToken,
   isTokenExpired,
+  isTokenExpiringSoon,
+  getTokenExpirationSeconds,
   handleAuthCallback,
+  refreshAccessToken,
   logout,
   getUserInfo,
 } from './authApi'
+export type { TokenPair } from './authApi'

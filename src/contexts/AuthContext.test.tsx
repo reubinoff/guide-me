@@ -9,12 +9,17 @@ import type { User } from '../types'
 // Mock the auth API
 vi.mock('../api/authApi', () => ({
   getStoredToken: vi.fn(),
+  getStoredRefreshToken: vi.fn(),
   setStoredToken: vi.fn(),
+  storeTokenPair: vi.fn(),
   clearStoredToken: vi.fn(),
   decodeToken: vi.fn(),
   isTokenExpired: vi.fn(),
+  isTokenExpiringSoon: vi.fn(),
   getAuthUrl: vi.fn(() => 'http://localhost:8000/auth/login'),
   getUserInfo: vi.fn(),
+  refreshAccessToken: vi.fn(),
+  logout: vi.fn(),
 }))
 
 describe('AuthContext', () => {
@@ -209,11 +214,11 @@ describe('AuthContext', () => {
 
       expect(result.current.isAuthenticated).toBe(true)
 
-      act(() => {
-        result.current.logout()
+      await act(async () => {
+        await result.current.logout()
       })
 
-      expect(authApi.clearStoredToken).toHaveBeenCalled()
+      expect(authApi.logout).toHaveBeenCalled()
       expect(result.current.user).toBeNull()
       expect(result.current.token).toBeNull()
       expect(result.current.isAuthenticated).toBe(false)

@@ -1,7 +1,18 @@
 import type { User } from '../types'
 import { API_CONFIG } from './config'
 
-const TOKEN_KEY = 'guide-me-auth-token'
+const ACCESS_TOKEN_KEY = 'guide-me-access-token'
+const REFRESH_TOKEN_KEY = 'guide-me-refresh-token'
+// Legacy key for migration
+const LEGACY_TOKEN_KEY = 'guide-me-auth-token'
+
+// Token pair response from backend
+export interface TokenPair {
+  access_token: string
+  refresh_token: string
+  token_type: string
+  expires_in: number
+}
 
 /**
  * Get the URL for initiating Google OAuth login
@@ -11,12 +22,20 @@ export function getAuthUrl(): string {
 }
 
 /**
- * Get stored authentication token from localStorage
+ * Get stored access token from localStorage
  */
 export function getStoredToken(): string | null {
   try {
-    const token = localStorage.getItem(TOKEN_KEY)
-    console.log('[authApi] getStoredToken:', token ? token.substring(0, 20) + '...' : 'null')
+    // Try new key first, then fall back to legacy key
+    let token = localStorage.getItem(ACCESS_TOKEN_KEY)
+    if (!token) {
+      token = localStorage.getItem(LEGACY_TOKEN_KEY)
+      if (token) {
+        // Migrate to new key
+        localStorage.setItem(ACCESS_TOKEN_KEY, token)
+        localStorage.removeItem(LEGACY_TOKEN_KEY)
+      }
+    }
     return token
   } catch (error) {
     console.error('[authApi] Error getting stored token:', error)
@@ -25,29 +44,57 @@ export function getStoredToken(): string | null {
 }
 
 /**
- * Store authentication token in localStorage
+ * Get stored refresh token from localStorage
  */
-export function setStoredToken(token: string): void {
+export function getStoredRefreshToken(): string | null {
   try {
-    console.log('[authApi] setStoredToken called, token length:', token.length)
-    localStorage.setItem(TOKEN_KEY, token)
-    console.log('[authApi] Token stored successfully in localStorage')
-    // Verify it was stored
-    const stored = localStorage.getItem(TOKEN_KEY)
-    console.log('[authApi] Verification - token in localStorage:', stored ? 'YES' : 'NO')
+    return localStorage.getItem(REFRESH_TOKEN_KEY)
   } catch (error) {
-    console.error('[authApi] Failed to store auth token:', error)
+    console.error('[authApi] Error getting stored refresh token:', error)
+    return null
   }
 }
 
 /**
- * Clear authentication token from localStorage
+ * Store access token in localStorage
+ */
+export function setStoredToken(token: string): void {
+  try {
+    localStorage.setItem(ACCESS_TOKEN_KEY, token)
+  } catch (error) {
+    console.error('[authApi] Failed to store access token:', error)
+  }
+}
+
+/**
+ * Store refresh token in localStorage
+ */
+export function setStoredRefreshToken(token: string): void {
+  try {
+    localStorage.setItem(REFRESH_TOKEN_KEY, token)
+  } catch (error) {
+    console.error('[authApi] Failed to store refresh token:', error)
+  }
+}
+
+/**
+ * Store both tokens
+ */
+export function storeTokenPair(accessToken: string, refreshToken: string): void {
+  setStoredToken(accessToken)
+  setStoredRefreshToken(refreshToken)
+}
+
+/**
+ * Clear all authentication tokens from localStorage
  */
 export function clearStoredToken(): void {
   try {
-    localStorage.removeItem(TOKEN_KEY)
+    localStorage.removeItem(ACCESS_TOKEN_KEY)
+    localStorage.removeItem(REFRESH_TOKEN_KEY)
+    localStorage.removeItem(LEGACY_TOKEN_KEY)
   } catch (error) {
-    console.error('Failed to clear auth token:', error)
+    console.error('Failed to clear auth tokens:', error)
   }
 }
 
@@ -106,31 +153,125 @@ export function isTokenExpired(token: string): boolean {
 
 /**
  * Handle authentication callback from backend
+ * Now handles both access_token and refresh_token from URL params
  */
-export function handleAuthCallback(token: string): User | null {
-  if (!token) {
-    console.error('No token provided in callback')
+export function handleAuthCallback(
+  accessToken: string,
+  refreshToken: string | null
+): User | null {
+  if (!accessToken) {
+    console.error('No access token provided in callback')
     return null
   }
 
   // Check if token is expired
-  if (isTokenExpired(token)) {
+  if (isTokenExpired(accessToken)) {
     console.error('Token is expired')
     return null
   }
 
-  // Store the token
-  setStoredToken(token)
+  // Store the tokens
+  setStoredToken(accessToken)
+  if (refreshToken) {
+    setStoredRefreshToken(refreshToken)
+  }
 
   // Decode and return user info
-  return decodeToken(token)
+  return decodeToken(accessToken)
 }
 
 /**
- * Logout user by clearing stored token
+ * Refresh access token using the refresh token
+ * Returns new token pair if successful
  */
-export function logout(): void {
+export async function refreshAccessToken(
+  refreshToken: string
+): Promise<TokenPair> {
+  const response = await fetch(`${API_CONFIG.baseUrl}/auth/refresh`, {
+    method: 'POST',
+    headers: {
+      'Content-Type': 'application/json',
+    },
+    body: JSON.stringify({ refresh_token: refreshToken }),
+  })
+
+  if (!response.ok) {
+    const error = await response.json().catch(() => ({}))
+    throw new Error(error.detail || 'Failed to refresh token')
+  }
+
+  const tokenPair: TokenPair = await response.json()
+
+  // Store the new tokens
+  storeTokenPair(tokenPair.access_token, tokenPair.refresh_token)
+
+  return tokenPair
+}
+
+/**
+ * Logout user by revoking tokens on the backend and clearing local storage
+ */
+export async function logout(
+  accessToken: string | null,
+  refreshToken: string | null,
+  allDevices: boolean = false
+): Promise<void> {
+  // Always clear local storage
   clearStoredToken()
+
+  // If we have tokens, try to revoke them on the backend
+  if (accessToken && refreshToken) {
+    try {
+      await fetch(`${API_CONFIG.baseUrl}/auth/logout`, {
+        method: 'POST',
+        headers: {
+          'Content-Type': 'application/json',
+          'Authorization': `Bearer ${accessToken}`,
+        },
+        body: JSON.stringify({
+          refresh_token: refreshToken,
+          all_devices: allDevices,
+        }),
+      })
+    } catch (error) {
+      // Ignore logout errors - tokens are already cleared locally
+      console.warn('Failed to logout on server:', error)
+    }
+  }
+}
+
+/**
+ * Get remaining time until token expires (in seconds)
+ * Returns 0 if token is expired or invalid
+ */
+export function getTokenExpirationSeconds(token: string): number {
+  try {
+    const parts = token.split('.')
+    if (parts.length !== 3) return 0
+
+    const payload = JSON.parse(atob(parts[1]))
+    const exp = payload.exp
+    if (!exp) return 0
+
+    const expiresAt = exp * 1000 // Convert to milliseconds
+    const remainingMs = expiresAt - Date.now()
+
+    return Math.max(0, Math.floor(remainingMs / 1000))
+  } catch {
+    return 0
+  }
+}
+
+/**
+ * Check if token is about to expire (within buffer time)
+ * Default buffer is 5 minutes (300 seconds)
+ */
+export function isTokenExpiringSoon(
+  token: string,
+  bufferSeconds: number = 300
+): boolean {
+  const remaining = getTokenExpirationSeconds(token)
+  return remaining <= bufferSeconds
 }
 
 /**

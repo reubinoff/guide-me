@@ -19,6 +19,7 @@ beforeEach(() => {
 
 describe('CallbackPage', () => {
   const mockSetToken = vi.fn()
+  const mockSetTokens = vi.fn()
 
   const mockAuthContext = (overrides: Partial<AuthContextType> = {}): AuthContextType => ({
     user: null,
@@ -28,8 +29,10 @@ describe('CallbackPage', () => {
     login: vi.fn(),
     logout: vi.fn(),
     setToken: mockSetToken,
+    setTokens: mockSetTokens,
     ...overrides,
   })
+
 
   const renderCallbackPage = (initialPath: string, authContext: AuthContextType) => {
     return render(
@@ -48,11 +51,13 @@ describe('CallbackPage', () => {
 
   beforeEach(() => {
     mockSetToken.mockClear()
+    mockSetTokens.mockClear()
     mockSetToken.mockResolvedValue(undefined)
+    mockSetTokens.mockResolvedValue(undefined)
   })
 
   describe('with valid token', () => {
-    it('should extract token from URL and call setToken', async () => {
+    it('should extract token from URL and call setTokens', async () => {
       const token = 'valid-jwt-token-12345'
       const authContext = mockAuthContext()
 
@@ -61,9 +66,9 @@ describe('CallbackPage', () => {
       // Should show loading state initially
       expect(screen.getByText('Completing sign in...')).toBeInTheDocument()
 
-      // Wait for setToken to be called
+      // Wait for setTokens to be called
       await waitFor(() => {
-        expect(mockSetToken).toHaveBeenCalledWith(token)
+        expect(mockSetTokens).toHaveBeenCalledWith(token, null)
       })
     })
 
@@ -82,29 +87,29 @@ describe('CallbackPage', () => {
       expect(screen.getByText('Home Page')).toBeInTheDocument()
     })
 
-    it('should wait for setToken to complete before navigating', async () => {
+    it('should wait for setTokens to complete before navigating', async () => {
       const token = 'valid-jwt-token-12345'
-      let resolveSetToken: () => void
-      const setTokenPromise = new Promise<void>((resolve) => {
-        resolveSetToken = resolve
+      let resolveSetTokens: () => void
+      const setTokensPromise = new Promise<void>((resolve) => {
+        resolveSetTokens = resolve
       })
 
-      const slowSetToken = vi.fn().mockImplementation(() => setTokenPromise)
-      const authContext = mockAuthContext({ setToken: slowSetToken })
+      const slowSetTokens = vi.fn().mockImplementation(() => setTokensPromise)
+      const authContext = mockAuthContext({ setTokens: slowSetTokens })
 
       renderCallbackPage(`/callback?token=${token}`, authContext)
 
       // Should still be on callback page
       await waitFor(() => {
-        expect(slowSetToken).toHaveBeenCalledWith(token)
+        expect(slowSetTokens).toHaveBeenCalledWith(token, null)
       })
 
       // Should not have navigated yet
       let locationDisplay = screen.getByTestId('location')
       expect(locationDisplay.textContent).toBe(`/callback?token=${token}`)
 
-      // Resolve the setToken promise
-      resolveSetToken!()
+      // Resolve the setTokens promise
+      resolveSetTokens!()
 
       // Now should navigate to home
       await waitFor(() => {
@@ -127,7 +132,7 @@ describe('CallbackPage', () => {
       })
 
       expect(screen.getByText('Login Page')).toBeInTheDocument()
-      expect(mockSetToken).not.toHaveBeenCalled()
+      expect(mockSetTokens).not.toHaveBeenCalled()
     })
 
     it('should redirect to login when token is empty', async () => {
@@ -141,15 +146,15 @@ describe('CallbackPage', () => {
         expect(locationDisplay.textContent).toBe('/login')
       })
 
-      expect(mockSetToken).not.toHaveBeenCalled()
+      expect(mockSetTokens).not.toHaveBeenCalled()
     })
   })
 
   describe('error handling', () => {
-    it('should redirect to login if setToken fails', async () => {
+    it('should redirect to login if setTokens fails', async () => {
       const token = 'invalid-token'
-      const errorSetToken = vi.fn().mockRejectedValue(new Error('Invalid token'))
-      const authContext = mockAuthContext({ setToken: errorSetToken })
+      const errorSetTokens = vi.fn().mockRejectedValue(new Error('Invalid token'))
+      const authContext = mockAuthContext({ setTokens: errorSetTokens })
 
       renderCallbackPage(`/callback?token=${token}`, authContext)
 
@@ -186,14 +191,14 @@ describe('CallbackPage', () => {
       const token = 'valid-token-123'
       const stateUpdates: string[] = []
 
-      // Track when setToken is called and completed
-      const trackedSetToken = vi.fn().mockImplementation(async () => {
-        stateUpdates.push('setToken started')
+      // Track when setTokens is called and completed
+      const trackedSetTokens = vi.fn().mockImplementation(async () => {
+        stateUpdates.push('setTokens started')
         await new Promise(resolve => setTimeout(resolve, 50))
-        stateUpdates.push('setToken completed')
+        stateUpdates.push('setTokens completed')
       })
 
-      const authContext = mockAuthContext({ setToken: trackedSetToken })
+      const authContext = mockAuthContext({ setTokens: trackedSetTokens })
 
       renderCallbackPage(`/callback?token=${token}`, authContext)
 
@@ -203,9 +208,9 @@ describe('CallbackPage', () => {
         expect(locationDisplay.textContent).toBe('/')
       })
 
-      // Verify setToken was called and completed before navigation
-      expect(stateUpdates).toEqual(['setToken started', 'setToken completed'])
-      expect(trackedSetToken).toHaveBeenCalledWith(token)
+      // Verify setTokens was called and completed before navigation
+      expect(stateUpdates).toEqual(['setTokens started', 'setTokens completed'])
+      expect(trackedSetTokens).toHaveBeenCalledWith(token, null)
     })
   })
 

@@ -18,22 +18,26 @@ export function CallbackPage() {
         return
       }
 
-      // Extract token from URL query params
-      const token = searchParams.get('token')
-      console.log('[CallbackPage] Token from URL:', token?.substring(0, 20) + '...')
+      // Extract tokens from URL query params
+      // New format: access_token + refresh_token
+      // Legacy format: token (just access token)
+      const accessToken = searchParams.get('access_token') || searchParams.get('token')
+      const refreshToken = searchParams.get('refresh_token')
 
-      if (!token) {
-        console.error('[CallbackPage] No token found in callback URL')
+      console.log('[CallbackPage] Access token from URL:', accessToken ? 'present' : 'missing')
+      console.log('[CallbackPage] Refresh token from URL:', refreshToken ? 'present' : 'missing')
+
+      if (!accessToken) {
+        console.error('[CallbackPage] No access token found in callback URL')
         navigate('/login')
         return
       }
 
       try {
-        // Set token in auth context (which will decode it and update user state)
-        // Wait for the async operation to complete before navigating
-        console.log('[CallbackPage] Calling authContext.setToken...')
-        await authContext.setToken(token)
-        console.log('[CallbackPage] Token set successfully, navigating to home...')
+        // Set tokens in auth context
+        console.log('[CallbackPage] Calling authContext.setTokens...')
+        await authContext.setTokens(accessToken, refreshToken)
+        console.log('[CallbackPage] Tokens set successfully, navigating to home...')
 
         // Redirect to home page
         navigate('/', { replace: true })

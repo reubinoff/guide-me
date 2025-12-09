@@ -14,6 +14,7 @@ export interface AuthState {
 
 export interface AuthContextType extends AuthState {
   login: () => void
-  logout: () => void
+  logout: (allDevices?: boolean) => void
   setToken: (token: string) => void
+  setTokens: (accessToken: string, refreshToken: string | null) => void
 }

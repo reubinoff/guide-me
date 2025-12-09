@@ -37,7 +37,7 @@ describe('authApi', () => {
         const token = 'test-token-12345'
         setStoredToken(token)
 
-        const stored = localStorage.getItem('guide-me-auth-token')
+        const stored = localStorage.getItem('guide-me-access-token')
         expect(stored).toBe(token)
       })
 
@@ -46,7 +46,7 @@ describe('authApi', () => {
     describe('getStoredToken', () => {
       it('should retrieve token from localStorage', () => {
         const token = 'stored-token-67890'
-        localStorage.setItem('guide-me-auth-token', token)
+        localStorage.setItem('guide-me-access-token', token)
 
         const retrieved = getStoredToken()
         expect(retrieved).toBe(token)
@@ -61,11 +61,11 @@ describe('authApi', () => {
 
     describe('clearStoredToken', () => {
       it('should remove token from localStorage', () => {
-        localStorage.setItem('guide-me-auth-token', 'token-to-clear')
+        localStorage.setItem('guide-me-access-token', 'token-to-clear')
 
         clearStoredToken()
 
-        const retrieved = localStorage.getItem('guide-me-auth-token')
+        const retrieved = localStorage.getItem('guide-me-access-token')
         expect(retrieved).toBeNull()
       })
 
@@ -188,25 +188,27 @@ describe('authApi', () => {
       const header = btoa(JSON.stringify({ alg: 'HS256', typ: 'JWT' }))
       const body = btoa(JSON.stringify(payload))
       const token = `${header}.${body}.signature`
+      const refreshToken = 'refresh-token'
 
-      const user = handleAuthCallback(token)
+      const user = handleAuthCallback(token, refreshToken)
 
       expect(user).toEqual({
         email: 'callback@example.com',
         name: 'Callback User',
         google_id: '987654321',
       })
-      expect(localStorage.getItem('guide-me-auth-token')).toBe(token)
+      expect(localStorage.getItem('guide-me-access-token')).toBe(token)
+      expect(localStorage.getItem('guide-me-refresh-token')).toBe(refreshToken)
     })
 
     it('should return null and not store token if token is empty', () => {
       const consoleErrorSpy = vi.spyOn(console, 'error').mockImplementation(() => {})
 
-      const user = handleAuthCallback('')
+      const user = handleAuthCallback('', null)
 
       expect(user).toBeNull()
-      expect(localStorage.getItem('guide-me-auth-token')).toBeNull()
-      expect(consoleErrorSpy).toHaveBeenCalledWith('No token provided in callback')
+      expect(localStorage.getItem('guide-me-access-token')).toBeNull()
+      expect(consoleErrorSpy).toHaveBeenCalledWith('No access token provided in callback')
       consoleErrorSpy.mockRestore()
     })
 
@@ -223,10 +225,10 @@ describe('authApi', () => {
       const body = btoa(JSON.stringify(payload))
       const token = `${header}.${body}.signature`
 
-      const user = handleAuthCallback(token)
+      const user = handleAuthCallback(token, null)
 
       expect(user).toBeNull()
-      expect(localStorage.getItem('guide-me-auth-token')).toBeNull()
+      expect(localStorage.getItem('guide-me-access-token')).toBeNull()
       expect(consoleErrorSpy).toHaveBeenCalledWith('Token is expired')
       consoleErrorSpy.mockRestore()
     })

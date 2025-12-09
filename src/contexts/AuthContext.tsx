@@ -1,9 +1,25 @@
-import { createContext, useState, useEffect, useCallback, useMemo } from 'react'
+import { createContext, useState, useEffect, useCallback, useMemo, useRef } from 'react'
 import type { ReactNode } from 'react'
 import type { AuthContextType, User } from '../types'
-import { getStoredToken, decodeToken, clearStoredToken, isTokenExpired, getAuthUrl, setStoredToken, getUserInfo } from '../api'
+import {
+  getStoredToken,
+  setStoredToken,
+  getStoredRefreshToken,
+  decodeToken,
+  clearStoredToken,
+  isTokenExpired,
+  isTokenExpiringSoon,
+  getAuthUrl,
+  storeTokenPair,
+  getUserInfo,
+  refreshAccessToken,
+  logout as logoutApi,
+} from '../api'
 
 const AuthContext = createContext<AuthContextType | undefined>(undefined)
+
+// Refresh token 5 minutes before expiration
+const REFRESH_BUFFER_SECONDS = 300
 
 interface AuthProviderProps {
   children: ReactNode
@@ -12,37 +28,133 @@ interface AuthProviderProps {
 export function AuthProvider({ children }: AuthProviderProps) {
   const [user, setUser] = useState<User | null>(null)
   const [token, setTokenState] = useState<string | null>(null)
+  const [refreshToken, setRefreshTokenState] = useState<string | null>(null)
   const [isLoading, setIsLoading] = useState(true)
   const [isSettingToken, setIsSettingToken] = useState(false)
+  const refreshTimerRef = useRef<ReturnType<typeof setTimeout> | null>(null)
+
+  // Function to schedule token refresh
+  const scheduleTokenRefresh = useCallback((accessToken: string, storedRefreshToken: string) => {
+    // Clear any existing timer
+    if (refreshTimerRef.current) {
+      clearTimeout(refreshTimerRef.current)
+    }
+
+    // Check if token is expiring soon
+    if (isTokenExpiringSoon(accessToken, REFRESH_BUFFER_SECONDS)) {
+      // Token is already expiring soon, refresh immediately
+      performTokenRefresh(storedRefreshToken)
+      return
+    }
+
+    // Calculate when to refresh (5 minutes before expiration)
+    const parts = accessToken.split('.')
+    if (parts.length === 3) {
+      try {
+        const payload = JSON.parse(atob(parts[1]))
+        const exp = payload.exp
+        if (exp) {
+          const expiresAt = exp * 1000
+          const refreshAt = expiresAt - REFRESH_BUFFER_SECONDS * 1000
+          const timeUntilRefresh = refreshAt - Date.now()
+
+          if (timeUntilRefresh > 0) {
+            console.log(`[AuthContext] Scheduling token refresh in ${Math.round(timeUntilRefresh / 1000)} seconds`)
+            refreshTimerRef.current = setTimeout(() => {
+              performTokenRefresh(storedRefreshToken)
+            }, timeUntilRefresh)
+          }
+        }
+      } catch {
+        console.error('[AuthContext] Failed to parse token for refresh scheduling')
+      }
+    }
+  }, [])
+
+  // Function to perform token refresh
+  const performTokenRefresh = useCallback(async (storedRefreshToken: string) => {
+    console.log('[AuthContext] Performing token refresh...')
+    try {
+      const tokenPair = await refreshAccessToken(storedRefreshToken)
+      console.log('[AuthContext] Token refreshed successfully')
+
+      // Update state
+      setTokenState(tokenPair.access_token)
+      setRefreshTokenState(tokenPair.refresh_token)
+
+      // Schedule next refresh
+      scheduleTokenRefresh(tokenPair.access_token, tokenPair.refresh_token)
+    } catch (error) {
+      console.error('[AuthContext] Token refresh failed:', error)
+      // Refresh failed - clear tokens and force re-login
+      setUser(null)
+      setTokenState(null)
+      setRefreshTokenState(null)
+      clearStoredToken()
+    }
+  }, [scheduleTokenRefresh])
 
   // Restore auth state from localStorage on mount
   useEffect(() => {
     const initAuth = async () => {
-      const storedToken = getStoredToken()
+      const storedAccessToken = getStoredToken()
+      const storedRefreshToken = getStoredRefreshToken()
 
-      if (storedToken) {
-        // Check if token is expired
-        if (isTokenExpired(storedToken)) {
-          // Token expired, clear it
-          clearStoredToken()
+      if (storedAccessToken) {
+        // Check if access token is expired
+        if (isTokenExpired(storedAccessToken)) {
+          // Access token expired, try to refresh
+          if (storedRefreshToken) {
+            try {
+              console.log('[AuthContext] Access token expired, attempting refresh...')
+              const tokenPair = await refreshAccessToken(storedRefreshToken)
+              const decodedUser = decodeToken(tokenPair.access_token)
+
+              if (decodedUser) {
+                setTokenState(tokenPair.access_token)
+                setRefreshTokenState(tokenPair.refresh_token)
+
+                // Fetch full user info
+                try {
+                  const fullUserInfo = await getUserInfo(tokenPair.access_token)
+                  setUser(fullUserInfo)
+                } catch {
+                  setUser(decodedUser)
+                }
+
+                // Schedule next refresh
+                scheduleTokenRefresh(tokenPair.access_token, tokenPair.refresh_token)
+              }
+            } catch (error) {
+              console.error('[AuthContext] Failed to refresh expired token:', error)
+              clearStoredToken()
+            }
+          } else {
+            // No refresh token, clear everything
+            clearStoredToken()
+          }
         } else {
-          // Decode token to get user info
-          const decodedUser = decodeToken(storedToken)
+          // Access token is still valid
+          const decodedUser = decodeToken(storedAccessToken)
 
           if (decodedUser) {
-            setTokenState(storedToken)
+            setTokenState(storedAccessToken)
+            setRefreshTokenState(storedRefreshToken)
 
             // Fetch full user info from API
             try {
-              const fullUserInfo = await getUserInfo(storedToken)
+              const fullUserInfo = await getUserInfo(storedAccessToken)
               setUser(fullUserInfo)
             } catch (error) {
               console.error('Failed to fetch user info on mount:', error)
-              // Fallback to decoded user if API call fails
               setUser(decodedUser)
             }
+
+            // Schedule token refresh if we have a refresh token
+            if (storedRefreshToken) {
+              scheduleTokenRefresh(storedAccessToken, storedRefreshToken)
+            }
           } else {
-            // Failed to decode, clear token
             clearStoredToken()
           }
         }
@@ -52,49 +164,65 @@ export function AuthProvider({ children }: AuthProviderProps) {
     }
 
     initAuth()
-  }, [])
+
+    // Cleanup timer on unmount
+    return () => {
+      if (refreshTimerRef.current) {
+        clearTimeout(refreshTimerRef.current)
+      }
+    }
+  }, [scheduleTokenRefresh])
 
   const login = useCallback(() => {
-    // Redirect to backend OAuth login endpoint
     window.location.href = getAuthUrl()
   }, [])
 
-  const logout = useCallback(() => {
+  const logout = useCallback(async (allDevices: boolean = false) => {
+    // Clear timer
+    if (refreshTimerRef.current) {
+      clearTimeout(refreshTimerRef.current)
+    }
+
+    // Logout on backend and clear local storage
+    await logoutApi(token, refreshToken, allDevices)
+
     // Clear state
     setUser(null)
     setTokenState(null)
-    // Clear localStorage
-    clearStoredToken()
-  }, [])
+    setRefreshTokenState(null)
+  }, [token, refreshToken])
 
-  const setToken = useCallback(async (newToken: string) => {
-    console.log('[AuthContext] setToken called with token:', newToken?.substring(0, 20) + '...')
+  const setTokens = useCallback(async (accessToken: string, newRefreshToken: string | null) => {
+    console.log('[AuthContext] setTokens called')
     setIsSettingToken(true)
 
     try {
-      const decodedUser = decodeToken(newToken)
-      console.log('[AuthContext] Decoded user:', decodedUser)
+      const decodedUser = decodeToken(accessToken)
 
       if (decodedUser) {
-        // Store the token in localStorage
-        setStoredToken(newToken)
-        console.log('[AuthContext] Token stored in localStorage')
+        // Store the tokens in localStorage
+        if (newRefreshToken) {
+          storeTokenPair(accessToken, newRefreshToken)
+        } else {
+          setStoredToken(accessToken)
+        }
 
-        // Update state with decoded user (temporary, without picture)
-        setTokenState(newToken)
-        console.log('[AuthContext] Token state updated')
+        // Update state
+        setTokenState(accessToken)
+        setRefreshTokenState(newRefreshToken)
 
         // Fetch full user info from API
         try {
-          console.log('[AuthContext] Fetching full user info from API...')
-          const fullUserInfo = await getUserInfo(newToken)
-          console.log('[AuthContext] Full user info received:', fullUserInfo)
+          const fullUserInfo = await getUserInfo(accessToken)
           setUser(fullUserInfo)
         } catch (error) {
           console.error('[AuthContext] Failed to fetch user info:', error)
-          // Fallback to decoded user if API call fails
-          console.log('[AuthContext] Using decoded user as fallback')
           setUser(decodedUser)
+        }
+
+        // Schedule token refresh
+        if (newRefreshToken) {
+          scheduleTokenRefresh(accessToken, newRefreshToken)
         }
 
         // Wait a tick to ensure React processes the state updates
@@ -106,7 +234,12 @@ export function AuthProvider({ children }: AuthProviderProps) {
     } finally {
       setIsSettingToken(false)
     }
-  }, [])
+  }, [scheduleTokenRefresh])
+
+  // Legacy setToken for backward compatibility - just pass null for refresh token
+  const setToken = useCallback(async (newToken: string) => {
+    await setTokens(newToken, null)
+  }, [setTokens])
 
   const value: AuthContextType = useMemo(
     () => ({
@@ -117,8 +250,9 @@ export function AuthProvider({ children }: AuthProviderProps) {
       login,
       logout,
       setToken,
+      setTokens,
     }),
-    [user, token, isLoading, isSettingToken, login, logout, setToken]
+    [user, token, isLoading, isSettingToken, login, logout, setToken, setTokens]
   )
 
   return <AuthContext.Provider value={value}>{children}</AuthContext.Provider>
