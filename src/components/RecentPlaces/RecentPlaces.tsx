@@ -1,25 +1,25 @@
-import { useEffect } from 'react'
-import { useTranslation } from 'react-i18next'
-import { Clock, MapPin } from 'lucide-react'
-import { useRecentPlaces } from '../../hooks'
-import { Skeleton } from '../Skeleton'
-import { EmptyState } from '../EmptyState'
-import styles from './RecentPlaces.module.css'
+import { useEffect } from "react";
+import { useTranslation } from "react-i18next";
+import { Clock } from "lucide-react";
+import { useRecentPlaces } from "../../hooks";
+import { Skeleton } from "../Skeleton";
+import { EmptyState } from "../EmptyState";
+import styles from "./RecentPlaces.module.css";
 
 export function RecentPlaces() {
-  const { t } = useTranslation()
-  const { places, isLoading, error, fetchPlaces } = useRecentPlaces()
+  const { t } = useTranslation();
+  const { places, isLoading, error, fetchPlaces } = useRecentPlaces();
 
   useEffect(() => {
-    fetchPlaces(10) // Fetch last 10 recent places
-  }, [fetchPlaces])
+    fetchPlaces(10); // Fetch last 10 recent places
+  }, [fetchPlaces]);
 
   if (isLoading) {
     return (
       <div className={styles.container}>
         <div className={styles.header}>
           <Clock size={18} className={styles.headerIcon} />
-          <h3 className={styles.title}>{t('menu.recentPlaces')}</h3>
+          <h3 className={styles.title}>{t("menu.recentPlaces")}</h3>
         </div>
         <div className={styles.list}>
           {[...Array(3)].map((_, i) => (
@@ -29,7 +29,7 @@ export function RecentPlaces() {
           ))}
         </div>
       </div>
-    )
+    );
   }
 
   if (error) {
@@ -37,11 +37,11 @@ export function RecentPlaces() {
       <div className={styles.container}>
         <div className={styles.header}>
           <Clock size={18} className={styles.headerIcon} />
-          <h3 className={styles.title}>{t('menu.recentPlaces')}</h3>
+          <h3 className={styles.title}>{t("menu.recentPlaces")}</h3>
         </div>
-        <EmptyState title={t('menu.recentPlacesError')} />
+        <EmptyState title={t("menu.recentPlacesError")} />
       </div>
-    )
+    );
   }
 
   if (places.length === 0) {
@@ -49,28 +49,40 @@ export function RecentPlaces() {
       <div className={styles.container}>
         <div className={styles.header}>
           <Clock size={18} className={styles.headerIcon} />
-          <h3 className={styles.title}>{t('menu.recentPlaces')}</h3>
+          <h3 className={styles.title}>{t("menu.recentPlaces")}</h3>
         </div>
-        <EmptyState title={t('menu.noRecentPlaces')} />
+        <EmptyState title={t("menu.noRecentPlaces")} />
       </div>
-    )
+    );
   }
 
   return (
     <div className={styles.container}>
       <div className={styles.header}>
         <Clock size={18} className={styles.headerIcon} />
-        <h3 className={styles.title}>{t('menu.recentPlaces')}</h3>
+        <h3 className={styles.title}>{t("menu.recentPlaces")}</h3>
       </div>
       <ul className={styles.list}>
-        {places.map((place) => (
-          <li key={place.place_id} className={styles.item}>
-            <MapPin size={16} className={styles.itemIcon} />
-            <span className={styles.placeName}>{place.place_name}</span>
-          </li>
-        ))}
+        {places.map((place) => {
+          const firstLetter = place.place_name.charAt(0).toUpperCase();
+          const placeholderUrl = `https://placehold.co/40x40/000000/FFFFFF/svg?text=${encodeURIComponent(firstLetter)}`;
+
+          return (
+            <li key={place.place_id} className={styles.item}>
+              <img
+                src={place.thumbnail_url || placeholderUrl}
+                alt={place.place_name}
+                className={styles.thumbnail}
+                onError={(e) => {
+                  const target = e.target as HTMLImageElement;
+                  target.src = placeholderUrl;
+                }}
+              />
+              <span className={styles.placeName}>{place.place_name}</span>
+            </li>
+          );
+        })}
       </ul>
     </div>
-  )
+  );
 }
-

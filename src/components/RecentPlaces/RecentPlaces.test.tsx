@@ -147,7 +147,7 @@ describe('RecentPlaces', () => {
     expect(icon).toBeInTheDocument()
   })
 
-  it('should render MapPin icons for each place', () => {
+  it('should render thumbnail images for each place', () => {
     vi.mocked(useRecentPlaces).mockReturnValue({
       places: mockRecentPlaces,
       isLoading: false,
@@ -160,8 +160,8 @@ describe('RecentPlaces', () => {
 
     const listItems = container.querySelectorAll('li')
     listItems.forEach((item) => {
-      const icon = item.querySelector('svg')
-      expect(icon).toBeInTheDocument()
+      const image = item.querySelector('img')
+      expect(image).toBeInTheDocument()
     })
   })
 })

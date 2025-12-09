@@ -1,24 +1,25 @@
-import type { Coordinates, PlacesResponse, PlaceDetails } from '../types'
-import { API_CONFIG } from './config'
-import { getStoredToken } from './authApi'
+import type { Coordinates, PlacesResponse, PlaceDetails } from "../types";
+import { API_CONFIG } from "./config";
+import { getStoredToken } from "./authApi";
 
 interface FetchPlacesParams {
-  coordinates: Coordinates
-  radius?: number
+  coordinates: Coordinates;
+  radius?: number;
 }
 
 interface FetchPlaceDetailsParams {
-  googlePlaceId: string
+  googlePlaceId: string;
 }
 
 export interface RecentPlace {
-  place_id: number
-  place_name: string
+  place_id: number;
+  place_name: string;
+  thumbnail_url?: string;
 }
 
 interface FetchRecentPlacesParams {
-  count?: number
-  since?: string // ISO 8601 date string
+  count?: number;
+  since?: string; // ISO 8601 date string
 }
 
 /**
@@ -26,126 +27,125 @@ interface FetchRecentPlacesParams {
  */
 function getAuthHeaders(): HeadersInit {
   const headers: HeadersInit = {
-    'Content-Type': 'application/json',
-  }
+    "Content-Type": "application/json",
+  };
 
-  const token = getStoredToken()
+  const token = getStoredToken();
   if (token) {
-    headers['Authorization'] = `Bearer ${token}`
+    headers["Authorization"] = `Bearer ${token}`;
   }
 
-  return headers
+  return headers;
 }
 
 /**
  * Fetches nearby places from the API based on user's location
  */
 export async function fetchPlaces(
-  params: FetchPlacesParams
+  params: FetchPlacesParams,
 ): Promise<PlacesResponse> {
-  const { coordinates, radius } = params
+  const { coordinates, radius } = params;
 
   const queryParams = new URLSearchParams({
     latitude: coordinates.latitude.toString(),
     longitude: coordinates.longitude.toString(),
-  })
+  });
 
   if (radius !== undefined) {
-    queryParams.set('radius', radius.toString())
+    queryParams.set("radius", radius.toString());
   }
 
   const response = await fetch(
     `${API_CONFIG.baseUrl}/location/nearby?${queryParams.toString()}`,
     {
-      method: 'GET',
+      method: "GET",
       headers: getAuthHeaders(),
-    }
-  )
+    },
+  );
 
   if (!response.ok) {
     // Handle authentication errors
     if (response.status === 401 || response.status === 403) {
       // Redirect to login page
-      window.location.href = '/login'
-      throw new Error('Authentication required')
+      window.location.href = "/login";
+      throw new Error("Authentication required");
     }
-    throw new Error(`Failed to fetch places: ${response.statusText}`)
+    throw new Error(`Failed to fetch places: ${response.statusText}`);
   }
 
-  return response.json() as Promise<PlacesResponse>
+  return response.json() as Promise<PlacesResponse>;
 }
 
 /**
  * Fetches AI-generated details for a specific place
  */
 export async function fetchPlaceDetails(
-  params: FetchPlaceDetailsParams
+  params: FetchPlaceDetailsParams,
 ): Promise<PlaceDetails> {
-  const { googlePlaceId } = params
+  const { googlePlaceId } = params;
 
-  const response = await fetch(
-    `${API_CONFIG.baseUrl}/gen-ai/place-details`,
-    {
-      method: 'POST',
-      headers: getAuthHeaders(),
-      body: JSON.stringify({
-        google_place_id: googlePlaceId,
-      }),
-    }
-  )
+  const response = await fetch(`${API_CONFIG.baseUrl}/gen-ai/place-details`, {
+    method: "POST",
+    headers: getAuthHeaders(),
+    body: JSON.stringify({
+      google_place_id: googlePlaceId,
+    }),
+  });
 
   if (!response.ok) {
     // Handle authentication errors
     if (response.status === 401 || response.status === 403) {
       // Redirect to login page
-      window.location.href = '/login'
-      throw new Error('Authentication required')
+      window.location.href = "/login";
+      throw new Error("Authentication required");
     }
     // Handle place not found error
     if (response.status === 404) {
-      throw new Error('Place not found in database. Please try fetching nearby places first.')
+      throw new Error(
+        "Place not found in database. Please try fetching nearby places first.",
+      );
     }
-    throw new Error(`Failed to fetch place details: ${response.statusText}`)
+    throw new Error(`Failed to fetch place details: ${response.statusText}`);
   }
 
-  return response.json() as Promise<PlaceDetails>
+  return response.json() as Promise<PlaceDetails>;
 }
 
 /**
  * Fetches recent places visited by the user
  */
 export async function fetchRecentPlaces(
-  params: FetchRecentPlacesParams = {}
+  params: FetchRecentPlacesParams = {},
 ): Promise<RecentPlace[]> {
-  const { count, since } = params
+  const { count, since } = params;
 
-  const queryParams = new URLSearchParams()
+  const queryParams = new URLSearchParams();
 
   if (count !== undefined) {
-    queryParams.set('count', count.toString())
+    queryParams.set("count", count.toString());
   }
 
   if (since !== undefined) {
-    queryParams.set('since', since)
+    queryParams.set("since", since);
   }
 
-  const queryString = queryParams.toString()
-  const url = `${API_CONFIG.baseUrl}/places${queryString ? `?${queryString}` : ''}`
+  const queryString = queryParams.toString();
+  const url = `${API_CONFIG.baseUrl}/places${queryString ? `?${queryString}` : ""}`;
 
   const response = await fetch(url, {
-    method: 'GET',
+    method: "GET",
     headers: getAuthHeaders(),
-  })
+  });
 
   if (!response.ok) {
     // Handle authentication errors
     if (response.status === 401 || response.status === 403) {
       // Redirect to login page
-      window.location.href = '/login'
-      throw new Error('Authentication required')
+      window.location.href = "/login";
+      throw new Error("Authentication required");
     }
-    throw new Error(`Failed to fetch recent places: ${response.statusText}`)
+    throw new Error(`Failed to fetch recent places: ${response.statusText}`);
   }
 
-  return response.json() as Promise<RecentPlace[]>
+  return response.json() as Promise<RecentPlace[]>;
 }
