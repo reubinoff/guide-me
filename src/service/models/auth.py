@@ -44,7 +44,7 @@ class JWTPayload(BaseModel):
     google_id: str = Field(..., description="User's Google ID")
     exp: int = Field(..., description="Expiration timestamp")
     iat: int = Field(..., description="Issued at timestamp")
-    user_id: int | None = Field(None, description="User ID from database")
+    user_id: int = Field(..., description="User ID from database")
 
 
 # Refresh Token Models

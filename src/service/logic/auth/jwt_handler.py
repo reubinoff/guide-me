@@ -12,7 +12,7 @@ from service.models.auth import GoogleUserInfo, JWTPayload
 def create_jwt_token(
     user_info: GoogleUserInfo,
     jwt_config: JWTConfig,
-    user_id: int | None = None,
+    user_id: int,
 ) -> str:
     """
     Create a JWT access token for the user.
@@ -20,7 +20,7 @@ def create_jwt_token(
     Args:
         user_info: User information from Google OAuth
         jwt_config: JWT configuration
-        user_id: Optional database user ID to include in the token
+        user_id: Database user ID to include in the token
 
     Returns:
         Encoded JWT token string

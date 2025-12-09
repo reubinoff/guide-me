@@ -9,14 +9,12 @@ Tests cover:
 - Reset functionality
 """
 
-import time
 from unittest.mock import MagicMock
 
 import pytest
-from fastapi import HTTPException
 
 from service.config import RateLimitConfig
-from service.middleware.rate_limit_middleware import RateLimiter, check_refresh_rate_limit
+from service.middleware.rate_limit_middleware import RateLimiter
 
 
 @pytest.fixture

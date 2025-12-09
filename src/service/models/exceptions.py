@@ -35,7 +35,7 @@ class GenAiServiceError(GuideMeBaseException):
 
 
 class UserNotFoundError(BaseNotFoundError):
-    def __init__(self, email: str):
+    def __init__(self, email: str | int):
         self.email = email
         super().__init__(self.msg)
 

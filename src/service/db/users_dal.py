@@ -1,8 +1,10 @@
-from sqlmodel import select
+from pydantic_extra_types.language_code import LanguageAlpha2
+from sqlmodel import col, select, update
 from sqlmodel.ext.asyncio.session import AsyncSession
 
 from service.db.tables.users import UsersTable
 from service.models.auth import GoogleUserInfo
+from service.models.exceptions import UserNotFoundError
 
 
 class UsersDAL:
@@ -36,3 +38,16 @@ class UsersDAL:
     async def get_user_by_id(self, user_id: int) -> UsersTable | None:
         result = await self.session.exec(select(UsersTable).where(UsersTable.id == user_id))
         return result.first()
+
+    async def update_user_preferred_language(
+        self, user_id: int, preferred_language: LanguageAlpha2
+    ) -> UsersTable | None:
+        update_query = (
+            update(UsersTable).where(col(UsersTable.id) == user_id).values(preferred_language=preferred_language)
+        )
+        result = await self.session.exec(update_query)
+        await self.session.commit()
+        total_updated = result.rowcount
+        if total_updated != 1:
+            raise UserNotFoundError(user_id)
+        return await self.get_user_by_id(user_id)

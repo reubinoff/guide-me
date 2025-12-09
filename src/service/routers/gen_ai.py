@@ -5,7 +5,7 @@ from service.logic.genai.genai_agent_guide import GenAiAgentGuide
 from service.logic.genai.models import PlaceDetailsAiRequest, PlaceDetailsAiResponse
 from service.middleware.auth_middleware import get_current_user
 from service.models.auth import JWTPayload
-from service.models.exceptions import PlaceNotFoundError
+from service.models.exceptions import PlaceNotFoundError, UserNotFoundError
 
 gen_ai_router = APIRouter(
     prefix="/gen-ai",
@@ -22,6 +22,9 @@ async def get_place_details(
     place = await service_dal.places_dal.get_place_by_google_place_id(request.google_place_id)
     if place is None:
         raise PlaceNotFoundError(request.google_place_id)
-    res = await GenAiAgentGuide().get_place_details(place)
+    user = await service_dal.users_dal.get_user_by_id(current_user.user_id)
+    if user is None:
+        raise UserNotFoundError(current_user.user_id)
+    res = await GenAiAgentGuide().get_place_details(place, user.preferred_language)
     await service_dal.places_history_dal.add_new_place(current_user.email, place.id)
     return res

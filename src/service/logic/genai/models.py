@@ -20,7 +20,3 @@ class PlaceDetailsAiResponse(BaseModel):
         description="Bullet list of concrete reasons someone would visit.",
         min_length=1,
     )
-    guide: str = Field(
-        ..., description="The guide that the tourist guide should speak in front of the group of tourists."
-    )
-    guide_duration_minutes: int = Field(..., description="The estimated duration of the guide in minutes.")

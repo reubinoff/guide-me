@@ -81,8 +81,6 @@ class TestFullUserFlow:
         # Validate AI response structure
         assert "summary" in ai_response
         assert "highlights" in ai_response
-        assert "guide" in ai_response
-        assert "guide_duration_minutes" in ai_response
         assert ai_response["summary"] == sample_ai_response.summary
         assert ai_response["highlights"] == sample_ai_response.highlights
         assert len(ai_response["highlights"]) > 0

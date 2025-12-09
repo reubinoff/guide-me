@@ -186,3 +186,16 @@ class TestUsersDALGetUser:
 
         # Should return None
         assert user is None
+
+    async def test_update_user_preferred_language(self, users_dal: UsersDAL, sample_google_user_info: GoogleUserInfo):
+        u = await users_dal.add_user(sample_google_user_info)
+        assert u.preferred_language == "en"
+
+        # Update the user's preferred language
+        updated_user = await users_dal.update_user_preferred_language(u.id, "he")
+        assert updated_user is not None
+        assert updated_user.preferred_language == "he"
+
+        u2 = await users_dal.get_user_by_id(u.id)
+        assert u2 is not None
+        assert u2.preferred_language == "he"

@@ -24,7 +24,7 @@ async def get_test_client(user: UsersTable) -> TestClient:
     Returns:
         TestClient configured with Authorization header
     """
-    valid_token = create_jwt_token(user, get_config().jwt)
+    valid_token = create_jwt_token(user, get_config().jwt, user_id=user.id)
     return TestClient(app, headers={"Authorization": f"Bearer {valid_token}"})
 
 

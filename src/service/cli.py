@@ -600,5 +600,83 @@ def start_service(
         sys.exit(1)
 
 
+# Auth sub-commands
+auth_app = typer.Typer(
+    name="auth",
+    help="Authentication and token management commands.",
+    add_completion=False,
+)
+app.add_typer(auth_app, name="auth")
+
+
+@auth_app.command(
+    name="token",
+    help="Generate a test JWT token for development and testing.",
+)
+def auth_token(
+    email: str = typer.Option("test@example.com", "--email", "-e", help="User email for the token"),
+    name: str = typer.Option("Test User", "--name", "-n", help="User name for the token"),
+    google_id: str = typer.Option("test-google-id-12345", "--google-id", "-g", help="Google ID for the token"),
+    user_id: int | None = typer.Option(None, "--user-id", "-u", help="Database user ID (optional)"),
+    expiration_minutes: int = typer.Option(60, "--expiration", "-x", help="Token expiration in minutes (default: 60)"),
+    load_project_env: bool = typer.Option(
+        True,
+        "--load-env/--no-load-env",
+        help="Load environment variables from dev.env (default: True)",
+    ),
+) -> None:
+    typer.secho("Generating test authentication token...\n", fg=typer.colors.BLUE, bold=True)
+
+    # Load environment for JWT config
+    _load_env_vars(load_project_env)
+
+    # Import here to avoid loading dependencies for other CLI commands
+    from service.config import JWTConfig  # noqa: PLC0415
+    from service.logic.auth.jwt_handler import create_jwt_token  # noqa: PLC0415
+    from service.models.auth import GoogleUserInfo  # noqa: PLC0415
+
+    try:
+        # Create JWT config - override expiration if specified
+        jwt_config = JWTConfig(access_token_expiration_minutes=expiration_minutes)
+
+        # Create fake user info
+        user_info = GoogleUserInfo(
+            email=email,
+            name=name,
+            google_id=google_id,
+            picture=f"https://ui-avatars.com/api/?name={name.replace(' ', '+')}",
+            email_verified=True,
+        )
+
+        # Generate the token
+        token = create_jwt_token(user_info=user_info, jwt_config=jwt_config, user_id=user_id or 0)
+
+        # Display the results
+        typer.echo(f"\n{'=' * 60}")
+        typer.secho("✓ Test Token Generated Successfully!", fg=typer.colors.GREEN, bold=True)
+        typer.echo(f"{'=' * 60}\n")
+
+        typer.secho("User Information:", fg=typer.colors.CYAN, bold=True)
+        typer.echo(f"  Email:     {email}")
+        typer.echo(f"  Name:      {name}")
+        typer.echo(f"  Google ID: {google_id}")
+        if user_id:
+            typer.echo(f"  User ID:   {user_id}")
+        typer.echo(f"  Expires:   {expiration_minutes} minutes\n")
+
+        typer.secho("Access Token:", fg=typer.colors.CYAN, bold=True)
+        typer.echo(f"{token}\n")
+
+        typer.secho("Usage Example:", fg=typer.colors.YELLOW, bold=True)
+        typer.echo('curl -H "Authorization: Bearer <token>" http://localhost:8000/api/endpoint\n')
+
+        typer.secho("⚠️  WARNING: This token is for TESTING ONLY!", fg=typer.colors.RED, bold=True)
+        typer.secho("   Do not use in production environments.\n", fg=typer.colors.RED)
+
+    except Exception as e:
+        typer.secho(f"\n✗ Error generating token: {e}\n", fg=typer.colors.RED, bold=True)
+        sys.exit(1)
+
+
 if __name__ == "__main__":
     app()

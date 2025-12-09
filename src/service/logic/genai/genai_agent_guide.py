@@ -4,6 +4,7 @@ import json
 
 import logfire
 from pydantic_ai import ModelSettings
+from pydantic_extra_types.language_code import LanguageAlpha2
 
 from service.config import get_config
 from service.db.tables import PlacesTable
@@ -25,8 +26,8 @@ class GenAiAgentGuide:
             "max_tokens": self.cfg.azure.openai_max_tokens,
         }
 
-    async def get_place_details(self, place: PlacesTable) -> PlaceDetailsAiResponse:
-        prompt = self._build_prompt(place)
+    async def get_place_details(self, place: PlacesTable, preferred_language: LanguageAlpha2) -> PlaceDetailsAiResponse:
+        prompt = self._build_prompt(place, preferred_language)
 
         logfire.info("Requesting GenAI place details", verbosity=DEFAULT_VERBOSE_LEVEL.value)
 
@@ -41,11 +42,12 @@ class GenAiAgentGuide:
         return result.output
 
     @staticmethod
-    def _build_prompt(place: PlacesTable) -> str:
+    def _build_prompt(place: PlacesTable, preferred_language: LanguageAlpha2) -> str:
         return get_template(Templates.GET_GUIDE_PROMPT).render(
             place_name=place.name,
             place_address=place.address,
             verbose_level=DEFAULT_VERBOSE_LEVEL,
             recommended_duration_minutes=DEFAULT_RECOMMENDED_DURATION_MINUTES,
             response_schema=PLACE_DETAILS_RESPONSE_SCHEMA,
+            preferred_language=preferred_language,
         )

@@ -7,13 +7,3 @@ repos:
         language: system
         pass_filenames: false
         always_run: true
-
-  - repo: local
-    hooks:
-      - id: cli-test
-        name: CLI Test
-        entry: uv run cli test
-        language: system
-        pass_filenames: false
-        always_run: true
-

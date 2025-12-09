@@ -24,13 +24,11 @@ class TestGenAiAgentGuide:
         """Test successful place details generation."""
         with mock_genai_agent(mock_agent_result) as mock_agent:
             guide = GenAiAgentGuide()
-            result = await guide.get_place_details(sample_place)
+            result = await guide.get_place_details(sample_place, "en")
 
             assert result == sample_ai_response
             assert result.summary == sample_ai_response.summary
             assert result.highlights == sample_ai_response.highlights
-            assert result.guide == sample_ai_response.guide
-            assert result.guide_duration_minutes == sample_ai_response.guide_duration_minutes
 
             # Verify agent.run was called with correct parameters
             mock_agent.run.assert_called_once()
@@ -52,7 +50,7 @@ class TestGenAiAgentGuide:
             guide = GenAiAgentGuide()
 
             with pytest.raises(GenAiServiceError) as exc_info:
-                await guide.get_place_details(sample_place)
+                await guide.get_place_details(sample_place, "en")
 
             assert "Failed to generate place details" in str(exc_info.value)
 
@@ -72,7 +70,7 @@ class TestGenAiAgentGuide:
             mock_config.return_value = mock_cfg
 
             guide = GenAiAgentGuide()
-            await guide.get_place_details(sample_place)
+            await guide.get_place_details(sample_place, "en")
 
             # Verify model settings were passed correctly
             call_kwargs = mock_agent.run.call_args.kwargs
@@ -135,12 +133,10 @@ class TestTemplateRendering:
         assert "properties" in schema
         assert "summary" in schema["properties"]
         assert "highlights" in schema["properties"]
-        assert "guide" in schema["properties"]
-        assert "guide_duration_minutes" in schema["properties"]
 
     def test_build_prompt_method(self, sample_place: PlacesTable):
         """Test the _build_prompt static method directly."""
-        prompt = GenAiAgentGuide._build_prompt(sample_place)
+        prompt = GenAiAgentGuide._build_prompt(sample_place, "en")
 
         # Verify the prompt contains expected content
         assert sample_place.name in prompt
@@ -156,7 +152,7 @@ class TestTemplateRendering:
         """Test that the prompt is built correctly when calling get_place_details."""
         with mock_genai_agent(mock_agent_result) as mock_agent:
             guide = GenAiAgentGuide()
-            await guide.get_place_details(sample_place)
+            await guide.get_place_details(sample_place, "en")
 
             # Get the prompt that was passed to agent.run
             call_kwargs = mock_agent.run.call_args.kwargs
