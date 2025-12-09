@@ -10,8 +10,8 @@ import styles from './HomePage.module.css'
 const DEFAULT_RADIUS = 50
 const PLACE_DETAILS_CACHE_KEY = 'guide-me-place-details-cache'
 
-// Create cache key from place name and address
-const getPlaceCacheKey = (place: Place): string => `${place.name}|${place.address}`
+// Create cache key from place ID
+const getPlaceCacheKey = (place: Place): string => place.place_id
 
 // Load cached place details from localStorage
 const loadCachedDetails = (): Record<string, PlaceDetails> => {
@@ -120,8 +120,7 @@ export function HomePage() {
     setIsLoadingDetails(true)
     try {
       const details = await fetchPlaceDetails({
-        placeName: place.name,
-        placeAddress: place.address,
+        googlePlaceId: place.place_id,
       })
       setPlaceDetailsMap((prev) => {
         const updated = {

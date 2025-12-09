@@ -7,13 +7,8 @@ interface FetchPlacesParams {
   radius?: number
 }
 
-type VerboseLevel = 'concise' | 'detailed'
-
 interface FetchPlaceDetailsParams {
-  placeName: string
-  placeAddress: string
-  verboseLevel?: VerboseLevel
-  recommendedDurationMinutes?: number
+  googlePlaceId: string
 }
 
 /**
@@ -76,12 +71,7 @@ export async function fetchPlaces(
 export async function fetchPlaceDetails(
   params: FetchPlaceDetailsParams
 ): Promise<PlaceDetails> {
-  const {
-    placeName,
-    placeAddress,
-    verboseLevel = 'concise',
-    recommendedDurationMinutes = 2,
-  } = params
+  const { googlePlaceId } = params
 
   const response = await fetch(
     `${API_CONFIG.baseUrl}/gen-ai/place-details`,
@@ -89,10 +79,7 @@ export async function fetchPlaceDetails(
       method: 'POST',
       headers: getAuthHeaders(),
       body: JSON.stringify({
-        place_name: placeName,
-        place_address: placeAddress,
-        verbose_level: verboseLevel,
-        recommended_duration_minutes: recommendedDurationMinutes,
+        google_place_id: googlePlaceId,
       }),
     }
   )
@@ -103,6 +90,10 @@ export async function fetchPlaceDetails(
       // Redirect to login page
       window.location.href = '/login'
       throw new Error('Authentication required')
+    }
+    // Handle place not found error
+    if (response.status === 404) {
+      throw new Error('Place not found in database. Please try fetching nearby places first.')
     }
     throw new Error(`Failed to fetch place details: ${response.statusText}`)
   }
