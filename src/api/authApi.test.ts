@@ -9,6 +9,7 @@ import {
   handleAuthCallback,
   getUserInfo,
 } from './authApi'
+import { API_CONFIG } from './config'
 import type { User } from '../types'
 
 describe('authApi', () => {
@@ -26,7 +27,7 @@ describe('authApi', () => {
   describe('getAuthUrl', () => {
     it('should return the correct OAuth login URL', () => {
       const url = getAuthUrl()
-      expect(url).toBe('http://localhost:8000/auth/login')
+      expect(url).toBe(`${API_CONFIG.baseUrl}/auth/login`)
     })
   })
 
@@ -251,7 +252,7 @@ describe('authApi', () => {
 
       expect(user).toEqual(mockUser)
       expect(global.fetch).toHaveBeenCalledWith(
-        'http://localhost:8000/users/get-user-info',
+        `${API_CONFIG.baseUrl}/users/get-user-info`,
         {
           method: 'GET',
           headers: {

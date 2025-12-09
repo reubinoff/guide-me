@@ -11,6 +11,16 @@ interface FetchPlaceDetailsParams {
   googlePlaceId: string
 }
 
+export interface RecentPlace {
+  place_id: number
+  place_name: string
+}
+
+interface FetchRecentPlacesParams {
+  count?: number
+  since?: string // ISO 8601 date string
+}
+
 /**
  * Get headers with authentication token
  */
@@ -99,4 +109,43 @@ export async function fetchPlaceDetails(
   }
 
   return response.json() as Promise<PlaceDetails>
+}
+
+/**
+ * Fetches recent places visited by the user
+ */
+export async function fetchRecentPlaces(
+  params: FetchRecentPlacesParams = {}
+): Promise<RecentPlace[]> {
+  const { count, since } = params
+
+  const queryParams = new URLSearchParams()
+
+  if (count !== undefined) {
+    queryParams.set('count', count.toString())
+  }
+
+  if (since !== undefined) {
+    queryParams.set('since', since)
+  }
+
+  const queryString = queryParams.toString()
+  const url = `${API_CONFIG.baseUrl}/places${queryString ? `?${queryString}` : ''}`
+
+  const response = await fetch(url, {
+    method: 'GET',
+    headers: getAuthHeaders(),
+  })
+
+  if (!response.ok) {
+    // Handle authentication errors
+    if (response.status === 401 || response.status === 403) {
+      // Redirect to login page
+      window.location.href = '/login'
+      throw new Error('Authentication required')
+    }
+    throw new Error(`Failed to fetch recent places: ${response.statusText}`)
+  }
+
+  return response.json() as Promise<RecentPlace[]>
 }

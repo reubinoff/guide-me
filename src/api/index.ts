@@ -1,4 +1,5 @@
-export { fetchPlaces, fetchPlaceDetails } from './placesApi'
+export { fetchPlaces, fetchPlaceDetails, fetchRecentPlaces } from './placesApi'
+export type { RecentPlace } from './placesApi'
 export { API_CONFIG } from './config'
 export {
   getAuthUrl,

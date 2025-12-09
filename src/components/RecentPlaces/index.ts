@@ -1,0 +1,2 @@
+export { RecentPlaces } from './RecentPlaces'
+

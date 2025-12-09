@@ -5,6 +5,7 @@ import { useTranslation } from 'react-i18next'
 import type { User } from '../../types'
 import type { SupportedLanguage } from '../../i18n'
 import { isRtlLanguage } from '../../i18n'
+import { RecentPlaces } from '../RecentPlaces'
 import styles from './MenuSidebar.module.css'
 
 interface MenuSidebarProps {
@@ -130,6 +131,15 @@ export function MenuSidebar({
                   ))}
                 </select>
               </div>
+
+              {/* Divider */}
+              <div className={styles.divider} />
+
+              {/* Recent Places */}
+              <RecentPlaces />
+
+              {/* Divider */}
+              <div className={styles.divider} />
 
               {/* Future Settings Section - Placeholder */}
               <div className={styles.placeholderSection}>
