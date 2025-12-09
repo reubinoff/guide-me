@@ -23,4 +23,11 @@ async def get_places(
 ) -> list[PlaceResponse]:
     logfire.info("Getting places for user", user_email=current_user.email, count=count, since=since)
     results = await service_dal.places_history_dal.get_places_by_user(current_user.email, since, count)
-    return [PlaceResponse(place_id=result.places_history.place_id, place_name=result.place.name) for result in results]
+    return [
+        PlaceResponse(
+            place_id=result.places_history.place_id,
+            place_name=result.place.name,
+            thumbnail_url=result.place.thumbnail_url,
+        )
+        for result in results
+    ]
