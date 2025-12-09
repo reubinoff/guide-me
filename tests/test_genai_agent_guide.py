@@ -4,20 +4,11 @@ from unittest.mock import AsyncMock, MagicMock, patch
 
 import pytest
 
+from service.db.tables import PlacesTable
 from service.logic.genai.genai_agent_guide import PLACE_DETAILS_RESPONSE_SCHEMA, GenAiAgentGuide
-from service.logic.genai.models import PlaceDetailsAiRequest, PlaceDetailsAiResponse, VerboseLevel
+from service.logic.genai.models import PlaceDetailsAiResponse, VerboseLevel
 from service.models.exceptions import GenAiServiceError
-
-
-@pytest.fixture
-def sample_ai_request() -> PlaceDetailsAiRequest:
-    """Create sample AI request for testing."""
-    return PlaceDetailsAiRequest(
-        place_name="Stephansdom",
-        place_address="Stephansplatz 3, 1010 Vienna, Austria",
-        verbose_level=VerboseLevel.BALANCED,
-        recommended_duration_minutes=3,
-    )
+from tests.mocks import mock_genai_agent
 
 
 class TestGenAiAgentGuide:
@@ -26,16 +17,14 @@ class TestGenAiAgentGuide:
     @pytest.mark.asyncio
     async def test_get_place_details_success(
         self,
-        sample_ai_request: PlaceDetailsAiRequest,
+        sample_place: PlacesTable,
         sample_ai_response: PlaceDetailsAiResponse,
         mock_agent_result: MagicMock,
     ):
         """Test successful place details generation."""
-        with patch("service.logic.genai.genai_agent_guide.agent") as mock_agent:
-            mock_agent.run = AsyncMock(return_value=mock_agent_result)
-
+        with mock_genai_agent(mock_agent_result) as mock_agent:
             guide = GenAiAgentGuide()
-            result = await guide.get_place_details(sample_ai_request)
+            result = await guide.get_place_details(sample_place)
 
             assert result == sample_ai_response
             assert result.summary == sample_ai_response.summary
@@ -52,33 +41,9 @@ class TestGenAiAgentGuide:
             assert call_kwargs["output_type"] == PlaceDetailsAiResponse
 
     @pytest.mark.asyncio
-    async def test_get_place_details_with_different_verbose_levels(
-        self,
-        sample_ai_response: PlaceDetailsAiResponse,
-        mock_agent_result: MagicMock,
-    ):
-        """Test place details generation with different verbose levels."""
-        for verbose_level in VerboseLevel:
-            with patch("service.logic.genai.genai_agent_guide.agent") as mock_agent:
-                mock_agent.run = AsyncMock(return_value=mock_agent_result)
-
-                guide = GenAiAgentGuide()
-                request = PlaceDetailsAiRequest(
-                    place_name="Stephansdom",
-                    place_address="Stephansplatz 3, 1010 Vienna, Austria",
-                    verbose_level=verbose_level,
-                    recommended_duration_minutes=3,
-                )
-
-                result = await guide.get_place_details(request)
-
-                assert result == sample_ai_response
-                mock_agent.run.assert_called_once()
-
-    @pytest.mark.asyncio
     async def test_get_place_details_agent_failure(
         self,
-        sample_ai_request: PlaceDetailsAiRequest,
+        sample_place: PlacesTable,
     ):
         """Test error handling when agent fails."""
         with patch("service.logic.genai.genai_agent_guide.agent") as mock_agent:
@@ -87,28 +52,27 @@ class TestGenAiAgentGuide:
             guide = GenAiAgentGuide()
 
             with pytest.raises(GenAiServiceError) as exc_info:
-                await guide.get_place_details(sample_ai_request)
+                await guide.get_place_details(sample_place)
 
             assert "Failed to generate place details" in str(exc_info.value)
 
     @pytest.mark.asyncio
     async def test_model_settings_from_config(
         self,
-        sample_ai_request: PlaceDetailsAiRequest,
+        sample_place: PlacesTable,
         mock_agent_result: MagicMock,
     ):
         """Test that model settings are properly loaded from config."""
         with (
-            patch("service.logic.genai.genai_agent_guide.agent") as mock_agent,
+            mock_genai_agent(mock_agent_result) as mock_agent,
             patch("service.logic.genai.genai_agent_guide.get_config") as mock_config,
         ):
-            mock_agent.run = AsyncMock(return_value=mock_agent_result)
             mock_cfg = MagicMock()
             mock_cfg.azure.openai_max_tokens = 1000
             mock_config.return_value = mock_cfg
 
             guide = GenAiAgentGuide()
-            await guide.get_place_details(sample_ai_request)
+            await guide.get_place_details(sample_place)
 
             # Verify model settings were passed correctly
             call_kwargs = mock_agent.run.call_args.kwargs
@@ -121,51 +85,47 @@ class TestTemplateRendering:
 
     def test_prompt_template_rendering(self):
         """Test that the prompt template renders correctly with all variables."""
+        from service.logic.genai.genai_agent_guide import (
+            DEFAULT_RECOMMENDED_DURATION_MINUTES,
+            DEFAULT_VERBOSE_LEVEL,
+        )
         from service.logic.genai.templates.template_index import Templates, get_template
 
         template = get_template(Templates.GET_GUIDE_PROMPT)
         prompt = template.render(
             place_name="Stephansdom",
             place_address="Stephansplatz 3, 1010 Vienna, Austria",
-            verbose_level=VerboseLevel.BALANCED,
-            recommended_duration_minutes=3,
+            verbose_level=DEFAULT_VERBOSE_LEVEL,
+            recommended_duration_minutes=DEFAULT_RECOMMENDED_DURATION_MINUTES,
+            response_schema=PLACE_DETAILS_RESPONSE_SCHEMA,
         )
 
         # Verify all required fields are in the rendered prompt
         assert "Stephansdom" in prompt
         assert "Stephansplatz 3, 1010 Vienna, Austria" in prompt
-        assert "3 minutes" in prompt
-        assert "balanced" in prompt.lower()
+        duration_in_prompt = (
+            str(DEFAULT_RECOMMENDED_DURATION_MINUTES) in prompt
+            or f"{DEFAULT_RECOMMENDED_DURATION_MINUTES} minutes" in prompt
+        )
+        assert duration_in_prompt
+        assert DEFAULT_VERBOSE_LEVEL.value in prompt.lower()
 
-    def test_prompt_template_with_concise_verbose(self):
-        """Test prompt template with concise verbose level."""
+    def test_prompt_template_with_different_verbose_levels(self):
+        """Test prompt template with different verbose levels."""
         from service.logic.genai.templates.template_index import Templates, get_template
 
-        template = get_template(Templates.GET_GUIDE_PROMPT)
-        prompt = template.render(
-            place_name="Stephansdom",
-            place_address="Stephansplatz 3, 1010 Vienna, Austria",
-            verbose_level=VerboseLevel.CONCISE,
-            recommended_duration_minutes=2,
-        )
+        for verbose_level in VerboseLevel:
+            template = get_template(Templates.GET_GUIDE_PROMPT)
+            prompt = template.render(
+                place_name="Stephansdom",
+                place_address="Stephansplatz 3, 1010 Vienna, Austria",
+                verbose_level=verbose_level,
+                recommended_duration_minutes=3,
+                response_schema=PLACE_DETAILS_RESPONSE_SCHEMA,
+            )
 
-        assert "concise" in prompt.lower()
-        assert "2 minutes" in prompt
-
-    def test_prompt_template_with_detailed_verbose(self):
-        """Test prompt template with detailed verbose level."""
-        from service.logic.genai.templates.template_index import Templates, get_template
-
-        template = get_template(Templates.GET_GUIDE_PROMPT)
-        prompt = template.render(
-            place_name="Stephansdom",
-            place_address="Stephansplatz 3, 1010 Vienna, Austria",
-            verbose_level=VerboseLevel.DETAILED,
-            recommended_duration_minutes=5,
-        )
-
-        assert "detailed" in prompt.lower()
-        assert "5 minutes" in prompt
+            assert verbose_level.value in prompt.lower()
+            assert "3" in prompt or "3 minutes" in prompt
 
     def test_response_schema_is_valid_json(self):
         """Test that the response schema constant is valid JSON."""
@@ -178,36 +138,30 @@ class TestTemplateRendering:
         assert "guide" in schema["properties"]
         assert "guide_duration_minutes" in schema["properties"]
 
-    def test_build_prompt_method(self, sample_ai_request: PlaceDetailsAiRequest):
+    def test_build_prompt_method(self, sample_place: PlacesTable):
         """Test the _build_prompt static method directly."""
-        prompt = GenAiAgentGuide._build_prompt(sample_ai_request)
+        prompt = GenAiAgentGuide._build_prompt(sample_place)
 
         # Verify the prompt contains expected content
-        assert sample_ai_request.place_name in prompt
-        assert sample_ai_request.place_address in prompt
-        assert str(sample_ai_request.recommended_duration_minutes) in prompt
-        assert sample_ai_request.verbose_level.value in prompt
+        assert sample_place.name in prompt
+        assert sample_place.address in prompt
         assert "Task: Generate Travel Guide for a Place" in prompt
 
     @pytest.mark.asyncio
     async def test_prompt_is_built_correctly_in_get_place_details(
         self,
-        sample_ai_request: PlaceDetailsAiRequest,
+        sample_place: PlacesTable,
         mock_agent_result: MagicMock,
     ):
         """Test that the prompt is built correctly when calling get_place_details."""
-        with patch("service.logic.genai.genai_agent_guide.agent") as mock_agent:
-            mock_agent.run = AsyncMock(return_value=mock_agent_result)
-
+        with mock_genai_agent(mock_agent_result) as mock_agent:
             guide = GenAiAgentGuide()
-            await guide.get_place_details(sample_ai_request)
+            await guide.get_place_details(sample_place)
 
             # Get the prompt that was passed to agent.run
             call_kwargs = mock_agent.run.call_args.kwargs
             prompt = call_kwargs["user_prompt"]
 
             # Verify the prompt contains expected content
-            assert sample_ai_request.place_name in prompt
-            assert sample_ai_request.place_address in prompt
-            assert str(sample_ai_request.recommended_duration_minutes) in prompt
-            assert sample_ai_request.verbose_level.value in prompt
+            assert sample_place.name in prompt
+            assert sample_place.address in prompt

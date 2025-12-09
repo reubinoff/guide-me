@@ -1,9 +1,11 @@
 from fastapi import APIRouter, Depends
 
+from service.db.service_dal import service_dal_depends
 from service.logic.genai.genai_agent_guide import GenAiAgentGuide
 from service.logic.genai.models import PlaceDetailsAiRequest, PlaceDetailsAiResponse
 from service.middleware.auth_middleware import get_current_user
 from service.models.auth import JWTPayload
+from service.models.exceptions import PlaceNotFoundError
 
 gen_ai_router = APIRouter(
     prefix="/gen-ai",
@@ -14,6 +16,12 @@ gen_ai_router = APIRouter(
 @gen_ai_router.post("/place-details")
 async def get_place_details(
     request: PlaceDetailsAiRequest,
+    service_dal: service_dal_depends,
     current_user: JWTPayload = Depends(get_current_user),
 ) -> PlaceDetailsAiResponse:
-    return await GenAiAgentGuide().get_place_details(request)
+    place = await service_dal.places_dal.get_place_by_google_place_id(request.google_place_id)
+    if place is None:
+        raise PlaceNotFoundError(request.google_place_id)
+    res = await GenAiAgentGuide().get_place_details(place)
+    await service_dal.places_history_dal.add_new_place(current_user.email, place.id)
+    return res

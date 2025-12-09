@@ -10,15 +10,7 @@ class VerboseLevel(StrEnum):
 
 
 class PlaceDetailsAiRequest(BaseModel):
-    place_name: str = Field(..., description="The name of the place.")
-    place_address: str = Field(..., description="The address of the place.")
-    verbose_level: VerboseLevel = Field(..., description="The verbosity level of the response.")
-    recommended_duration_minutes: int = Field(
-        default=2,
-        ge=1,
-        le=5,
-        description="The recommended duration of the place in minutes.",
-    )
+    google_place_id: str = Field(..., description="The Google Maps place ID.")
 
 
 class PlaceDetailsAiResponse(BaseModel):

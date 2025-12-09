@@ -2,7 +2,7 @@ from datetime import datetime, timedelta
 
 from fastapi import APIRouter, Depends, Query
 
-from service.db.service_dal import ServiceDAL, get_service_dal
+from service.db.service_dal import service_dal_depends
 from service.middleware.auth_middleware import get_current_user
 from service.models.auth import JWTPayload
 from service.models.places import PlaceResponse
@@ -15,8 +15,8 @@ places_router = APIRouter(prefix="/places", tags=["places"])
 
 @places_router.get("", response_model=list[PlaceResponse])
 async def get_places(
+    service_dal: service_dal_depends,
     current_user: JWTPayload = Depends(get_current_user),
-    service_dal: ServiceDAL = Depends(get_service_dal),
     count: int = Query(default=DEFAULT_COUNT),
     since: datetime = Query(default=datetime.now() - timedelta(days=DEFAULT_SINCE_IN_DAYS)),
 ) -> list[PlaceResponse]:

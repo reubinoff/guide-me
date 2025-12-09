@@ -45,7 +45,7 @@ class UserNotFoundError(BaseNotFoundError):
 
 
 class PlaceNotFoundError(BaseNotFoundError):
-    def __init__(self, place_id: int):
+    def __init__(self, place_id: int | str):
         self.place_id = place_id
         super().__init__(self.msg)
 

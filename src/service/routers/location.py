@@ -1,6 +1,7 @@
 from fastapi import APIRouter, Depends, Query
 
 from service.config import get_config
+from service.db.service_dal import service_dal_depends
 from service.logic.places.service import GoogleMapsService
 from service.middleware.auth_middleware import get_current_user
 from service.models import Coordinates, GeocodingResult, NearbySearchResult
@@ -24,6 +25,7 @@ async def get_street_address(
 
 @location_router.get("/nearby", response_model=NearbySearchResult)
 async def get_nearby_places(
+    service_dal: service_dal_depends,
     latitude: LatitudeType = Query(description="Latitude coordinate", default=32.185125),
     longitude: LongitudeType = Query(description="Longitude coordinate", default=34.853925),
     radius: RadiusType = Query(description="Radius in meters", default=get_config().google_maps.radius_in_meters),
@@ -32,4 +34,5 @@ async def get_nearby_places(
     coordinates = Coordinates(latitude=latitude, longitude=longitude)
     google_maps_service = GoogleMapsService()
     nearby_search_result = await google_maps_service.find_nearby_places(coordinates, radius)
+    await service_dal.places_dal.add_new_places_bulk(nearby_search_result.places)
     return nearby_search_result
