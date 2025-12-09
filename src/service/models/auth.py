@@ -1,3 +1,6 @@
+from datetime import datetime
+from uuid import UUID
+
 from pydantic import BaseModel, Field
 
 
@@ -41,3 +44,36 @@ class JWTPayload(BaseModel):
     google_id: str = Field(..., description="User's Google ID")
     exp: int = Field(..., description="Expiration timestamp")
     iat: int = Field(..., description="Issued at timestamp")
+    user_id: int | None = Field(None, description="User ID from database")
+
+
+# Refresh Token Models
+
+
+class RefreshTokenRequest(BaseModel):
+    refresh_token: str = Field(..., description="The refresh token to use for getting new tokens")
+
+
+class TokenPair(BaseModel):
+    access_token: str = Field(..., description="JWT access token for API requests")
+    refresh_token: str = Field(..., description="Refresh token for obtaining new access tokens")
+    token_type: str = Field(default="Bearer", description="Token type")
+    expires_in: int = Field(..., description="Access token expiration time in seconds")
+
+
+class LogoutRequest(BaseModel):
+    refresh_token: str = Field(..., description="The refresh token to revoke")
+    all_devices: bool = Field(default=False, description="If true, logout from all devices")
+
+
+class RefreshTokenMetadata(BaseModel):
+    token_id: UUID = Field(..., description="Unique token identifier")
+    device_info: str | None = Field(None, description="Device/browser information")
+    created_at: datetime = Field(..., description="When the session was created")
+    last_used_at: datetime | None = Field(None, description="Last time token was used")
+    is_current: bool = Field(default=False, description="Whether this is the current session")
+
+
+class ActiveSessionsResponse(BaseModel):
+    sessions: list[RefreshTokenMetadata] = Field(..., description="List of active sessions")
+    total_count: int = Field(..., description="Total number of active sessions")

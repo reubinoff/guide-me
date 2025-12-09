@@ -9,9 +9,25 @@ from service.config import JWTConfig
 from service.models.auth import GoogleUserInfo, JWTPayload
 
 
-def create_jwt_token(user_info: GoogleUserInfo, jwt_config: JWTConfig) -> str:
+def create_jwt_token(
+    user_info: GoogleUserInfo,
+    jwt_config: JWTConfig,
+    user_id: int | None = None,
+) -> str:
+    """
+    Create a JWT access token for the user.
+
+    Args:
+        user_info: User information from Google OAuth
+        jwt_config: JWT configuration
+        user_id: Optional database user ID to include in the token
+
+    Returns:
+        Encoded JWT token string
+    """
     now = datetime.now(UTC)
-    expiration = now + timedelta(minutes=jwt_config.expiration_minutes)
+    # Use access_token_expiration_minutes for new tokens (shorter-lived)
+    expiration = now + timedelta(minutes=jwt_config.access_token_expiration_minutes)
 
     payload = JWTPayload(
         sub=user_info.email,
@@ -20,10 +36,14 @@ def create_jwt_token(user_info: GoogleUserInfo, jwt_config: JWTConfig) -> str:
         google_id=user_info.google_id,
         exp=int(expiration.timestamp()),
         iat=int(now.timestamp()),
+        user_id=user_id,
     )
 
+    # Exclude None values from the payload
+    payload_dict = {k: v for k, v in payload.model_dump().items() if v is not None}
+
     token = jwt.encode(
-        payload.model_dump(),
+        payload_dict,
         jwt_config.secret_key,
         algorithm=jwt_config.algorithm,
     )

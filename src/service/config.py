@@ -131,10 +131,25 @@ class OAuthConfig(BaseSettings):
 class JWTConfig(BaseSettings):
     secret_key: str = Field(..., description="JWT Secret Key for signing tokens")
     algorithm: str = Field("HS256", description="JWT Algorithm")
+    # Legacy field - kept for backwards compatibility, use access_token_expiration_minutes
     expiration_minutes: int = Field(1440, description="JWT Token expiration in minutes (default 24 hours)")
+    # New refresh token settings
+    access_token_expiration_minutes: int = Field(60, description="Access token expiration in minutes (default 1 hour)")
+    refresh_token_expiration_days: int = Field(90, description="Refresh token expiration in days (default 90 days)")
+    refresh_token_length: int = Field(64, description="Refresh token length in bytes (URL-safe random)")
 
     model_config = SettingsConfigDict(
         env_prefix="JWT_",
+    )
+
+
+class RateLimitConfig(BaseSettings):
+    refresh_endpoint_limit: int = Field(10, description="Max requests per window for refresh endpoint")
+    refresh_endpoint_window: int = Field(60, description="Window size in seconds")
+    enabled: bool = Field(True, description="Enable/disable rate limiting")
+
+    model_config = SettingsConfigDict(
+        env_prefix="RATE_LIMIT_",
     )
 
 
@@ -162,6 +177,9 @@ class ServiceConfig(BaseSettings):
 
     # CORS
     cors: CORSConfig = Field(default_factory=CORSConfig, description="CORS configuration")
+
+    # Rate limiting
+    rate_limit: RateLimitConfig = Field(default_factory=RateLimitConfig, description="Rate limiting configuration")
 
     logfire_token: str | None = Field(None, description="Logfire token for logging")
     log_level: str = Field("INFO", description="Logging level")

@@ -24,6 +24,7 @@ dependencies = [
     "alembic-postgresql-enum>=1.8.0",
     "pyjwt>=2.9.0",
     "alembic>=1.17.2",
+    "bcrypt>=4.2.0",
 ]
 
 [project.scripts]
