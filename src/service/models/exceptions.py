@@ -1,37 +1,54 @@
-class GuideMeBaseException(Exception):
-    """Base exception for all Guide Me service exceptions."""
-
-    def __init__(self, message: str):
-        self.message = message
-        super().__init__(self.message)
+from fastapi import HTTPException, status
 
 
-class GoogleMapsAPIError(GuideMeBaseException):
-    def __init__(self, message: str, status_code: int = 500):
+class GuideMeBaseException(HTTPException):
+    def __init__(self, message: str, status_code: int = status.HTTP_500_INTERNAL_SERVER_ERROR):
         self.message = message
         self.status_code = status_code
-        super().__init__(self.message)
+        super().__init__(status_code=self.status_code, detail=self.message)
 
 
-class GeocodingError(GoogleMapsAPIError):
+class BaseNotFoundError(GuideMeBaseException):
+    def __init__(self, message: str, status_code: int = status.HTTP_404_NOT_FOUND):
+        super().__init__(message, status_code)
+
+
+##########################################################################################
+class GoogleMapsAPIError(GuideMeBaseException):
     def __init__(self, message: str):
-        super().__init__(message, status_code=400)
+        super().__init__(message)
 
 
-class PlacesSearchError(GoogleMapsAPIError):
+class GeocodingError(GuideMeBaseException):
     def __init__(self, message: str):
-        super().__init__(message, status_code=400)
+        super().__init__(message, status_code=status.HTTP_400_BAD_REQUEST)
+
+
+class PlacesSearchError(GuideMeBaseException):
+    def __init__(self, message: str):
+        super().__init__(message, status_code=status.HTTP_400_BAD_REQUEST)
 
 
 class GenAiServiceError(GuideMeBaseException):
-    """Raised when the GenAI service cannot fulfill a request."""
-
-    def __init__(self, message: str):
-        super().__init__(message)
+    def __init__(self, message: str, status_code: int = status.HTTP_500_INTERNAL_SERVER_ERROR):
+        super().__init__(message, status_code)
 
 
-class UserNotFoundError(GuideMeBaseException):
-    """Raised when a user is not found in the database."""
+class UserNotFoundError(BaseNotFoundError):
+    def __init__(self, email: str):
+        self.email = email
+        super().__init__(self.msg)
 
-    def __init__(self, message: str):
-        super().__init__(message)
+    @property
+    def msg(self) -> str:
+        return f"User with email {self.email} not found"
+
+
+class PlaceNotFoundError(BaseNotFoundError):
+    def __init__(self, place_id: int):
+        self.place_id = place_id
+        super().__init__(self.msg)
+
+    @property
+    def msg(self) -> str:
+        return f"Place with Place ID {self.place_id} not found"

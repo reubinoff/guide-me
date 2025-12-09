@@ -9,7 +9,6 @@ Tests cover:
 """
 
 import pytest
-from sqlmodel.ext.asyncio.session import AsyncSession
 
 from service.config import get_config
 from service.db.service_dal import ServiceDAL, get_service_dal
@@ -89,28 +88,25 @@ class TestServiceDALOperations:
             assert user is not None
             assert user.email == sample_user_info.email
 
-    async def test_service_dal_multiple_operations(self, sample_user_info: GoogleUserInfo):
+    async def test_service_dal_multiple_operations(
+        self, sample_user_info: GoogleUserInfo, async_service_dal: ServiceDAL
+    ):
         """Test performing multiple operations through ServiceDAL."""
-        config = get_config()
-        async with get_async_session(config.db) as session:
-            service_dal = ServiceDAL(session)
+        await async_service_dal.users_dal.add_user(sample_user_info)
 
-            # Add user
-            await service_dal.users_dal.add_user(sample_user_info)
+        # Update user
+        updated_info = GoogleUserInfo(
+            email=sample_user_info.email,
+            name="Updated Service DAL User",
+            google_id=sample_user_info.google_id,
+            picture="https://example.com/updated_service_photo.jpg",
+            email_verified=True,
+        )
+        await async_service_dal.users_dal.add_user(updated_info)
 
-            # Update user
-            updated_info = GoogleUserInfo(
-                email=sample_user_info.email,
-                name="Updated Service DAL User",
-                google_id=sample_user_info.google_id,
-                picture="https://example.com/updated_service_photo.jpg",
-                email_verified=True,
-            )
-            await service_dal.users_dal.add_user(updated_info)
+        # Retrieve updated user
+        user = await async_service_dal.users_dal.get_user_by_email(sample_user_info.email)
 
-            # Retrieve updated user
-            user = await service_dal.users_dal.get_user_by_email(sample_user_info.email)
-
-            assert user is not None
-            assert user.name == "Updated Service DAL User"
-            assert user.picture == "https://example.com/updated_service_photo.jpg"
+        assert user is not None
+        assert user.name == "Updated Service DAL User"
+        assert user.picture == "https://example.com/updated_service_photo.jpg"

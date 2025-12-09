@@ -9,7 +9,7 @@ class UsersDAL:
     def __init__(self, session: AsyncSession) -> None:
         self.session = session
 
-    async def add_user(self, user_info: GoogleUserInfo) -> None:
+    async def add_user(self, user_info: GoogleUserInfo) -> UsersTable:
         existing_user = await self.get_user_by_email(user_info.email)
         if existing_user:
             # Update existing user
@@ -25,8 +25,14 @@ class UsersDAL:
                 google_id=user_info.google_id,
             )
             self.session.add(user)
+            existing_user = user
         await self.session.commit()
+        return existing_user
 
     async def get_user_by_email(self, email: str) -> UsersTable | None:
         result = await self.session.exec(select(UsersTable).where(UsersTable.email == email))
+        return result.first()
+
+    async def get_user_by_id(self, user_id: int) -> UsersTable | None:
+        result = await self.session.exec(select(UsersTable).where(UsersTable.id == user_id))
         return result.first()

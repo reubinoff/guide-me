@@ -26,7 +26,7 @@ class PlaceDetailsAiResponse(BaseModel):
     highlights: list[str] = Field(
         ...,
         description="Bullet list of concrete reasons someone would visit.",
-        min_items=1,
+        min_length=1,
     )
     guide: str = Field(
         ..., description="The guide that the tourist guide should speak in front of the group of tourists."

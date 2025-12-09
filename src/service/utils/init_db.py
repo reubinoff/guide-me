@@ -18,6 +18,17 @@ _engine_creation_lock = Lock()
 _engines: dict[str, Engine | AsyncEngine] = {}
 
 
+def drop_tables(
+    config: DBSettings,
+    base_table: type[SQLModel] | None = None,
+) -> None:
+    """Drop database tables."""
+    db_engine = get_sync_engine(config)
+    if base_table is None:
+        base_table = SQLModel
+    base_table.metadata.drop_all(bind=db_engine)
+
+
 def init_tables(
     config: DBSettings,
     base_table: type[SQLModel] | None = None,

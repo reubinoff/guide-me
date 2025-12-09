@@ -13,7 +13,7 @@ DEFAULT_SINCE_IN_DAYS = 7
 places_router = APIRouter(prefix="/places", tags=["places"])
 
 
-@places_router.get("/places", response_model=list[PlaceResponse])
+@places_router.get("", response_model=list[PlaceResponse])
 async def get_places(
     current_user: JWTPayload = Depends(get_current_user),
     service_dal: ServiceDAL = Depends(get_service_dal),
@@ -21,4 +21,4 @@ async def get_places(
     since: datetime = Query(default=datetime.now() - timedelta(days=DEFAULT_SINCE_IN_DAYS)),
 ) -> list[PlaceResponse]:
     results = await service_dal.places_history_dal.get_places_by_user(current_user.email, since, count)
-    return [PlaceResponse(place_id=result.google_place_id) for result in results]
+    return [PlaceResponse(place_id=result.places_history.place_id, place_name=result.place.name) for result in results]

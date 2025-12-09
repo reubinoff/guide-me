@@ -10,4 +10,4 @@ class PlacesHistoryTable(BaseGuideMeTable, table=True):
     id: int = Field(primary_key=True)
     created_at: datetime | None = DefaultFieldType
     user_id: int = Field(nullable=False, foreign_key="users.id", description="User ID")
-    google_place_id: str = Field(nullable=False, description="Google Maps place ID")
+    place_id: int = Field(nullable=False, foreign_key="places.id", description="Place ID")
