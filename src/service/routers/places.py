@@ -1,5 +1,6 @@
 from datetime import datetime, timedelta
 
+import logfire
 from fastapi import APIRouter, Depends, Query
 
 from service.db.service_dal import service_dal_depends
@@ -20,5 +21,6 @@ async def get_places(
     count: int = Query(default=DEFAULT_COUNT),
     since: datetime = Query(default=datetime.now() - timedelta(days=DEFAULT_SINCE_IN_DAYS)),
 ) -> list[PlaceResponse]:
+    logfire.info("Getting places for user", user_email=current_user.email, count=count, since=since)
     results = await service_dal.places_history_dal.get_places_by_user(current_user.email, since, count)
     return [PlaceResponse(place_id=result.places_history.place_id, place_name=result.place.name) for result in results]

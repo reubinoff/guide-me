@@ -13,3 +13,4 @@ class PlacesTable(BaseGuideMeTable, table=True):
     address: str = Field(nullable=False, description="Address")
     latitude: LatitudeType = Field(nullable=False, description="Latitude")
     longitude: LongitudeType = Field(nullable=False, description="Longitude")
+    thumbnail_url: str | None = Field(nullable=True, description="Thumbnail URL")

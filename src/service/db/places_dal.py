@@ -18,6 +18,7 @@ class PlacesDAL:
             address=place.address,
             latitude=place.coordinates.latitude,
             longitude=place.coordinates.longitude,
+            thumbnail_url=place.thumbnail_url,
         )
         self.session.add(place_db)
         await self.session.commit()
@@ -59,6 +60,7 @@ class PlacesDAL:
                 address=place.address,
                 latitude=place.coordinates.latitude,
                 longitude=place.coordinates.longitude,
+                thumbnail_url=place.thumbnail_url,
             )
             for place in places
             if place.place_id in not_existing_google_place_ids
