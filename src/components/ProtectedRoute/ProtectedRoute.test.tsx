@@ -20,6 +20,7 @@ describe('ProtectedRoute', () => {
     login: vi.fn(),
     logout: vi.fn(),
     setToken: vi.fn(),
+    setTokens: vi.fn(),
     ...overrides,
   })
 
