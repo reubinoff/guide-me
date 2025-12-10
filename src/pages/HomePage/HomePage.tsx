@@ -8,29 +8,6 @@ import type { Place, PlaceDetails, PlacesResponse } from '../../types'
 import styles from './HomePage.module.css'
 
 const DEFAULT_RADIUS = 50
-const PLACE_DETAILS_CACHE_KEY = 'guide-me-place-details-cache'
-
-// Create cache key from place ID
-const getPlaceCacheKey = (place: Place): string => place.place_id
-
-// Load cached place details from localStorage
-const loadCachedDetails = (): Record<string, PlaceDetails> => {
-  try {
-    const cached = localStorage.getItem(PLACE_DETAILS_CACHE_KEY)
-    return cached ? JSON.parse(cached) : {}
-  } catch {
-    return {}
-  }
-}
-
-// Save place details to localStorage
-const saveCachedDetails = (details: Record<string, PlaceDetails>): void => {
-  try {
-    localStorage.setItem(PLACE_DETAILS_CACHE_KEY, JSON.stringify(details))
-  } catch {
-    // Ignore storage errors (e.g., quota exceeded)
-  }
-}
 
 export function HomePage() {
   const { t } = useTranslation()
@@ -52,7 +29,7 @@ export function HomePage() {
   // GenAI expanded state
   const [expandedPlaceId, setExpandedPlaceId] = useState<string | null>(null)
   const [isLoadingDetails, setIsLoadingDetails] = useState(false)
-  const [placeDetailsMap, setPlaceDetailsMap] = useState<Record<string, PlaceDetails>>(loadCachedDetails)
+  const [placeDetailsMap, setPlaceDetailsMap] = useState<Record<string, PlaceDetails>>({})
 
   // Speech state - track which place is currently speaking
   const [speakingPlaceId, setSpeakingPlaceId] = useState<string | null>(null)
@@ -97,47 +74,32 @@ export function HomePage() {
   }, [reset, stop])
 
   const handleGenAI = useCallback(async (place: Place) => {
-    const cacheKey = getPlaceCacheKey(place)
+    const placeId = place.place_id
 
     // If already expanded with this place, collapse it
-    if (expandedPlaceId === place.place_id) {
+    if (expandedPlaceId === placeId) {
       setExpandedPlaceId(null)
       return
     }
 
     // Expand this place
-    setExpandedPlaceId(place.place_id)
+    setExpandedPlaceId(placeId)
 
-    // Check in-memory cache first
-    if (placeDetailsMap[cacheKey]) {
+    // Check in-memory cache first (for current session)
+    if (placeDetailsMap[placeId]) {
       return
     }
 
-    // Check localStorage cache (in case state was reset but localStorage has it)
-    const cachedFromStorage = loadCachedDetails()
-    if (cachedFromStorage[cacheKey]) {
-      setPlaceDetailsMap((prev) => ({
-        ...prev,
-        [cacheKey]: cachedFromStorage[cacheKey],
-      }))
-      return
-    }
-
-    // Fetch details from API
+    // Fetch details from API (service handles caching)
     setIsLoadingDetails(true)
     try {
       const details = await fetchPlaceDetails({
-        googlePlaceId: place.place_id,
+        googlePlaceId: placeId,
       })
-      setPlaceDetailsMap((prev) => {
-        const updated = {
-          ...prev,
-          [cacheKey]: details,
-        }
-        // Persist to localStorage
-        saveCachedDetails(updated)
-        return updated
-      })
+      setPlaceDetailsMap((prev) => ({
+        ...prev,
+        [placeId]: details,
+      }))
     } catch (err) {
       console.error('Failed to fetch place details:', err)
       // Optionally collapse on error
@@ -327,7 +289,7 @@ export function HomePage() {
                 onMaps={handleMaps}
                 isExpanded={expandedPlaceId === place.place_id}
                 isLoadingDetails={expandedPlaceId === place.place_id && isLoadingDetails}
-                placeDetails={placeDetailsMap[getPlaceCacheKey(place)] || null}
+                placeDetails={placeDetailsMap[place.place_id] || null}
                 onCollapse={handleCollapse}
                 isSpeaking={speakingPlaceId === place.place_id && isSpeaking}
                 isPaused={speakingPlaceId === place.place_id && isPaused}
