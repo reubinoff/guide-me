@@ -21,6 +21,7 @@ vi.mock('../../api/authApi', () => ({
   getUserInfo: vi.fn(),
   refreshAccessToken: vi.fn(),
   logout: vi.fn(),
+  checkAuthStatus: vi.fn(),
 }))
 
 // Component to track navigation
@@ -84,25 +85,19 @@ describe('Authentication Flow Integration', () => {
   }
 
   describe('Full OAuth Flow', () => {
-    it('should complete full authentication flow', async () => {
-      const decodedUser = {
-        email: mockUser.email,
-        name: mockUser.name,
-        google_id: mockUser.google_id,
-      }
-
-      // Setup mocks for callback flow
+    it('should complete full authentication flow with cookie-based auth', async () => {
+      // Setup mocks for cookie-based callback flow
       vi.mocked(authApi.getStoredToken).mockReturnValue(null)
-      vi.mocked(authApi.decodeToken).mockReturnValue(decodedUser)
+      vi.mocked(authApi.checkAuthStatus).mockResolvedValue(mockUser)
       vi.mocked(authApi.getUserInfo).mockResolvedValue(mockUser)
       vi.mocked(authApi.isTokenExpired).mockReturnValue(false)
 
-      // Start at callback page (simulating OAuth redirect)
-      renderApp(`/callback?token=${mockToken}`)
+      // Start at callback page (simulating OAuth redirect - tokens now in cookies)
+      renderApp('/callback')
 
-      // Should process the token
+      // Should verify auth via cookies
       await waitFor(() => {
-        expect(authApi.setStoredToken).toHaveBeenCalledWith(mockToken)
+        expect(authApi.checkAuthStatus).toHaveBeenCalled()
       })
 
       // Should navigate to home page
@@ -115,26 +110,20 @@ describe('Authentication Flow Integration', () => {
       expect(locationDisplay.textContent).toBe('/')
     })
 
-    it('should handle race condition between token setting and navigation', async () => {
-      const decodedUser = {
-        email: mockUser.email,
-        name: mockUser.name,
-        google_id: mockUser.google_id,
-      }
-
+    it('should handle slow auth status check gracefully', async () => {
       vi.mocked(authApi.getStoredToken).mockReturnValue(null)
-      vi.mocked(authApi.decodeToken).mockReturnValue(decodedUser)
 
-      // Simulate slow getUserInfo call
-      vi.mocked(authApi.getUserInfo).mockImplementation(
+      // Simulate slow checkAuthStatus call
+      vi.mocked(authApi.checkAuthStatus).mockImplementation(
         () => new Promise(resolve => setTimeout(() => resolve(mockUser), 100))
       )
+      vi.mocked(authApi.getUserInfo).mockResolvedValue(mockUser)
 
-      renderApp(`/callback?token=${mockToken}`)
+      renderApp('/callback')
 
-      // Wait for token to be processed
+      // Wait for auth check to complete
       await waitFor(() => {
-        expect(authApi.setStoredToken).toHaveBeenCalledWith(mockToken)
+        expect(authApi.checkAuthStatus).toHaveBeenCalled()
       })
 
       // Should eventually navigate to home page
@@ -192,11 +181,11 @@ describe('Authentication Flow Integration', () => {
   })
 
   describe('Error Scenarios', () => {
-    it('should redirect to login if token decoding fails', async () => {
+    it('should redirect to login if auth status check fails', async () => {
       vi.mocked(authApi.getStoredToken).mockReturnValue(null)
-      vi.mocked(authApi.decodeToken).mockReturnValue(null)
+      vi.mocked(authApi.checkAuthStatus).mockResolvedValue(null)
 
-      renderApp(`/callback?token=${mockToken}`)
+      renderApp('/callback')
 
       // Should redirect to login
       await waitFor(() => {
@@ -205,44 +194,27 @@ describe('Authentication Flow Integration', () => {
       })
     })
 
-    it('should fallback to decoded user if getUserInfo fails', async () => {
-      const decodedUser = {
-        email: mockUser.email,
-        name: mockUser.name,
-        google_id: mockUser.google_id,
-      }
-
+    it('should redirect to login if auth status check throws error', async () => {
       vi.mocked(authApi.getStoredToken).mockReturnValue(null)
-      vi.mocked(authApi.decodeToken).mockReturnValue(decodedUser)
-      vi.mocked(authApi.getUserInfo).mockRejectedValue(new Error('API Error'))
+      vi.mocked(authApi.checkAuthStatus).mockRejectedValue(new Error('API Error'))
 
-      renderApp(`/callback?token=${mockToken}`)
+      renderApp('/callback')
 
-      // Should still authenticate with decoded user
+      // Should redirect to login
       await waitFor(() => {
         const locationDisplay = screen.getByTestId('location')
-        expect(locationDisplay.textContent).toBe('/')
-      })
-
-      await waitFor(() => {
-        expect(screen.getByText('Home Page - Protected Content')).toBeInTheDocument()
+        expect(locationDisplay.textContent).toBe('/login')
       })
     })
   })
 
   describe('Protection Against Multiple Auth State Changes', () => {
     it('should handle rapid state changes gracefully', async () => {
-      const decodedUser = {
-        email: mockUser.email,
-        name: mockUser.name,
-        google_id: mockUser.google_id,
-      }
-
       vi.mocked(authApi.getStoredToken).mockReturnValue(null)
-      vi.mocked(authApi.decodeToken).mockReturnValue(decodedUser)
+      vi.mocked(authApi.checkAuthStatus).mockResolvedValue(mockUser)
       vi.mocked(authApi.getUserInfo).mockResolvedValue(mockUser)
 
-      renderApp(`/callback?token=${mockToken}`)
+      renderApp('/callback')
 
       // Wait for authentication to complete
       await waitFor(() => {
@@ -253,8 +225,9 @@ describe('Authentication Flow Integration', () => {
       // Should show protected content
       expect(screen.getByText('Home Page - Protected Content')).toBeInTheDocument()
 
-      // Verify setStoredToken was called exactly once (not multiple times)
-      expect(authApi.setStoredToken).toHaveBeenCalledTimes(1)
+      // Verify checkAuthStatus was called (may be called multiple times due to
+      // CallbackPage and AuthContext both checking auth status)
+      expect(authApi.checkAuthStatus).toHaveBeenCalled()
     })
   })
 })

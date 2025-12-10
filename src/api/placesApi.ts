@@ -27,19 +27,38 @@ interface FetchRecentPlacesParams {
 }
 
 /**
- * Get headers with authentication token
+ * Get headers with authentication token.
+ * Uses HTTP-only cookies as primary auth, Bearer token as fallback.
  */
 function getAuthHeaders(): HeadersInit {
   const headers: HeadersInit = {
     "Content-Type": "application/json",
   };
 
+  // Add Bearer token for backward compatibility
   const token = getStoredToken();
   if (token) {
     headers["Authorization"] = `Bearer ${token}`;
   }
 
   return headers;
+}
+
+/**
+ * Get fetch options with credentials for HTTP-only cookie auth
+ */
+function getFetchOptions(method: string, body?: unknown): RequestInit {
+  const options: RequestInit = {
+    method,
+    credentials: 'include', // Send HTTP-only cookies
+    headers: getAuthHeaders(),
+  };
+
+  if (body) {
+    options.body = JSON.stringify(body);
+  }
+
+  return options;
 }
 
 /**
@@ -61,10 +80,7 @@ export async function fetchPlaces(
 
   const response = await fetch(
     `${API_CONFIG.baseUrl}/location/nearby?${queryParams.toString()}`,
-    {
-      method: "GET",
-      headers: getAuthHeaders(),
-    },
+    getFetchOptions("GET"),
   );
 
   if (!response.ok) {
@@ -88,13 +104,10 @@ export async function fetchPlaceDetails(
 ): Promise<PlaceDetails> {
   const { googlePlaceId } = params;
 
-  const response = await fetch(`${API_CONFIG.baseUrl}/gen-ai/place-details`, {
-    method: "POST",
-    headers: getAuthHeaders(),
-    body: JSON.stringify({
-      google_place_id: googlePlaceId,
-    }),
-  });
+  const response = await fetch(
+    `${API_CONFIG.baseUrl}/gen-ai/place-details`,
+    getFetchOptions("POST", { google_place_id: googlePlaceId }),
+  );
 
   if (!response.ok) {
     // Handle authentication errors
@@ -136,10 +149,7 @@ export async function fetchRecentPlaces(
   const queryString = queryParams.toString();
   const url = `${API_CONFIG.baseUrl}/places${queryString ? `?${queryString}` : ""}`;
 
-  const response = await fetch(url, {
-    method: "GET",
-    headers: getAuthHeaders(),
-  });
+  const response = await fetch(url, getFetchOptions("GET"));
 
   if (!response.ok) {
     // Handle authentication errors

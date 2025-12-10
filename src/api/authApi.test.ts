@@ -258,6 +258,7 @@ describe('authApi', () => {
         `${API_CONFIG.baseUrl}/users/get-user-info`,
         {
           method: 'GET',
+          credentials: 'include', // HTTP-only cookie auth
           headers: {
             'Content-Type': 'application/json',
             'Authorization': `Bearer ${token}`,
@@ -314,6 +315,7 @@ describe('authApi', () => {
         `${API_CONFIG.baseUrl}/users/update-preferred-language`,
         {
           method: 'PUT',
+          credentials: 'include', // HTTP-only cookie auth
           headers: {
             'Content-Type': 'application/json',
             'Authorization': `Bearer ${token}`,

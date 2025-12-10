@@ -14,6 +14,7 @@ import {
   getUserInfo,
   refreshAccessToken,
   logout as logoutApi,
+  checkAuthStatus,
 } from '../api'
 
 const AuthContext = createContext<AuthContextType | undefined>(undefined)
@@ -34,6 +35,8 @@ export function AuthProvider({ children }: AuthProviderProps) {
   const refreshTimerRef = useRef<ReturnType<typeof setTimeout> | null>(null)
   // Track if a token refresh is in progress to prevent page unload issues
   const isRefreshingRef = useRef<boolean>(false)
+  // Track if component is mounted to prevent state updates after unmount
+  const isMountedRef = useRef<boolean>(true)
 
   // Function to schedule token refresh
   const scheduleTokenRefresh = useCallback((accessToken: string, storedRefreshToken: string) => {
@@ -152,12 +155,15 @@ export function AuthProvider({ children }: AuthProviderProps) {
             } catch (error) {
               console.error('[AuthContext] Failed to refresh expired token:', error)
               clearStoredToken()
+              // Try cookie-based auth as fallback
+              await tryInitFromCookies()
             } finally {
               isRefreshingRef.current = false
             }
           } else {
-            // No refresh token, clear everything
+            // No refresh token in localStorage, try cookies
             clearStoredToken()
+            await tryInitFromCookies()
           }
         } else {
           // Access token is still valid
@@ -182,11 +188,44 @@ export function AuthProvider({ children }: AuthProviderProps) {
             }
           } else {
             clearStoredToken()
+            // Try cookie-based auth as fallback
+            await tryInitFromCookies()
+          }
+        }
+      } else {
+        // No tokens in localStorage, try HTTP-only cookies
+        await tryInitFromCookies()
+      }
+
+      // Only update loading state if still mounted
+      if (isMountedRef.current) {
+        setIsLoading(false)
+      }
+
+      // Helper to try initializing from cookies
+      async function tryInitFromCookies() {
+        // Check if component is still mounted before making API calls
+        if (!isMountedRef.current) return
+
+        console.log('[AuthContext] Trying to initialize from HTTP-only cookies...')
+        try {
+          const userInfo = await checkAuthStatus()
+          // Check again after async call
+          if (!isMountedRef.current) return
+
+          if (userInfo) {
+            console.log('[AuthContext] Auth verified from cookies')
+            setUser(userInfo)
+            setTokenState('cookie-auth')
+            setRefreshTokenState('cookie-auth')
+          }
+        } catch (error) {
+          // Only log if still mounted
+          if (isMountedRef.current) {
+            console.log('[AuthContext] No valid cookies found:', error)
           }
         }
       }
-
-      setIsLoading(false)
     }
 
     initAuth()
@@ -208,6 +247,7 @@ export function AuthProvider({ children }: AuthProviderProps) {
 
     // Cleanup timer and event listener on unmount
     return () => {
+      isMountedRef.current = false
       if (refreshTimerRef.current) {
         clearTimeout(refreshTimerRef.current)
       }
@@ -217,6 +257,38 @@ export function AuthProvider({ children }: AuthProviderProps) {
 
   const login = useCallback(() => {
     window.location.href = getAuthUrl()
+  }, [])
+
+  // Initialize auth state from HTTP-only cookies (used after OAuth callback)
+  const initializeFromCookies = useCallback(async () => {
+    console.log('[AuthContext] Initializing from cookies...')
+    setIsLoading(true)
+
+    try {
+      // Check auth status using cookies (cookies sent automatically with credentials: 'include')
+      const userInfo = await checkAuthStatus()
+
+      if (userInfo) {
+        console.log('[AuthContext] Auth verified from cookies, user:', userInfo.email)
+        setUser(userInfo)
+        // Note: With HTTP-only cookies, we don't have access to the raw tokens
+        // The backend handles token refresh via cookies automatically
+        setTokenState('cookie-auth') // Placeholder to indicate authenticated state
+        setRefreshTokenState('cookie-auth')
+      } else {
+        console.log('[AuthContext] No valid auth cookies found')
+        setUser(null)
+        setTokenState(null)
+        setRefreshTokenState(null)
+      }
+    } catch (error) {
+      console.error('[AuthContext] Failed to initialize from cookies:', error)
+      setUser(null)
+      setTokenState(null)
+      setRefreshTokenState(null)
+    } finally {
+      setIsLoading(false)
+    }
   }, [])
 
   const logout = useCallback(async (allDevices: boolean = false) => {
@@ -299,8 +371,9 @@ export function AuthProvider({ children }: AuthProviderProps) {
       setToken,
       setTokens,
       updateUser,
+      initializeFromCookies,
     }),
-    [user, token, isLoading, isSettingToken, login, logout, setToken, setTokens, updateUser]
+    [user, token, isLoading, isSettingToken, login, logout, setToken, setTokens, updateUser, initializeFromCookies]
   )
 
   return <AuthContext.Provider value={value}>{children}</AuthContext.Provider>

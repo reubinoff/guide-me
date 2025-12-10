@@ -18,5 +18,6 @@ export {
   logout,
   getUserInfo,
   updateUserLanguage,
+  checkAuthStatus,
 } from './authApi'
 export type { TokenPair } from './authApi'

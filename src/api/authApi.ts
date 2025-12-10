@@ -15,6 +15,40 @@ export interface TokenPair {
 }
 
 /**
+ * Check if user is authenticated via HTTP-only cookies.
+ * This calls the backend to verify the auth cookies are valid.
+ * Returns user info if authenticated, null if not.
+ */
+export async function checkAuthStatus(): Promise<User | null> {
+  try {
+    const response = await fetch(`${API_CONFIG.baseUrl}/users/get-user-info`, {
+      method: 'GET',
+      credentials: 'include', // Send HTTP-only cookies
+      headers: {
+        'Content-Type': 'application/json',
+      },
+    })
+
+    if (!response.ok) {
+      // Not authenticated or token expired
+      return null
+    }
+
+    const data = await response.json()
+    return {
+      email: data.email,
+      name: data.name,
+      google_id: data.google_id,
+      picture: data.picture,
+      preferred_language: data.preferred_language,
+    }
+  } catch (error) {
+    console.error('[authApi] Error checking auth status:', error)
+    return null
+  }
+}
+
+/**
  * Get the URL for initiating Google OAuth login
  */
 export function getAuthUrl(): string {
@@ -181,18 +215,22 @@ export function handleAuthCallback(
 }
 
 /**
- * Refresh access token using the refresh token
- * Returns new token pair if successful
+ * Refresh access token using HTTP-only cookie or provided refresh token.
+ * The backend will read the refresh token from the cookie.
+ * Returns new token pair if successful.
  */
 export async function refreshAccessToken(
-  refreshToken: string
+  refreshToken?: string
 ): Promise<TokenPair> {
   const response = await fetch(`${API_CONFIG.baseUrl}/auth/refresh`, {
     method: 'POST',
+    credentials: 'include', // Send HTTP-only cookies
     headers: {
       'Content-Type': 'application/json',
     },
-    body: JSON.stringify({ refresh_token: refreshToken }),
+    // Include refresh_token in body for backward compatibility
+    // Backend will prefer cookie if available
+    body: JSON.stringify({ refresh_token: refreshToken || '' }),
   })
 
   if (!response.ok) {
@@ -202,14 +240,15 @@ export async function refreshAccessToken(
 
   const tokenPair: TokenPair = await response.json()
 
-  // Store the new tokens
+  // Store the new tokens in localStorage (as backup for non-cookie scenarios)
   storeTokenPair(tokenPair.access_token, tokenPair.refresh_token)
 
   return tokenPair
 }
 
 /**
- * Logout user by revoking tokens on the backend and clearing local storage
+ * Logout user by revoking tokens on the backend and clearing local storage.
+ * Uses HTTP-only cookies for authentication.
  */
 export async function logout(
   accessToken: string | null,
@@ -219,24 +258,29 @@ export async function logout(
   // Always clear local storage
   clearStoredToken()
 
-  // If we have tokens, try to revoke them on the backend
-  if (accessToken && refreshToken) {
-    try {
-      await fetch(`${API_CONFIG.baseUrl}/auth/logout`, {
-        method: 'POST',
-        headers: {
-          'Content-Type': 'application/json',
-          'Authorization': `Bearer ${accessToken}`,
-        },
-        body: JSON.stringify({
-          refresh_token: refreshToken,
-          all_devices: allDevices,
-        }),
-      })
-    } catch (error) {
-      // Ignore logout errors - tokens are already cleared locally
-      console.warn('Failed to logout on server:', error)
+  // Try to revoke tokens on the backend using cookies
+  try {
+    const headers: HeadersInit = {
+      'Content-Type': 'application/json',
     }
+
+    // Add Authorization header if we have an access token (backward compatibility)
+    if (accessToken) {
+      headers['Authorization'] = `Bearer ${accessToken}`
+    }
+
+    await fetch(`${API_CONFIG.baseUrl}/auth/logout`, {
+      method: 'POST',
+      credentials: 'include', // Send HTTP-only cookies
+      headers,
+      body: JSON.stringify({
+        refresh_token: refreshToken || '',
+        all_devices: allDevices,
+      }),
+    })
+  } catch (error) {
+    // Ignore logout errors - tokens are already cleared locally
+    console.warn('Failed to logout on server:', error)
   }
 }
 
@@ -275,15 +319,24 @@ export function isTokenExpiringSoon(
 }
 
 /**
- * Fetch user info from the backend
+ * Fetch user info from the backend.
+ * Uses HTTP-only cookies for authentication.
+ * @param token Optional Bearer token for backward compatibility
  */
-export async function getUserInfo(token: string): Promise<User> {
+export async function getUserInfo(token?: string): Promise<User> {
+  const headers: HeadersInit = {
+    'Content-Type': 'application/json',
+  }
+
+  // Add Authorization header if token provided (backward compatibility)
+  if (token) {
+    headers['Authorization'] = `Bearer ${token}`
+  }
+
   const response = await fetch(`${API_CONFIG.baseUrl}/users/get-user-info`, {
     method: 'GET',
-    headers: {
-      'Content-Type': 'application/json',
-      'Authorization': `Bearer ${token}`,
-    },
+    credentials: 'include', // Send HTTP-only cookies
+    headers,
   })
 
   if (!response.ok) {
@@ -301,15 +354,24 @@ export async function getUserInfo(token: string): Promise<User> {
 }
 
 /**
- * Update user's preferred language on the backend
+ * Update user's preferred language on the backend.
+ * Uses HTTP-only cookies for authentication.
+ * @param token Optional Bearer token for backward compatibility
  */
-export async function updateUserLanguage(token: string, language: string): Promise<User> {
+export async function updateUserLanguage(token: string | undefined, language: string): Promise<User> {
+  const headers: HeadersInit = {
+    'Content-Type': 'application/json',
+  }
+
+  // Add Authorization header if token provided (backward compatibility)
+  if (token) {
+    headers['Authorization'] = `Bearer ${token}`
+  }
+
   const response = await fetch(`${API_CONFIG.baseUrl}/users/update-preferred-language`, {
     method: 'PUT',
-    headers: {
-      'Content-Type': 'application/json',
-      'Authorization': `Bearer ${token}`,
-    },
+    credentials: 'include', // Send HTTP-only cookies
+    headers,
     body: JSON.stringify(language),
   })
 

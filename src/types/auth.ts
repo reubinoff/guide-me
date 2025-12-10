@@ -19,4 +19,6 @@ export interface AuthContextType extends AuthState {
   setToken: (token: string) => void
   setTokens: (accessToken: string, refreshToken: string | null) => void
   updateUser: (user: User) => void
+  /** Initialize auth state from HTTP-only cookies (used after OAuth callback) */
+  initializeFromCookies: () => Promise<void>
 }

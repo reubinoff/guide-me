@@ -1,11 +1,11 @@
 import { useEffect, useContext } from 'react'
-import { useNavigate, useSearchParams } from 'react-router-dom'
+import { useNavigate } from 'react-router-dom'
 import { AuthContext } from '../../contexts/AuthContext'
 import { MapBackground } from '../../components'
+import { checkAuthStatus } from '../../api'
 import styles from './CallbackPage.module.css'
 
 export function CallbackPage() {
-  const [searchParams] = useSearchParams()
   const navigate = useNavigate()
   const authContext = useContext(AuthContext)
 
@@ -18,29 +18,23 @@ export function CallbackPage() {
         return
       }
 
-      // Extract tokens from URL query params
-      // New format: access_token + refresh_token
-      // Legacy format: token (just access token)
-      const accessToken = searchParams.get('access_token') || searchParams.get('token')
-      const refreshToken = searchParams.get('refresh_token')
-
-      console.log('[CallbackPage] Access token from URL:', accessToken ? 'present' : 'missing')
-      console.log('[CallbackPage] Refresh token from URL:', refreshToken ? 'present' : 'missing')
-
-      if (!accessToken) {
-        console.error('[CallbackPage] No access token found in callback URL')
-        navigate('/login')
-        return
-      }
-
       try {
-        // Set tokens in auth context
-        console.log('[CallbackPage] Calling authContext.setTokens...')
-        await authContext.setTokens(accessToken, refreshToken)
-        console.log('[CallbackPage] Tokens set successfully, navigating to home...')
+        // With HTTP-only cookies, tokens are set automatically by the backend.
+        // We just need to verify that the auth cookies are valid by calling the API.
+        console.log('[CallbackPage] Verifying auth status via cookies...')
+        const user = await checkAuthStatus()
 
-        // Redirect to home page
-        navigate('/', { replace: true })
+        if (user) {
+          console.log('[CallbackPage] Auth verified, user:', user.email)
+          // Update auth context with the user info from cookies
+          await authContext.initializeFromCookies()
+          console.log('[CallbackPage] Auth initialized, navigating to home...')
+          // Redirect to home page
+          navigate('/', { replace: true })
+        } else {
+          console.error('[CallbackPage] Auth verification failed - no valid cookies')
+          navigate('/login')
+        }
       } catch (error) {
         console.error('[CallbackPage] Error processing authentication callback:', error)
         navigate('/login')
@@ -49,7 +43,7 @@ export function CallbackPage() {
 
     processCallback()
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [searchParams, navigate])
+  }, [navigate])
 
   return (
     <div className={styles.container}>
