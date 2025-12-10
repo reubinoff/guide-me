@@ -5,35 +5,6 @@ import viteImagemin from 'vite-plugin-imagemin'
 
 // https://vite.dev/config/
 export default defineConfig({
-  server: {
-    proxy: {
-      // Proxy API requests to backend in development
-      '/auth': {
-        target: 'http://localhost:8000',
-        changeOrigin: true,
-      },
-      '/users': {
-        target: 'http://localhost:8000',
-        changeOrigin: true,
-      },
-      '/health': {
-        target: 'http://localhost:8000',
-        changeOrigin: true,
-      },
-      '/places': {
-        target: 'http://localhost:8000',
-        changeOrigin: true,
-      },
-      '/location': {
-        target: 'http://localhost:8000',
-        changeOrigin: true,
-      },
-      '/gen-ai': {
-        target: 'http://localhost:8000',
-        changeOrigin: true,
-      },
-    },
-  },
   plugins: [
     react(),
     viteImagemin({
