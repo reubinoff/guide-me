@@ -22,6 +22,7 @@ describe('ProtectedRoute', () => {
     setToken: vi.fn(),
     setTokens: vi.fn(),
     updateUser: vi.fn(),
+    initializeFromCookies: vi.fn().mockResolvedValue(undefined),
     ...overrides,
   })
 
