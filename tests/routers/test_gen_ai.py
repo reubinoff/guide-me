@@ -3,7 +3,6 @@ from unittest.mock import MagicMock
 from pydantic_extra_types.language_code import LanguageAlpha2
 
 from service.db import ServiceDAL, UsersTable
-from service.db.tables import PlacesTable
 from service.logic.genai.models import PlaceDetailsAiResponse
 from service.models.location import Coordinates, PlaceDetails
 from tests.helpers import get_test_client, post_request
