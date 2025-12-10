@@ -4,11 +4,30 @@ from unittest.mock import AsyncMock, MagicMock, patch
 
 import pytest
 
+from service.db import ServiceDAL
+from service.db.places_dal import PlacesDAL
 from service.db.tables import PlacesTable
 from service.logic.genai.genai_agent_guide import PLACE_DETAILS_RESPONSE_SCHEMA, GenAiAgentGuide
 from service.logic.genai.models import PlaceDetailsAiResponse, VerboseLevel
 from service.models.exceptions import GenAiServiceError
+from service.models.location import Coordinates, PlaceDetails
 from tests.mocks import mock_genai_agent
+
+
+@pytest.fixture
+async def persisted_sample_place(places_dal: PlacesDAL) -> PlacesTable:
+    """Create a place persisted in the database for testing GenAI guide."""
+    place_details = PlaceDetails(
+        place_id="ChIJ9wQBJOQHbUcRoW8D2tDapRw",
+        name="Stephansdom",
+        address="Stephansplatz 3, 1010 Vienna, Austria",
+        coordinates=Coordinates(latitude=48.208493, longitude=16.373077),
+        category="church",
+        rating=4.7,
+        user_ratings_total=50000,
+        distance_meters=0,
+    )
+    return await places_dal.add_new_place(place_details)
 
 
 class TestGenAiAgentGuide:
@@ -17,14 +36,15 @@ class TestGenAiAgentGuide:
     @pytest.mark.asyncio
     async def test_get_place_details_success(
         self,
-        sample_place: PlacesTable,
+        persisted_sample_place: PlacesTable,
         sample_ai_response: PlaceDetailsAiResponse,
         mock_agent_result: MagicMock,
+        async_service_dal: ServiceDAL,
     ):
         """Test successful place details generation."""
         with mock_genai_agent(mock_agent_result) as mock_agent:
-            guide = GenAiAgentGuide()
-            result = await guide.get_place_details(sample_place, "en")
+            guide = GenAiAgentGuide(async_service_dal)
+            result = await guide.get_place_details(persisted_sample_place, "en")
 
             assert result == sample_ai_response
             assert result.summary == sample_ai_response.summary
@@ -41,24 +61,26 @@ class TestGenAiAgentGuide:
     @pytest.mark.asyncio
     async def test_get_place_details_agent_failure(
         self,
-        sample_place: PlacesTable,
+        persisted_sample_place: PlacesTable,
+        async_service_dal: ServiceDAL,
     ):
         """Test error handling when agent fails."""
         with patch("service.logic.genai.genai_agent_guide.agent") as mock_agent:
             mock_agent.run = AsyncMock(side_effect=Exception("Agent failed"))
 
-            guide = GenAiAgentGuide()
+            guide = GenAiAgentGuide(async_service_dal)
 
             with pytest.raises(GenAiServiceError) as exc_info:
-                await guide.get_place_details(sample_place, "en")
+                await guide.get_place_details(persisted_sample_place, "en")
 
             assert "Failed to generate place details" in str(exc_info.value)
 
     @pytest.mark.asyncio
     async def test_model_settings_from_config(
         self,
-        sample_place: PlacesTable,
+        persisted_sample_place: PlacesTable,
         mock_agent_result: MagicMock,
+        async_service_dal: ServiceDAL,
     ):
         """Test that model settings are properly loaded from config."""
         with (
@@ -69,8 +91,8 @@ class TestGenAiAgentGuide:
             mock_cfg.azure.openai_max_tokens = 1000
             mock_config.return_value = mock_cfg
 
-            guide = GenAiAgentGuide()
-            await guide.get_place_details(sample_place, "en")
+            guide = GenAiAgentGuide(async_service_dal)
+            await guide.get_place_details(persisted_sample_place, "en")
 
             # Verify model settings were passed correctly
             call_kwargs = mock_agent.run.call_args.kwargs
@@ -148,10 +170,11 @@ class TestTemplateRendering:
         self,
         sample_place: PlacesTable,
         mock_agent_result: MagicMock,
+        async_service_dal: ServiceDAL,
     ):
         """Test that the prompt is built correctly when calling get_place_details."""
         with mock_genai_agent(mock_agent_result) as mock_agent:
-            guide = GenAiAgentGuide()
+            guide = GenAiAgentGuide(async_service_dal)
             await guide.get_place_details(sample_place, "en")
 
             # Get the prompt that was passed to agent.run
