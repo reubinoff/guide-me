@@ -142,7 +142,7 @@ async def test_protected_endpoint_requires_authentication():
         # Try to access protected endpoint without auth header
         response = await ac.get("/location/street?latitude=48.2&longitude=16.4")
 
-        assert response.status_code == 403  # Forbidden
+        assert response.status_code == 401  # Unauthorized when no authentication
         assert "detail" in response.json()
 
 

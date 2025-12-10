@@ -250,7 +250,8 @@ class TestSessionsEndpoint:
         client = TestClient(app)
         response = client.get("/auth/sessions")
 
-        assert response.status_code == 403
+        # 401 Unauthorized when no authentication is provided
+        assert response.status_code == 401
 
 
 class TestRateLimiting:
