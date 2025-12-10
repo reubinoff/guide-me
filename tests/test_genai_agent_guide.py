@@ -156,31 +156,40 @@ class TestTemplateRendering:
         assert "summary" in schema["properties"]
         assert "highlights" in schema["properties"]
 
-    def test_build_prompt_method(self, sample_place: PlacesTable):
+    def test_build_prompt_method(self):
         """Test the _build_prompt static method directly."""
-        prompt = GenAiAgentGuide._build_prompt(sample_place, "en")
+        # Use a non-persisted PlacesTable for static method testing
+        place = PlacesTable(
+            id=1,
+            google_place_id="ChIJ9wQBJOQHbUcRoW8D2tDapRw",
+            name="Stephansdom",
+            address="Stephansplatz 3, 1010 Vienna, Austria",
+            latitude=48.208493,
+            longitude=16.373077,
+        )
+        prompt = GenAiAgentGuide._build_prompt(place, "en")
 
         # Verify the prompt contains expected content
-        assert sample_place.name in prompt
-        assert sample_place.address in prompt
+        assert place.name in prompt
+        assert place.address in prompt
         assert "Task: Generate Travel Guide for a Place" in prompt
 
     @pytest.mark.asyncio
     async def test_prompt_is_built_correctly_in_get_place_details(
         self,
-        sample_place: PlacesTable,
+        persisted_sample_place: PlacesTable,
         mock_agent_result: MagicMock,
         async_service_dal: ServiceDAL,
     ):
         """Test that the prompt is built correctly when calling get_place_details."""
         with mock_genai_agent(mock_agent_result) as mock_agent:
             guide = GenAiAgentGuide(async_service_dal)
-            await guide.get_place_details(sample_place, "en")
+            await guide.get_place_details(persisted_sample_place, "en")
 
             # Get the prompt that was passed to agent.run
             call_kwargs = mock_agent.run.call_args.kwargs
             prompt = call_kwargs["user_prompt"]
 
             # Verify the prompt contains expected content
-            assert sample_place.name in prompt
-            assert sample_place.address in prompt
+            assert persisted_sample_place.name in prompt
+            assert persisted_sample_place.address in prompt
