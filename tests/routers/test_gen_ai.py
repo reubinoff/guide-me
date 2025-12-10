@@ -1,5 +1,7 @@
+import re
 from unittest.mock import MagicMock
 
+from aioresponses import aioresponses
 from pydantic_extra_types.language_code import LanguageAlpha2
 
 from service.db import ServiceDAL, UsersTable
@@ -174,3 +176,104 @@ class TestGenAiRouterCache:
             place.id, test_user.preferred_language
         )
         assert cached_in_user_lang is not None
+
+
+class TestGenAiRouterMissingTranslation:
+    """Tests for GenAI router when place exists but translation is missing."""
+
+    async def test_fetches_translation_when_place_exists_but_translation_missing(
+        self,
+        async_service_dal: ServiceDAL,
+        sample_ai_response: PlaceDetailsAiResponse,
+        mock_agent_result: MagicMock,
+        language_he: LanguageAlpha2,
+        language_en: LanguageAlpha2,
+    ):
+        """Test that translation is fetched from Google API when place exists but translation is missing."""
+        # Create a user with English preferred language
+        test_user = UsersTable(
+            email="english_user@example.com",
+            name="English User",
+            picture="https://example.com/picture.jpg",
+            google_id="google_english_123",
+            preferred_language=language_en,
+        )
+        test_user = await async_service_dal.users_dal.add_user(test_user)
+        test_client = await get_test_client(test_user)
+
+        # Create a place with Hebrew translation only
+        place_details_he = PlaceDetails(
+            place_id="place_with_hebrew_only",
+            name="מסעדה ישראלית",
+            address="רחוב הרצל 123, תל אביב",
+            coordinates=Coordinates(latitude=32.0853, longitude=34.7818),
+            category="restaurant",
+            rating=4.5,
+            user_ratings_total=100,
+            distance_meters=500.0,
+            thumbnail_url="https://example.com/thumb.jpg",
+        )
+        place, _ = await async_service_dal.places_dal.add_new_place(place_details_he, language_he)
+
+        # Verify place exists but no English translation
+        place_in_db = await async_service_dal.places_dal.get_place_by_google_place_id(place_details_he.place_id)
+        assert place_in_db is not None
+
+        english_translation = await async_service_dal.places_dal.get_translation(place.id, language_en)
+        assert english_translation is None
+
+        # Mock Google Places API to return English translation
+        with aioresponses() as m:
+            m.get(
+                re.compile(r"https://places\.googleapis\.com/v1/places/place_with_hebrew_only.*"),
+                payload={
+                    "id": "place_with_hebrew_only",
+                    "displayName": {"text": "Israeli Restaurant"},
+                    "formattedAddress": "123 Herzl Street, Tel Aviv",
+                },
+                status=200,
+            )
+
+            with mock_genai_agent(mock_agent_result):
+                response = post_request(
+                    "/gen-ai/place-details",
+                    test_client,
+                    payload={"google_place_id": place_details_he.place_id},
+                )
+
+        # Verify response is successful
+        assert response["summary"] == sample_ai_response.summary
+        assert response["highlights"] == sample_ai_response.highlights
+
+        # Verify English translation was created
+        english_translation = await async_service_dal.places_dal.get_translation(place.id, language_en)
+        assert english_translation is not None
+        assert english_translation.name == "Israeli Restaurant"
+        assert english_translation.address == "123 Herzl Street, Tel Aviv"
+
+    async def test_returns_404_when_place_does_not_exist(
+        self,
+        async_service_dal: ServiceDAL,
+        language_en: LanguageAlpha2,
+    ):
+        """Test that 404 is returned when place does not exist at all."""
+        # Create a user with English preferred language
+        test_user = UsersTable(
+            email="test_404_user@example.com",
+            name="Test 404 User",
+            picture="https://example.com/picture.jpg",
+            google_id="google_404_123",
+            preferred_language=language_en,
+        )
+        test_user = await async_service_dal.users_dal.add_user(test_user)
+        test_client = await get_test_client(test_user)
+
+        # Request a place that doesn't exist
+        response = post_request(
+            "/gen-ai/place-details",
+            test_client,
+            payload={"google_place_id": "nonexistent_place_id"},
+            expected_status=404,
+        )
+
+        assert "not found" in response["detail"].lower()
