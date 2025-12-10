@@ -1,7 +1,8 @@
 from typing import Any
 
 import logfire
-from geopy.distance import geodesic  # type: ignore[import-not-found]
+from geopy.distance import geodesic
+from pydantic_extra_types.language_code import LanguageAlpha2
 
 from service.config import get_config
 from service.logic.places.places_client import PlacesClient
@@ -77,7 +78,7 @@ class GoogleMapsService:
         self,
         coordinates: Coordinates,
         radius: RadiusType = get_config().google_maps.radius_in_meters,
-        language_code: str | None = None,
+        language_code: str = str(get_config().google_maps.default_language),
     ) -> NearbySearchResult:
         try:
             geocoding = await self.reverse_geocode(coordinates, language_code)
@@ -105,6 +106,7 @@ class GoogleMapsService:
                 radius_meters=radius,
                 places=limited_places,
                 total_found=len(limited_places),
+                language=LanguageAlpha2(language_code),
             )
 
             logfire.info(

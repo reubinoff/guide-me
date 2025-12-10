@@ -1,196 +1,169 @@
-from sqlmodel.ext.asyncio.session import AsyncSession
+from pydantic_extra_types.language_code import LanguageAlpha2
 
 from service.db.places_dal import PlacesDAL
+from service.db.tables.place_translations import PlaceTranslationsTable
 from service.db.tables.places import PlacesTable
 from service.models.location import Coordinates, PlaceDetails
 
 
 class TestPlacesDALAddNewPlace:
-    """Tests for adding a single place."""
+    """Tests for adding a single place with translation."""
 
-    async def test_add_new_place_success(self, places_dal: PlacesDAL, sample_place_details: PlaceDetails):
-        result = await places_dal.add_new_place(sample_place_details)
-
-        assert result is not None
-        assert isinstance(result, PlacesTable)
-        assert result.google_place_id == sample_place_details.place_id
-        assert result.name == sample_place_details.name
-        assert result.address == sample_place_details.address
-        assert result.latitude == sample_place_details.coordinates.latitude
-        assert result.longitude == sample_place_details.coordinates.longitude
-        assert result.id is not None
-
-    async def test_add_new_place_persists_to_database(
-        self, db_session: AsyncSession, sample_place_details: PlaceDetails
+    async def test_add_new_place_creates_place_and_translation(
+        self,
+        places_dal: PlacesDAL,
+        sample_place_details_en: PlaceDetails,
+        language_en: LanguageAlpha2,
     ):
-        places_dal = PlacesDAL(db_session)
-        result = await places_dal.add_new_place(sample_place_details)
+        """Test that adding a new place creates both place and translation records."""
+        place, translation = await places_dal.add_new_place(sample_place_details_en, language_en)
 
-        # Verify we can retrieve it by google_place_id
-        retrieved = await places_dal.get_place_by_google_place_id(result.google_place_id)
-        assert retrieved is not None
-        assert retrieved.id == result.id
-        assert retrieved.name == result.name
+        assert place is not None
+        assert isinstance(place, PlacesTable)
+        assert place.google_place_id == sample_place_details_en.place_id
+        assert place.latitude == sample_place_details_en.coordinates.latitude
+        assert place.longitude == sample_place_details_en.coordinates.longitude
+        assert place.thumbnail_url == sample_place_details_en.thumbnail_url
+
+        assert translation is not None
+        assert isinstance(translation, PlaceTranslationsTable)
+        assert translation.place_id == place.id
+        assert translation.language == language_en
+        assert translation.name == sample_place_details_en.name
+        assert translation.address == sample_place_details_en.address
+
+    async def test_add_translation_to_existing_place(
+        self,
+        places_dal: PlacesDAL,
+        sample_place_details_en: PlaceDetails,
+        sample_place_details_he: PlaceDetails,
+        language_en: LanguageAlpha2,
+        language_he: LanguageAlpha2,
+    ):
+        """Test adding a second language translation to existing place."""
+        # Add place with English first
+        place_en, trans_en = await places_dal.add_new_place(sample_place_details_en, language_en)
+
+        # Add Hebrew translation for same place
+        place_he, trans_he = await places_dal.add_new_place(sample_place_details_he, language_he)
+
+        # Should be the same place record
+        assert place_en.id == place_he.id
+        assert place_en.google_place_id == place_he.google_place_id
+
+        # But different translations
+        assert trans_en.id != trans_he.id
+        assert trans_en.language == language_en
+        assert trans_he.language == language_he
+        assert trans_en.name == sample_place_details_en.name
+        assert trans_he.name == sample_place_details_he.name
+
+    async def test_add_same_place_same_language_returns_existing(
+        self,
+        places_dal: PlacesDAL,
+        sample_place_details_en: PlaceDetails,
+        language_en: LanguageAlpha2,
+    ):
+        """Test that adding same place/language combo returns existing records."""
+        # Add place first time
+        place1, trans1 = await places_dal.add_new_place(sample_place_details_en, language_en)
+
+        # Add same place again
+        place2, trans2 = await places_dal.add_new_place(sample_place_details_en, language_en)
+
+        # Should return same records
+        assert place1.id == place2.id
+        assert trans1.id == trans2.id
 
 
-class TestPlacesDALGetPlaceByGooglePlaceId:
-    """Tests for getting a place by Google Place ID."""
+class TestPlacesDALGetPlaceWithTranslation:
+    """Tests for retrieving places with translations."""
 
-    async def test_get_existing_place(self, places_dal: PlacesDAL, sample_place_details: PlaceDetails):
-        # Add a place first
-        added = await places_dal.add_new_place(sample_place_details)
+    async def test_get_place_with_existing_translation(
+        self,
+        places_dal: PlacesDAL,
+        sample_place_details_en: PlaceDetails,
+        language_en: LanguageAlpha2,
+    ):
+        """Test retrieving a place with its translation."""
+        # Add place
+        await places_dal.add_new_place(sample_place_details_en, language_en)
 
-        # Retrieve it
-        result = await places_dal.get_place_by_google_place_id(added.google_place_id)
+        # Retrieve
+        result = await places_dal.get_place_with_translation(sample_place_details_en.place_id, language_en)
 
         assert result is not None
-        assert result.id == added.id
-        assert result.google_place_id == added.google_place_id
-        assert result.name == added.name
+        place, translation = result
+        assert place.google_place_id == sample_place_details_en.place_id
+        assert translation.name == sample_place_details_en.name
+        assert translation.language == language_en
 
-    async def test_get_nonexistent_place(self, places_dal: PlacesDAL):
-        result = await places_dal.get_place_by_google_place_id("nonexistent_place_id")
+    async def test_get_place_fallback_to_default_language(
+        self,
+        places_dal: PlacesDAL,
+        sample_place_details_en: PlaceDetails,
+        language_en: LanguageAlpha2,
+        language_he: LanguageAlpha2,
+    ):
+        """Test fallback to English when requested language not available."""
+        # Add place with English only
+        await places_dal.add_new_place(sample_place_details_en, language_en)
 
+        # Request Hebrew (not available)
+        result = await places_dal.get_place_with_translation(
+            sample_place_details_en.place_id, language_he, fallback_language=language_en
+        )
+
+        assert result is not None
+        place, translation = result
+        # Should return English translation as fallback
+        assert translation.language == language_en
+        assert translation.name == sample_place_details_en.name
+
+    async def test_get_nonexistent_place_returns_none(
+        self,
+        places_dal: PlacesDAL,
+        language_en: LanguageAlpha2,
+    ):
+        """Test that requesting non-existent place returns None."""
+        result = await places_dal.get_place_with_translation("nonexistent_place_id", language_en)
+        assert result is None
+
+    async def test_get_place_no_fallback_available_returns_none(
+        self,
+        places_dal: PlacesDAL,
+        sample_place_details_he: PlaceDetails,
+        language_en: LanguageAlpha2,
+        language_he: LanguageAlpha2,
+    ):
+        """Test when neither requested nor fallback language available."""
+        # Add place with Hebrew only
+        await places_dal.add_new_place(sample_place_details_he, language_he)
+
+        # Request Spanish with English fallback (neither available)
+        result = await places_dal.get_place_with_translation(
+            sample_place_details_he.place_id, LanguageAlpha2("es"), fallback_language=language_en
+        )
+
+        # Neither Spanish nor English available
         assert result is None
 
 
-class TestPlacesDALGetPlaceById:
-    """Tests for getting a place by internal ID."""
+class TestPlacesDALBulkOperations:
+    """Tests for bulk place operations."""
 
-    async def test_get_existing_place_by_id(self, places_dal: PlacesDAL, sample_place_details: PlaceDetails):
-        # Add a place first
-        added = await places_dal.add_new_place(sample_place_details)
-
-        # Retrieve it by ID
-        result = await places_dal.get_place_by_id(added.id)
-
-        assert result is not None
-        assert result.id == added.id
-        assert result.google_place_id == added.google_place_id
-        assert result.name == added.name
-
-    async def test_get_nonexistent_place_by_id(self, places_dal: PlacesDAL):
-        result = await places_dal.get_place_by_id(999999)
-
-        assert result is None
-
-
-class TestPlacesDALGetPlacesByGooglePlaceIds:
-    """Tests for getting multiple places by Google Place IDs."""
-
-    async def test_get_multiple_existing_places(self, places_dal: PlacesDAL):
-        # Create multiple place details
-        places_to_add = [
-            PlaceDetails(
-                place_id=f"google_place_{i}",
-                name=f"Place {i}",
-                address=f"Address {i}",
-                coordinates=Coordinates(latitude=48.0 + i * 0.01, longitude=16.0 + i * 0.01),
-                category="restaurant",
-                rating=4.5,
-                user_ratings_total=100,
-                distance_meters=500.0,
-            )
-            for i in range(3)
-        ]
-
-        # Add all places
-        added_places = []
-        for place in places_to_add:
-            added = await places_dal.add_new_place(place)
-            added_places.append(added)
-
-        # Get all by google_place_ids
-        google_place_ids = [p.google_place_id for p in added_places]
-        results = await places_dal.get_places_by_google_place_ids(google_place_ids)
-
-        assert len(results) == 3
-        result_ids = {r.google_place_id for r in results}
-        assert result_ids == set(google_place_ids)
-
-    async def test_get_empty_list(self, places_dal: PlacesDAL):
-        results = await places_dal.get_places_by_google_place_ids([])
-
-        assert results == []
-
-    async def test_get_mixed_existing_and_nonexistent(self, places_dal: PlacesDAL, sample_place_details: PlaceDetails):
-        # Add one place
-        added = await places_dal.add_new_place(sample_place_details)
-
-        # Query with mix of existing and non-existing IDs
-        mixed_ids = [added.google_place_id, "nonexistent_id_1", "nonexistent_id_2"]
-        results = await places_dal.get_places_by_google_place_ids(mixed_ids)
-
-        # Should only return the existing one
-        assert len(results) == 1
-        assert results[0].google_place_id == added.google_place_id
-
-
-class TestPlacesDALFilterExistingPlaces:
-    """Tests for filtering out existing places from a list of IDs."""
-
-    async def test_filter_all_nonexistent(self, places_dal: PlacesDAL):
-        nonexistent_ids = ["id1", "id2", "id3"]
-        result = await places_dal.filter_existing_places(nonexistent_ids)
-
-        # All IDs should be returned as they don't exist
-        assert len(result) == 3
-        assert set(result) == set(nonexistent_ids)
-
-    async def test_filter_all_existing(self, places_dal: PlacesDAL):
-        # Create some places
-        places_to_add = [
-            PlaceDetails(
-                place_id=f"existing_{i}",
-                name=f"Place {i}",
-                address=f"Address {i}",
-                coordinates=Coordinates(latitude=48.0, longitude=16.0),
-                category="restaurant",
-                rating=4.5,
-                user_ratings_total=100,
-                distance_meters=500.0,
-            )
-            for i in range(3)
-        ]
-        added_places = [await places_dal.add_new_place(p) for p in places_to_add]
-
-        # Filter with all existing IDs
-        existing_ids = [p.google_place_id for p in added_places]
-        result = await places_dal.filter_existing_places(existing_ids)
-
-        # Should return empty list as all exist
-        assert result == []
-
-    async def test_filter_mixed(self, places_dal: PlacesDAL, sample_place_details: PlaceDetails):
-        # Add one place
-        added = await places_dal.add_new_place(sample_place_details)
-
-        # Mix of existing and non-existing
-        mixed_ids = [added.google_place_id, "new_id_1", "new_id_2"]
-        result = await places_dal.filter_existing_places(mixed_ids)
-
-        # Should only return the non-existing IDs
-        assert len(result) == 2
-        assert set(result) == {"new_id_1", "new_id_2"}
-        assert added.google_place_id not in result
-
-    async def test_filter_empty_list(self, places_dal: PlacesDAL):
-        result = await places_dal.filter_existing_places([])
-
-        assert result == []
-
-
-class TestPlacesDALAddNewPlacesBulk:
-    """Tests for bulk adding places."""
-
-    async def test_add_new_places_all_new(self, places_dal: PlacesDAL):
-        # Create multiple place details
-        places_to_add = [
+    async def test_add_new_places_bulk_all_new(
+        self,
+        places_dal: PlacesDAL,
+        language_en: LanguageAlpha2,
+    ):
+        """Test bulk adding all new places."""
+        places = [
             PlaceDetails(
                 place_id=f"bulk_place_{i}",
                 name=f"Bulk Place {i}",
-                address=f"Bulk Address {i}",
-                coordinates=Coordinates(latitude=48.0 + i * 0.01, longitude=16.0 + i * 0.01),
+                address=f"Address {i}",
+                coordinates=Coordinates(latitude=48.0 + i * 0.01, longitude=16.0),
                 category="restaurant",
                 rating=4.5,
                 user_ratings_total=100,
@@ -199,60 +172,25 @@ class TestPlacesDALAddNewPlacesBulk:
             for i in range(5)
         ]
 
-        # Add all places in bulk
-        results = await places_dal.add_new_places_bulk(places_to_add)
+        results = await places_dal.add_new_places_bulk(places, language_en)
 
         assert len(results) == 5
-        result_ids = {r.google_place_id for r in results}
-        expected_ids = {p.place_id for p in places_to_add}
-        assert result_ids == expected_ids
+        for place, translation in results:
+            assert translation.language == language_en
 
-        # Verify they're all persisted
-        for place_detail in places_to_add:
-            retrieved = await places_dal.get_place_by_google_place_id(place_detail.place_id)
-            assert retrieved is not None
-            assert retrieved.name == place_detail.name
-
-    async def test_add_new_places_all_existing(self, places_dal: PlacesDAL):
-        # First, add some places
-        places_to_add = [
-            PlaceDetails(
-                place_id=f"existing_bulk_{i}",
-                name=f"Existing Place {i}",
-                address=f"Address {i}",
-                coordinates=Coordinates(latitude=48.0, longitude=16.0),
-                category="restaurant",
-                rating=4.5,
-                user_ratings_total=100,
-                distance_meters=500.0,
-            )
-            for i in range(3)
-        ]
-        await places_dal.add_new_places_bulk(places_to_add)
-
-        # Try to add the same places again
-        results = await places_dal.add_new_places_bulk(places_to_add)
-
-        # Should return empty list as all already exist
-        assert results == []
-
-    async def test_add_new_places_mixed(self, places_dal: PlacesDAL):
+    async def test_add_new_places_bulk_mixed_existing(
+        self,
+        places_dal: PlacesDAL,
+        sample_place_details_en: PlaceDetails,
+        language_en: LanguageAlpha2,
+    ):
+        """Test bulk adding with some existing places."""
         # Add one place first
-        existing_place = PlaceDetails(
-            place_id="existing_place",
-            name="Existing Place",
-            address="Existing Address",
-            coordinates=Coordinates(latitude=48.0, longitude=16.0),
-            category="restaurant",
-            rating=4.5,
-            user_ratings_total=100,
-            distance_meters=500.0,
-        )
-        await places_dal.add_new_place(existing_place)
+        await places_dal.add_new_place(sample_place_details_en, language_en)
 
-        # Create list with mix of existing and new
-        places_to_add = [
-            existing_place,
+        # Bulk add including existing place
+        places = [
+            sample_place_details_en,  # Already exists with translation
             PlaceDetails(
                 place_id="new_place_1",
                 name="New Place 1",
@@ -263,26 +201,191 @@ class TestPlacesDALAddNewPlacesBulk:
                 user_ratings_total=50,
                 distance_meters=300.0,
             ),
-            PlaceDetails(
-                place_id="new_place_2",
-                name="New Place 2",
-                address="New Address 2",
-                coordinates=Coordinates(latitude=48.2, longitude=16.2),
-                category="bar",
-                rating=4.2,
-                user_ratings_total=75,
-                distance_meters=400.0,
-            ),
         ]
 
-        results = await places_dal.add_new_places_bulk(places_to_add)
+        results = await places_dal.add_new_places_bulk(places, language_en)
 
-        # Should only add the 2 new places
-        assert len(results) == 2
-        result_ids = {r.google_place_id for r in results}
-        assert result_ids == {"new_place_1", "new_place_2"}
+        # Should only add the new place
+        assert len(results) == 1
+        assert results[0][0].google_place_id == "new_place_1"
 
-    async def test_add_new_places_empty_list(self, places_dal: PlacesDAL):
-        results = await places_dal.add_new_places_bulk([])
+    async def test_add_new_places_bulk_new_language_for_existing(
+        self,
+        places_dal: PlacesDAL,
+        sample_place_details_en: PlaceDetails,
+        sample_place_details_he: PlaceDetails,
+        language_en: LanguageAlpha2,
+        language_he: LanguageAlpha2,
+    ):
+        """Test bulk adding new translations for existing places."""
+        # Add place with English
+        await places_dal.add_new_place(sample_place_details_en, language_en)
 
+        # Bulk add same place with Hebrew
+        places = [sample_place_details_he]
+        results = await places_dal.add_new_places_bulk(places, language_he)
+
+        # Should add Hebrew translation
+        assert len(results) == 1
+        place, translation = results[0]
+        assert translation.language == language_he
+        assert translation.name == sample_place_details_he.name
+
+    async def test_add_new_places_bulk_empty_list(
+        self,
+        places_dal: PlacesDAL,
+        language_en: LanguageAlpha2,
+    ):
+        """Test bulk adding with empty list."""
+        results = await places_dal.add_new_places_bulk([], language_en)
         assert results == []
+
+
+class TestPlacesDALGetMissingTranslations:
+    """Tests for finding places without translations."""
+
+    async def test_get_missing_translations_all_missing(
+        self,
+        places_dal: PlacesDAL,
+        language_en: LanguageAlpha2,
+    ):
+        """Test when no translations exist."""
+        result = await places_dal.get_missing_translations(["place_1", "place_2", "place_3"], language_en)
+
+        assert len(result) == 3
+        assert set(result) == {"place_1", "place_2", "place_3"}
+
+    async def test_get_missing_translations_some_exist(
+        self,
+        places_dal: PlacesDAL,
+        sample_place_details_en: PlaceDetails,
+        language_en: LanguageAlpha2,
+    ):
+        """Test when some translations exist."""
+        # Add one place with translation
+        await places_dal.add_new_place(sample_place_details_en, language_en)
+
+        # Check for missing
+        result = await places_dal.get_missing_translations(
+            [sample_place_details_en.place_id, "missing_place"], language_en
+        )
+
+        assert len(result) == 1
+        assert result[0] == "missing_place"
+
+    async def test_get_missing_translations_place_exists_translation_missing(
+        self,
+        places_dal: PlacesDAL,
+        sample_place_details_en: PlaceDetails,
+        language_en: LanguageAlpha2,
+        language_he: LanguageAlpha2,
+    ):
+        """Test when place exists but not in requested language."""
+        # Add place with English
+        await places_dal.add_new_place(sample_place_details_en, language_en)
+
+        # Check for Hebrew translation
+        result = await places_dal.get_missing_translations([sample_place_details_en.place_id], language_he)
+
+        # Place exists but Hebrew translation is missing
+        assert len(result) == 1
+        assert result[0] == sample_place_details_en.place_id
+
+    async def test_get_missing_translations_empty_list(
+        self,
+        places_dal: PlacesDAL,
+        language_en: LanguageAlpha2,
+    ):
+        """Test with empty list."""
+        result = await places_dal.get_missing_translations([], language_en)
+        assert result == []
+
+
+class TestPlacesDALGetPlaceByGooglePlaceId:
+    """Tests for getting a place by Google Place ID."""
+
+    async def test_get_existing_place(
+        self,
+        places_dal: PlacesDAL,
+        sample_place_details_en: PlaceDetails,
+        language_en: LanguageAlpha2,
+    ):
+        """Test getting an existing place."""
+        # Add a place first
+        added, _ = await places_dal.add_new_place(sample_place_details_en, language_en)
+
+        # Retrieve it
+        result = await places_dal.get_place_by_google_place_id(added.google_place_id)
+
+        assert result is not None
+        assert result.id == added.id
+        assert result.google_place_id == added.google_place_id
+
+    async def test_get_nonexistent_place(self, places_dal: PlacesDAL):
+        """Test getting a non-existent place."""
+        result = await places_dal.get_place_by_google_place_id("nonexistent_place_id")
+        assert result is None
+
+
+class TestPlacesDALGetPlaceById:
+    """Tests for getting a place by internal ID."""
+
+    async def test_get_existing_place_by_id(
+        self,
+        places_dal: PlacesDAL,
+        sample_place_details_en: PlaceDetails,
+        language_en: LanguageAlpha2,
+    ):
+        """Test getting an existing place by ID."""
+        # Add a place first
+        added, _ = await places_dal.add_new_place(sample_place_details_en, language_en)
+
+        # Retrieve it by ID
+        result = await places_dal.get_place_by_id(added.id)
+
+        assert result is not None
+        assert result.id == added.id
+        assert result.google_place_id == added.google_place_id
+
+    async def test_get_nonexistent_place_by_id(self, places_dal: PlacesDAL):
+        """Test getting a non-existent place by ID."""
+        result = await places_dal.get_place_by_id(999999)
+        assert result is None
+
+
+class TestPlacesDALHasTranslation:
+    """Tests for checking if translation exists."""
+
+    async def test_has_translation_returns_true(
+        self,
+        places_dal: PlacesDAL,
+        sample_place_details_en: PlaceDetails,
+        language_en: LanguageAlpha2,
+    ):
+        """Test that has_translation returns True when translation exists."""
+        await places_dal.add_new_place(sample_place_details_en, language_en)
+
+        result = await places_dal.has_translation(sample_place_details_en.place_id, language_en)
+        assert result is True
+
+    async def test_has_translation_returns_false_for_missing_language(
+        self,
+        places_dal: PlacesDAL,
+        sample_place_details_en: PlaceDetails,
+        language_en: LanguageAlpha2,
+        language_he: LanguageAlpha2,
+    ):
+        """Test that has_translation returns False when language doesn't exist."""
+        await places_dal.add_new_place(sample_place_details_en, language_en)
+
+        result = await places_dal.has_translation(sample_place_details_en.place_id, language_he)
+        assert result is False
+
+    async def test_has_translation_returns_false_for_nonexistent_place(
+        self,
+        places_dal: PlacesDAL,
+        language_en: LanguageAlpha2,
+    ):
+        """Test that has_translation returns False for non-existent place."""
+        result = await places_dal.has_translation("nonexistent_place_id", language_en)
+        assert result is False

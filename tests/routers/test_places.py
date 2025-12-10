@@ -1,6 +1,8 @@
 from datetime import datetime, timedelta
 from unittest.mock import MagicMock
 
+from pydantic_extra_types.language_code import LanguageAlpha2
+
 from service.db import PlacesHistoryTable, ServiceDAL, UsersTable
 from service.logic.genai.models import PlaceDetailsAiResponse
 from service.models.location import Coordinates
@@ -36,6 +38,7 @@ class TestFullUserFlow:
         sample_ai_response: PlaceDetailsAiResponse,
         mock_agent_result: MagicMock,
         vienna_coordinates: Coordinates,
+        language_en: LanguageAlpha2,
     ):
         """
         Test the complete user journey:
@@ -68,7 +71,14 @@ class TestFullUserFlow:
         saved_place = await async_service_dal.places_dal.get_place_by_google_place_id(google_place_id)
         assert saved_place is not None
         assert saved_place.google_place_id == google_place_id
-        assert saved_place.name == place_name
+
+        # Verify translation was saved
+        place_with_translation = await async_service_dal.places_dal.get_place_with_translation(
+            google_place_id, language_en
+        )
+        assert place_with_translation is not None
+        _, translation = place_with_translation
+        assert translation.name == place_name
 
         # Step 2: Request AI-generated place details
         with mock_genai_agent(mock_agent_result):
@@ -87,7 +97,9 @@ class TestFullUserFlow:
 
         # Verify place was added to user's history
         since = datetime.now() - timedelta(days=1)
-        history_entries = await async_service_dal.places_history_dal.get_places_by_user(test_user.email, since, 100)
+        history_entries = await async_service_dal.places_history_dal.get_places_by_user(
+            test_user.email, since, 100, language_en
+        )
         assert len(history_entries) == 1
         assert history_entries[0].place.google_place_id == google_place_id
 

@@ -17,6 +17,7 @@ class TestGenAiRouterCache:
         async_service_dal: ServiceDAL,
         users: list[UsersTable],
         sample_ai_response: PlaceDetailsAiResponse,
+        language_en: LanguageAlpha2,
     ):
         """Test that cached results are returned without calling GenAI agent."""
         test_user = users[0]
@@ -33,7 +34,7 @@ class TestGenAiRouterCache:
             user_ratings_total=100,
             distance_meters=500.0,
         )
-        place = await async_service_dal.places_dal.add_new_place(place_details)
+        place, _ = await async_service_dal.places_dal.add_new_place(place_details, language_en)
 
         # Add a cached result for this place
         await async_service_dal.gen_ai_dal.add_new_result(place.id, sample_ai_response, test_user.preferred_language)
@@ -54,6 +55,7 @@ class TestGenAiRouterCache:
         users: list[UsersTable],
         sample_ai_response: PlaceDetailsAiResponse,
         mock_agent_result: MagicMock,
+        language_en: LanguageAlpha2,
     ):
         """Test that GenAI agent is called when no cached result exists."""
         test_user = users[0]
@@ -70,7 +72,7 @@ class TestGenAiRouterCache:
             user_ratings_total=200,
             distance_meters=300.0,
         )
-        await async_service_dal.places_dal.add_new_place(place_details)
+        await async_service_dal.places_dal.add_new_place(place_details, language_en)
 
         # Request place details - should call GenAI agent
         with mock_genai_agent(mock_agent_result):
@@ -89,6 +91,7 @@ class TestGenAiRouterCache:
         users: list[UsersTable],
         sample_ai_response: PlaceDetailsAiResponse,
         mock_agent_result: MagicMock,
+        language_en: LanguageAlpha2,
     ):
         """Test that GenAI result is saved to database cache after generation."""
         test_user = users[0]
@@ -105,7 +108,7 @@ class TestGenAiRouterCache:
             user_ratings_total=150,
             distance_meters=400.0,
         )
-        place = await async_service_dal.places_dal.add_new_place(place_details)
+        place, _ = await async_service_dal.places_dal.add_new_place(place_details, language_en)
 
         # Verify no cached result exists
         cached_before = await async_service_dal.gen_ai_dal.get_result_by_place_id(
@@ -133,6 +136,7 @@ class TestGenAiRouterCache:
         users: list[UsersTable],
         sample_ai_response: PlaceDetailsAiResponse,
         mock_agent_result: MagicMock,
+        language_en: LanguageAlpha2,
     ):
         """Test that cache lookup is language-specific."""
         test_user = users[0]
@@ -149,7 +153,7 @@ class TestGenAiRouterCache:
             user_ratings_total=100,
             distance_meters=500.0,
         )
-        place = await async_service_dal.places_dal.add_new_place(place_details)
+        place, _ = await async_service_dal.places_dal.add_new_place(place_details, language_en)
 
         # Cache result in a different language than user's preferred language
         different_language = LanguageAlpha2("de") if test_user.preferred_language != "de" else LanguageAlpha2("fr")

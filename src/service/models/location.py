@@ -1,6 +1,9 @@
 from typing import Annotated
 
 from pydantic import BaseModel, Field
+from pydantic_extra_types.language_code import LanguageAlpha2
+
+from service.config import get_config
 
 LatitudeType = Annotated[
     float,
@@ -57,3 +60,7 @@ class NearbySearchResult(BaseModel):
     radius_meters: int
     places: list[PlaceDetails]
     total_found: int
+    language: LanguageAlpha2 = Field(
+        default=get_config().google_maps.default_language,
+        description="Language used for results",
+    )

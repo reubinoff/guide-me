@@ -16,9 +16,12 @@ async def gen_ai_dal(db_session: AsyncSession) -> GenAiDAL:
 
 
 @pytest.fixture
-async def persisted_place(places_dal: PlacesDAL, sample_place_details: PlaceDetails) -> PlacesTable:
+async def persisted_place(
+    places_dal: PlacesDAL, sample_place_details: PlaceDetails, language_en: LanguageAlpha2
+) -> PlacesTable:
     """Create a place persisted in the database for testing."""
-    return await places_dal.add_new_place(sample_place_details)
+    place, _ = await places_dal.add_new_place(sample_place_details, language_en)
+    return place
 
 
 class TestGenAiDALAddNewResult:
@@ -161,12 +164,13 @@ class TestGenAiDALInvalidateResultByPlaceId:
         places_dal: PlacesDAL,
         sample_place_details: PlaceDetails,
         sample_ai_response: PlaceDetailsAiResponse,
+        language_en: LanguageAlpha2,
     ):
         """Test that invalidation only affects the specified place."""
         # Create two places
-        place1 = await places_dal.add_new_place(sample_place_details)
+        place1, _ = await places_dal.add_new_place(sample_place_details, language_en)
         sample_place_details.place_id = "another_place_id"
-        place2 = await places_dal.add_new_place(sample_place_details)
+        place2, _ = await places_dal.add_new_place(sample_place_details, language_en)
 
         # Add results for both places
         await gen_ai_dal.add_new_result(place1.id, sample_ai_response, LanguageAlpha2("en"))

@@ -1,6 +1,7 @@
 from functools import lru_cache
 
 from pydantic import Field
+from pydantic_extra_types.language_code import LanguageAlpha2
 from pydantic_settings import BaseSettings, SettingsConfigDict
 
 
@@ -51,6 +52,7 @@ class GoogleMapsConfig(BaseSettings):
     min_rating: float = Field(2.5, ge=0, le=5)
     radius_in_meters: int = 60
     max_results_per_location: int = 10
+    default_language: LanguageAlpha2 = Field(LanguageAlpha2("en"), description="Default language for results")
 
     default_place_types: list[str] = Field(
         default=[

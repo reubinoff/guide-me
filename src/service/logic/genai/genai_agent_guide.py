@@ -9,6 +9,7 @@ from pydantic_extra_types.language_code import LanguageAlpha2
 from service.config import get_config
 from service.db.service_dal import ServiceDAL
 from service.db.tables import PlacesTable
+from service.db.tables.place_translations import PlaceTranslationsTable
 from service.logic.genai.models import PlaceDetailsAiResponse, VerboseLevel
 from service.logic.genai.templates.template_index import Templates, get_template
 from service.models.exceptions import GenAiServiceError
@@ -28,8 +29,13 @@ class GenAiAgentGuide:
         }
         self.service_dal = service_dal
 
-    async def get_place_details(self, place: PlacesTable, preferred_language: LanguageAlpha2) -> PlaceDetailsAiResponse:
-        prompt = self._build_prompt(place, preferred_language)
+    async def get_place_details(
+        self,
+        place: PlacesTable,
+        translation: PlaceTranslationsTable,
+        preferred_language: LanguageAlpha2,
+    ) -> PlaceDetailsAiResponse:
+        prompt = self._build_prompt(translation, preferred_language)
 
         logfire.info("Requesting GenAI place details", verbosity=DEFAULT_VERBOSE_LEVEL.value)
 
@@ -45,10 +51,10 @@ class GenAiAgentGuide:
         return result.output
 
     @staticmethod
-    def _build_prompt(place: PlacesTable, preferred_language: LanguageAlpha2) -> str:
+    def _build_prompt(translation: PlaceTranslationsTable, preferred_language: LanguageAlpha2) -> str:
         return get_template(Templates.GET_GUIDE_PROMPT).render(
-            place_name=place.name,
-            place_address=place.address,
+            place_name=translation.name,
+            place_address=translation.address,
             verbose_level=DEFAULT_VERBOSE_LEVEL,
             recommended_duration_minutes=DEFAULT_RECOMMENDED_DURATION_MINUTES,
             response_schema=PLACE_DETAILS_RESPONSE_SCHEMA,

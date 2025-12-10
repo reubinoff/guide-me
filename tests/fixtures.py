@@ -10,12 +10,14 @@ import uuid
 from pathlib import Path
 
 import pytest
+from pydantic_extra_types.language_code import LanguageAlpha2
 from sqlmodel.ext.asyncio.session import AsyncSession
 
 from service.db import PlacesHistoryTable, UsersTable
 from service.db.places_dal import PlacesDAL
 from service.db.service_dal import ServiceDAL
 from service.db.tables import PlacesTable
+from service.db.tables.place_translations import PlaceTranslationsTable
 from service.logic import GoogleMapsService
 from service.logic.genai.models import PlaceDetailsAiResponse
 from service.models.location import Coordinates, PlaceDetails
@@ -83,6 +85,21 @@ def vienna_coordinates() -> Coordinates:
     return Coordinates(latitude=48.208493, longitude=16.373077)
 
 
+# Language Fixtures
+
+
+@pytest.fixture
+def language_en() -> LanguageAlpha2:
+    """English language fixture."""
+    return LanguageAlpha2("en")
+
+
+@pytest.fixture
+def language_he() -> LanguageAlpha2:
+    """Hebrew language fixture."""
+    return LanguageAlpha2("he")
+
+
 # Service Fixtures
 
 
@@ -96,7 +113,7 @@ def google_maps_service(mock_aiohttp):
 
 
 @pytest.fixture
-async def places(async_service_dal: ServiceDAL) -> list[PlacesTable]:
+async def places(async_service_dal: ServiceDAL, language_en: LanguageAlpha2) -> list[PlacesTable]:
     """Create multiple test places in the database."""
     places_items: list[PlacesTable] = []
     for i in range(random.randint(3, 10)):
@@ -115,7 +132,8 @@ async def places(async_service_dal: ServiceDAL) -> list[PlacesTable]:
             types=["restaurant", "bar", "cafe"],
             thumbnail_url=f"https://example.com/thumbnail_{i}.jpg",
         )
-        places_items.append(await async_service_dal.places_dal.add_new_place(place))
+        place_db, _ = await async_service_dal.places_dal.add_new_place(place, language_en)
+        places_items.append(place_db)
     return places_items
 
 
@@ -169,21 +187,25 @@ def sample_ai_response() -> PlaceDetailsAiResponse:
 
 @pytest.fixture
 def sample_place() -> PlacesTable:
-    """Create sample place for testing."""
+    """Create sample place for testing (without name/address - use translation)."""
     return PlacesTable(
         id=1,
         google_place_id="ChIJ9wQBJOQHbUcRoW8D2tDapRw",
-        name="Stephansdom",
-        address="Stephansplatz 3, 1010 Vienna, Austria",
         latitude=48.208493,
         longitude=16.373077,
-        category="church",
-        rating=4.7,
-        user_ratings_total=50000,
-        distance_meters=0,
-        vicinity="Stephansplatz, Vienna",
-        types=["church", "place_of_worship", "tourist_attraction"],
         thumbnail_url="https://example.com/stephansdom.jpg",
+    )
+
+
+@pytest.fixture
+def sample_translation(sample_place: PlacesTable) -> PlaceTranslationsTable:
+    """Create sample translation for testing."""
+    return PlaceTranslationsTable(
+        id=1,
+        place_id=sample_place.id,
+        language=LanguageAlpha2("en"),
+        name="Stephansdom",
+        address="Stephansplatz 3, 1010 Vienna, Austria",
     )
 
 
@@ -203,4 +225,36 @@ def sample_place_details() -> PlaceDetails:
         vicinity="Test Vicinity",
         types=["restaurant", "food"],
         thumbnail_url="https://example.com/thumbnail.jpg",
+    )
+
+
+@pytest.fixture
+def sample_place_details_en() -> PlaceDetails:
+    """Sample place details in English."""
+    return PlaceDetails(
+        place_id="ChIJ_test_place_123",
+        name="Test Restaurant",
+        address="123 Test Street, Vienna, Austria",
+        coordinates=Coordinates(latitude=48.208493, longitude=16.373077),
+        category="restaurant",
+        rating=4.5,
+        user_ratings_total=100,
+        distance_meters=500.0,
+        thumbnail_url="https://example.com/thumb.jpg",
+    )
+
+
+@pytest.fixture
+def sample_place_details_he() -> PlaceDetails:
+    """Same place details in Hebrew."""
+    return PlaceDetails(
+        place_id="ChIJ_test_place_123",  # Same place ID
+        name="מסעדת בדיקה",
+        address="רחוב בדיקה 123, וינה, אוסטריה",
+        coordinates=Coordinates(latitude=48.208493, longitude=16.373077),
+        category="restaurant",
+        rating=4.5,
+        user_ratings_total=100,
+        distance_meters=500.0,
+        thumbnail_url="https://example.com/thumb.jpg",
     )

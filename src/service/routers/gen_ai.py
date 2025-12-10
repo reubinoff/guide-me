@@ -21,12 +21,20 @@ async def get_place_details(
     current_user: JWTPayload = Depends(get_current_user),
 ) -> PlaceDetailsAiResponse:
     logfire.info("Getting place details", user_email=current_user.email, google_place_id=request.google_place_id)
-    place = await service_dal.places_dal.get_place_by_google_place_id(request.google_place_id)
-    if place is None:
-        raise PlaceNotFoundError(request.google_place_id)
+
     user = await service_dal.users_dal.get_user_by_id(current_user.user_id)
     if user is None:
         raise UserNotFoundError(current_user.user_id)
+
+    # Get place with translation in user's preferred language
+    place_with_translation = await service_dal.places_dal.get_place_with_translation(
+        request.google_place_id,
+        user.preferred_language,
+    )
+    if place_with_translation is None:
+        raise PlaceNotFoundError(request.google_place_id)
+
+    place, translation = place_with_translation
 
     result = await service_dal.gen_ai_dal.get_result_by_place_id(place.id, user.preferred_language)
     if result is not None:
@@ -38,6 +46,6 @@ async def get_place_details(
             highlights=result.highlights,
         )
     logfire.info("Generating new place details", user_email=current_user.email, google_place_id=request.google_place_id)
-    res = await GenAiAgentGuide(service_dal).get_place_details(place, user.preferred_language)
+    res = await GenAiAgentGuide(service_dal).get_place_details(place, translation, user.preferred_language)
     await service_dal.places_history_dal.add_new_place(current_user.email, place.id)
     return res
