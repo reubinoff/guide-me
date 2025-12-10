@@ -3,6 +3,11 @@ import { render, screen } from '../../test'
 import { MenuSidebar } from './MenuSidebar'
 import type { User } from '../../types'
 
+// Mock the placesApi to avoid async issues and navigation errors in tests
+vi.mock('../../api/placesApi', () => ({
+  fetchRecentPlaces: vi.fn(() => Promise.resolve([])),
+}))
+
 const mockUser: User = {
   email: 'test@example.com',
   name: 'Test User',
