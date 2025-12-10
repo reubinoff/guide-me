@@ -59,12 +59,27 @@ async def login(config: ServiceConfig = Depends(get_config)) -> RedirectResponse
 async def google_callback(
     request: Request,
     service_dal: service_dal_depends,
-    code: str = Query(..., description="Authorization code from Google"),
+    code: str | None = Query(None, description="Authorization code from Google"),
+    error: str | None = Query(None, description="Error from Google OAuth"),
     config: ServiceConfig = Depends(get_config),
 ) -> RedirectResponse:
     """Handle Google OAuth callback and issue token pair."""
     oauth_config = config.oauth
     jwt_config = config.jwt
+
+    # Handle missing code - redirect to login page
+    # This can happen if:
+    # - User bookmarked the callback URL and accessed it directly
+    # - Browser reloaded the callback page after OAuth completed
+    # - Google OAuth flow failed or was cancelled
+    if not code:
+        logfire.warn(
+            "OAuth callback accessed without code",
+            extra={"error": error, "has_code": code is not None},
+        )
+        # Redirect to frontend login page
+        frontend_base = oauth_config.frontend_redirect_url.rsplit("/", 1)[0]
+        return RedirectResponse(url=f"{frontend_base}/login")
 
     try:
         logfire.info("Exchanging authorization code for tokens")

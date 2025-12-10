@@ -184,16 +184,16 @@ async def test_protected_endpoint_rejects_invalid_token():
 
 @pytest.mark.asyncio
 async def test_callback_missing_code_parameter():
-    """Test that callback endpoint returns error when code parameter is missing."""
+    """Test that callback endpoint redirects to login when code parameter is missing."""
     transport = httpx.ASGITransport(app=app)
     async with httpx.AsyncClient(transport=transport, base_url="http://test") as ac:
         # Call without code parameter
         response = await ac.get("/auth/google/cb", follow_redirects=False)
 
-        assert response.status_code == 422  # Unprocessable Entity (missing required parameter)
-        data = response.json()
-        assert "details" in data or "detail" in data
-        assert "error" in data
+        # Should redirect to login page instead of returning an error
+        assert response.status_code == 307  # Temporary Redirect
+        assert "location" in response.headers
+        assert "/login" in response.headers["location"]
 
 
 @pytest.mark.asyncio

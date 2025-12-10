@@ -269,7 +269,7 @@ class TestVerifyAndRotateRefreshToken:
         users_dal: UsersDAL,
         test_user: tuple[int, GoogleUserInfo],
     ):
-        """Test that old token is revoked after rotation."""
+        """Test that old token is revoked after rotation and cannot be used after grace period."""
         user_id, user_info = test_user
         config = get_config()
 
@@ -289,8 +289,19 @@ class TestVerifyAndRotateRefreshToken:
             jwt_config=config.jwt,
         )
 
-        # Old token should no longer work (will raise TokenNotFoundError or TokenTheftDetectedError)
-        with pytest.raises((TokenNotFoundError, TokenTheftDetectedError)):
+        # Set the revocation time to be outside the grace period
+        # This simulates time passing after the rotation
+        token_id_str = initial_pair.refresh_token.split(".")[0]
+        from uuid import UUID
+
+        old_token_record = await refresh_tokens_dal.get_token_by_id(UUID(token_id_str))
+        if old_token_record and old_token_record.revoked_at:
+            old_token_record.revoked_at = datetime.now(UTC) - timedelta(seconds=60)
+            refresh_tokens_dal.session.add(old_token_record)
+            await refresh_tokens_dal.session.flush()
+
+        # Old token should no longer work after grace period (will raise TokenTheftDetectedError)
+        with pytest.raises(TokenTheftDetectedError):
             await verify_and_rotate_refresh_token(
                 token=initial_pair.refresh_token,
                 refresh_tokens_dal=refresh_tokens_dal,
@@ -343,11 +354,12 @@ class TestTheftDetection:
         test_user: tuple[int, GoogleUserInfo],
     ):
         """
-        Test theft detection scenario:
+        Test theft detection scenario (after grace period expires):
         1. User gets token
         2. Token is rotated (simulating attacker using stolen token)
-        3. Original user tries to use old token
-        4. System detects theft and revokes entire family
+        3. Grace period expires
+        4. Original user tries to use old token - THEFT DETECTED
+        5. System revokes entire family including attacker's token
         """
         user_id, user_info = test_user
         config = get_config()
@@ -368,7 +380,17 @@ class TestTheftDetection:
             jwt_config=config.jwt,
         )
 
-        # Step 3: Original user tries to use old token - THEFT DETECTED
+        # Step 3: Simulate grace period expiring by setting revocation time in the past
+        from uuid import UUID
+
+        token_id_str = initial_pair.refresh_token.split(".")[0]
+        old_token_record = await refresh_tokens_dal.get_token_by_id(UUID(token_id_str))
+        if old_token_record and old_token_record.revoked_at:
+            old_token_record.revoked_at = datetime.now(UTC) - timedelta(seconds=60)
+            refresh_tokens_dal.session.add(old_token_record)
+            await refresh_tokens_dal.session.flush()
+
+        # Step 4: Original user tries to use old token - THEFT DETECTED
         with pytest.raises(TokenTheftDetectedError):
             await verify_and_rotate_refresh_token(
                 token=initial_pair.refresh_token,
@@ -377,7 +399,7 @@ class TestTheftDetection:
                 jwt_config=config.jwt,
             )
 
-        # Step 4: Attacker's token should also be revoked now
+        # Step 5: Attacker's token should also be revoked now (entire family revoked)
         with pytest.raises((TokenNotFoundError, TokenTheftDetectedError)):
             await verify_and_rotate_refresh_token(
                 token=attacker_pair.refresh_token,
@@ -534,3 +556,222 @@ class TestExpiredTokenCleanup:
         # Old token should be gone
         old_token = await refresh_tokens_dal.get_token_by_id(old_token_id)
         assert old_token is None
+
+
+class TestGracePeriod:
+    """Tests for grace period token rotation handling.
+
+    The grace period allows an old token to be reused within a short window
+    after rotation, handling edge cases like:
+    - Page reload during token refresh (PWA service worker updates)
+    - Network issues causing the client to not receive new tokens
+    """
+
+    async def test_old_token_within_grace_period_succeeds(
+        self,
+        refresh_tokens_dal: RefreshTokensDAL,
+        users_dal: UsersDAL,
+        test_user: tuple[int, GoogleUserInfo],
+    ):
+        """
+        Test that using an old token within the grace period after rotation
+        returns new valid tokens instead of triggering theft detection.
+
+        Scenario:
+        1. User gets initial token
+        2. Token is rotated (e.g., scheduled refresh happened)
+        3. User's page reloads (e.g., service worker update) before storing new token
+        4. User tries to use old token again (within grace period)
+        5. System should return new tokens, not trigger theft detection
+        """
+        user_id, user_info = test_user
+        config = get_config()
+
+        # Step 1: User gets initial token
+        initial_pair = await create_token_pair_for_user(
+            user_info=user_info,
+            user_id=user_id,
+            refresh_tokens_dal=refresh_tokens_dal,
+            jwt_config=config.jwt,
+        )
+
+        # Step 2: Token is rotated (simulates a successful refresh that client didn't receive)
+        rotated_pair = await verify_and_rotate_refresh_token(
+            token=initial_pair.refresh_token,
+            refresh_tokens_dal=refresh_tokens_dal,
+            users_dal=users_dal,
+            jwt_config=config.jwt,
+        )
+
+        # Verify rotation happened - tokens are different
+        assert rotated_pair.refresh_token != initial_pair.refresh_token
+
+        # Step 3 & 4: Within grace period, use the OLD token again
+        # This simulates the user's browser reloading and trying the old token
+        grace_period_pair = await verify_and_rotate_refresh_token(
+            token=initial_pair.refresh_token,
+            refresh_tokens_dal=refresh_tokens_dal,
+            users_dal=users_dal,
+            jwt_config=config.jwt,
+        )
+
+        # Should succeed and return new valid tokens
+        assert grace_period_pair.access_token
+        assert grace_period_pair.refresh_token
+        # The new tokens should be different from the rotated ones
+        # (because we rotated the latest active token in the family)
+        assert grace_period_pair.refresh_token != rotated_pair.refresh_token
+
+    async def test_old_token_outside_grace_period_triggers_theft(
+        self,
+        refresh_tokens_dal: RefreshTokensDAL,
+        users_dal: UsersDAL,
+        test_user: tuple[int, GoogleUserInfo],
+    ):
+        """
+        Test that using an old token AFTER the grace period triggers theft detection.
+
+        This ensures the grace period doesn't create a security hole - tokens
+        used after the grace period are still treated as potential theft.
+        """
+        user_id, user_info = test_user
+        config = get_config()
+
+        # Step 1: User gets initial token
+        initial_pair = await create_token_pair_for_user(
+            user_info=user_info,
+            user_id=user_id,
+            refresh_tokens_dal=refresh_tokens_dal,
+            jwt_config=config.jwt,
+        )
+
+        # Step 2: Token is rotated
+        await verify_and_rotate_refresh_token(
+            token=initial_pair.refresh_token,
+            refresh_tokens_dal=refresh_tokens_dal,
+            users_dal=users_dal,
+            jwt_config=config.jwt,
+        )
+
+        # Step 3: Manually set the revocation time to be outside grace period
+        # Get the old token record and update its revoked_at to be in the past
+        token_id_str = initial_pair.refresh_token.split(".")[0]
+        from uuid import UUID
+
+        old_token_record = await refresh_tokens_dal.get_token_by_id(UUID(token_id_str))
+        assert old_token_record is not None
+        assert old_token_record.revoked_at is not None
+
+        # Set revoked_at to be beyond the grace period (default 30s, set to 60s ago)
+        old_token_record.revoked_at = datetime.now(UTC) - timedelta(seconds=60)
+        refresh_tokens_dal.session.add(old_token_record)
+        await refresh_tokens_dal.session.flush()
+
+        # Step 4: Try to use the old token - should trigger theft detection
+        with pytest.raises(TokenTheftDetectedError):
+            await verify_and_rotate_refresh_token(
+                token=initial_pair.refresh_token,
+                refresh_tokens_dal=refresh_tokens_dal,
+                users_dal=users_dal,
+                jwt_config=config.jwt,
+            )
+
+    async def test_token_revoked_for_other_reason_triggers_theft(
+        self,
+        refresh_tokens_dal: RefreshTokensDAL,
+        users_dal: UsersDAL,
+        test_user: tuple[int, GoogleUserInfo],
+    ):
+        """
+        Test that using a token revoked for reasons OTHER than 'rotation'
+        always triggers theft detection, even within what would be the grace period.
+
+        This ensures that tokens revoked due to logout, theft detection, etc.
+        cannot be reused at all.
+        """
+        user_id, user_info = test_user
+        config = get_config()
+
+        # Create initial token
+        initial_pair = await create_token_pair_for_user(
+            user_info=user_info,
+            user_id=user_id,
+            refresh_tokens_dal=refresh_tokens_dal,
+            jwt_config=config.jwt,
+        )
+
+        # Manually revoke the token with a non-rotation reason
+        token_id_str = initial_pair.refresh_token.split(".")[0]
+        from uuid import UUID
+
+        await refresh_tokens_dal.revoke_token(
+            UUID(token_id_str),
+            reason="user_logout",  # Not 'rotation'
+        )
+
+        # Try to use the revoked token - should trigger theft detection
+        # even though we're within the time window
+        with pytest.raises(TokenTheftDetectedError):
+            await verify_and_rotate_refresh_token(
+                token=initial_pair.refresh_token,
+                refresh_tokens_dal=refresh_tokens_dal,
+                users_dal=users_dal,
+                jwt_config=config.jwt,
+            )
+
+    async def test_grace_period_with_no_active_token_in_family_triggers_theft(
+        self,
+        refresh_tokens_dal: RefreshTokensDAL,
+        users_dal: UsersDAL,
+        test_user: tuple[int, GoogleUserInfo],
+    ):
+        """
+        Test that if an old token is used within grace period but there's no
+        active token in the family (all were revoked), theft detection is triggered.
+
+        This handles the case where an attacker uses a stolen token after
+        the legitimate user has logged out.
+        """
+        user_id, user_info = test_user
+        config = get_config()
+
+        # Create initial token
+        initial_pair = await create_token_pair_for_user(
+            user_info=user_info,
+            user_id=user_id,
+            refresh_tokens_dal=refresh_tokens_dal,
+            jwt_config=config.jwt,
+        )
+
+        # Get the token family
+        token_id_str = initial_pair.refresh_token.split(".")[0]
+        from uuid import UUID
+
+        token_record = await refresh_tokens_dal.get_token_by_id(UUID(token_id_str))
+        assert token_record is not None
+        family_id = token_record.token_family
+
+        # Rotate the token first
+        await verify_and_rotate_refresh_token(
+            token=initial_pair.refresh_token,
+            refresh_tokens_dal=refresh_tokens_dal,
+            users_dal=users_dal,
+            jwt_config=config.jwt,
+        )
+
+        # Now revoke ALL tokens in the family (simulating logout)
+        await revoke_token_family(
+            family_id=family_id,
+            reason="user_logout",
+            refresh_tokens_dal=refresh_tokens_dal,
+        )
+
+        # Try to use the old token - should trigger theft detection
+        # because there's no active token in the family
+        with pytest.raises(TokenTheftDetectedError):
+            await verify_and_rotate_refresh_token(
+                token=initial_pair.refresh_token,
+                refresh_tokens_dal=refresh_tokens_dal,
+                users_dal=users_dal,
+                jwt_config=config.jwt,
+            )
