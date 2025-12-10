@@ -12,7 +12,6 @@ These tests verify critical security behaviors:
 from datetime import UTC, datetime, timedelta
 from uuid import uuid4
 
-import pytest
 from fastapi.testclient import TestClient
 
 from service.config import get_config
@@ -25,18 +24,21 @@ from service.models.auth import GoogleUserInfo
 class TestTokenTheftDetection:
     """Tests for detecting and mitigating token theft."""
 
-    async def test_stolen_token_detection_scenario(
+    async def test_stolen_token_detection_after_logout(
         self,
         async_service_dal: ServiceDAL,
         users: list[UsersTable],
     ):
         """
-        Complete token theft scenario:
+        Token theft detection scenario after user logout:
         1. User A gets refresh token
-        2. Attacker steals and uses it (succeeds once due to rotation)
-        3. User A tries to use original token (now revoked)
-        4. System detects theft, revokes entire family
-        5. Attacker's new token is also revoked
+        2. Attacker steals the token
+        3. User A logs out (revokes all tokens in family)
+        4. Attacker tries to use stolen token - THEFT DETECTED
+
+        This scenario properly tests theft detection because logout
+        revokes all tokens with reason="user_logout", which doesn't
+        qualify for the grace period recovery mechanism.
         """
         config = get_config()
         test_user = users[0]
@@ -58,37 +60,89 @@ class TestTokenTheftDetection:
             device_info="User A's Browser",
         )
 
+        # Create access token for logout
+        access_token = create_jwt_token(user_info, config.jwt, user_id=test_user.id)
+
         client = TestClient(app)
 
-        # Step 2: Attacker uses stolen token (succeeds - rotation happens)
+        # Step 2: User A logs out (revokes all tokens)
+        logout_response = client.post(
+            "/auth/logout",
+            json={"refresh_token": original_token_pair.refresh_token, "all_devices": True},
+            headers={"Authorization": f"Bearer {access_token}"},
+        )
+        assert logout_response.status_code == 200
+
+        # Step 3: Attacker tries to use stolen token - THEFT DETECTED
         attacker_response = client.post(
             "/auth/refresh",
             json={"refresh_token": original_token_pair.refresh_token},
         )
-        assert attacker_response.status_code == 200
-        attacker_tokens = attacker_response.json()
-        assert "refresh_token" in attacker_tokens
+        # System detects the revoked token usage
+        assert attacker_response.status_code == 401
+        assert (
+            "compromised" in attacker_response.json()["detail"].lower()
+            or "theft" in attacker_response.json()["detail"].lower()
+            or "invalid" in attacker_response.json()["detail"].lower()
+            or "security" in attacker_response.json()["detail"].lower()
+        )
 
-        # Step 3: User A tries to use original token - THEFT DETECTED
-        user_a_response = client.post(
+    async def test_grace_period_allows_token_recovery(
+        self,
+        async_service_dal: ServiceDAL,
+        users: list[UsersTable],
+    ):
+        """
+        Test that the grace period allows legitimate users to recover
+        when they miss receiving new tokens (e.g., page reload during refresh).
+
+        Scenario:
+        1. User gets refresh token
+        2. Token is rotated (simulating a background refresh the user missed)
+        3. Within grace period, user can still use old token to get new tokens
+        """
+        config = get_config()
+        test_user = users[0]
+
+        user_info = GoogleUserInfo(
+            email=test_user.email,
+            name=test_user.name,
+            google_id=test_user.google_id,
+            picture=test_user.picture,
+            email_verified=True,
+        )
+
+        # Step 1: User gets initial token pair
+        original_token_pair = await create_token_pair_for_user(
+            user_info=user_info,
+            user_id=test_user.id,
+            refresh_tokens_dal=async_service_dal.refresh_tokens_dal,
+            jwt_config=config.jwt,
+            device_info="User's Browser",
+        )
+
+        client = TestClient(app)
+
+        # Step 2: Token is rotated (simulating background refresh user didn't receive)
+        first_refresh = client.post(
             "/auth/refresh",
             json={"refresh_token": original_token_pair.refresh_token},
         )
-        # System detects the revoked token usage
-        assert user_a_response.status_code == 401
-        assert (
-            "compromised" in user_a_response.json()["detail"].lower()
-            or "theft" in user_a_response.json()["detail"].lower()
-            or "invalid" in user_a_response.json()["detail"].lower()
-        )
+        assert first_refresh.status_code == 200
+        new_tokens = first_refresh.json()
 
-        # Step 4 & 5: Attacker's new token should also be revoked (entire family revoked)
-        attacker_retry = client.post(
+        # Step 3: User's page reloads and tries to use old token (within grace period)
+        recovery_response = client.post(
             "/auth/refresh",
-            json={"refresh_token": attacker_tokens["refresh_token"]},
+            json={"refresh_token": original_token_pair.refresh_token},
         )
-        # The attacker's token should now be invalid
-        assert attacker_retry.status_code == 401
+        # Grace period allows recovery
+        assert recovery_response.status_code == 200
+        recovery_tokens = recovery_response.json()
+
+        # User gets valid tokens (different from the first rotation)
+        assert recovery_tokens["refresh_token"] != new_tokens["refresh_token"]
+        assert len(recovery_tokens["access_token"]) > 0
 
     async def test_refresh_token_storage_is_hashed_not_plaintext(
         self,

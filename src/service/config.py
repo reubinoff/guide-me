@@ -152,6 +152,13 @@ class RateLimitConfig(BaseSettings):
     refresh_endpoint_limit: int = Field(10, description="Max requests per window for refresh endpoint")
     refresh_endpoint_window: int = Field(60, description="Window size in seconds")
     enabled: bool = Field(True, description="Enable/disable rate limiting")
+    # Trusted proxy IPs/CIDRs - only trust X-Forwarded-For from these sources
+    # Common values: 127.0.0.1 (localhost), 10.0.0.0/8 (private), 172.16.0.0/12 (private), 192.168.0.0/16 (private)
+    # For cloud providers: add their load balancer IP ranges
+    trusted_proxies: list[str] = Field(
+        default=["127.0.0.1", "::1"],
+        description="List of trusted proxy IPs or CIDR ranges that can set X-Forwarded-For",
+    )
 
     model_config = SettingsConfigDict(
         env_prefix="RATE_LIMIT_",

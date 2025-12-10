@@ -126,6 +126,12 @@ classmethod-decorators = [
 ]
 
 [tool.ruff.lint.per-file-ignores]
+"tests/**/*.py" = [
+    "S101",    # Allow assert statements in tests
+    "S105",    # Allow hardcoded passwords (mock values in tests)
+    "S106",    # Allow hardcoded passwords (mock values in tests)
+    "PLC0415", # Allow imports inside functions (test-specific imports)
+]
 
 [tool.ruff.lint.isort]
 known-first-party = ["service"]

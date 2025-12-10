@@ -10,8 +10,10 @@ Configuration:
 - refresh_endpoint_limit: Max requests per window (default: 10)
 - refresh_endpoint_window: Window size in seconds (default: 60)
 - enabled: Enable/disable rate limiting (default: True)
+- trusted_proxies: List of IPs/CIDRs allowed to set X-Forwarded-For (default: localhost only)
 """
 
+import ipaddress
 from collections import defaultdict, deque
 from collections.abc import Callable
 from datetime import UTC, datetime
@@ -36,6 +38,23 @@ class RateLimiter:
         # Dict of IP -> deque of request timestamps
         self._requests: dict[str, deque[float]] = defaultdict(deque)
         self._last_cleanup = datetime.now(UTC).timestamp()
+        # Parse trusted proxies into network objects for efficient matching
+        self._trusted_networks: list[ipaddress.IPv4Network | ipaddress.IPv6Network] = []
+        for proxy in config.trusted_proxies:
+            try:
+                # Try parsing as a network (CIDR notation)
+                network = ipaddress.ip_network(proxy, strict=False)
+                self._trusted_networks.append(network)
+            except ValueError:
+                logfire.warn("Invalid trusted proxy address, skipping", extra={"proxy": proxy})
+
+    def _is_trusted_proxy(self, ip: str) -> bool:
+        """Check if the given IP is in the trusted proxies list."""
+        try:
+            addr = ipaddress.ip_address(ip)
+            return any(addr in network for network in self._trusted_networks)
+        except ValueError:
+            return False
 
     def _cleanup_stale_ips(self, now: float) -> None:
         """Remove IPs that haven't made requests recently."""
@@ -57,29 +76,32 @@ class RateLimiter:
             if not requests:
                 del self._requests[ip]
 
-    @staticmethod
-    def _get_client_ip(request: Request) -> str:
+    def _get_client_ip(self, request: Request) -> str:
         """
         Extract client IP from request.
 
-        Handles X-Forwarded-For header for reverse proxy setups.
+        Only trusts X-Forwarded-For and X-Real-IP headers when the immediate
+        client IP is in the trusted_proxies list. This prevents IP spoofing
+        attacks where malicious clients set fake headers to bypass rate limiting.
         """
-        # Check for X-Forwarded-For header (common in load balancer setups)
-        x_forwarded_for = request.headers.get("X-Forwarded-For")
-        if x_forwarded_for:
-            # Take the first IP in the chain (client IP)
-            return x_forwarded_for.split(",")[0].strip()
+        # Get the direct client IP first
+        direct_ip = request.client.host if request.client else "unknown"
 
-        # Check for X-Real-IP header
-        x_real_ip = request.headers.get("X-Real-IP")
-        if x_real_ip:
-            return x_real_ip
+        # Only trust proxy headers if the direct connection is from a trusted proxy
+        if direct_ip != "unknown" and self._is_trusted_proxy(direct_ip):
+            # Check for X-Forwarded-For header (common in load balancer setups)
+            x_forwarded_for = request.headers.get("X-Forwarded-For")
+            if x_forwarded_for:
+                # Take the first IP in the chain (original client IP)
+                return x_forwarded_for.split(",")[0].strip()
 
-        # Fall back to direct client IP
-        if request.client:
-            return request.client.host
+            # Check for X-Real-IP header
+            x_real_ip = request.headers.get("X-Real-IP")
+            if x_real_ip:
+                return x_real_ip
 
-        return "unknown"
+        # Use direct client IP (don't trust headers from untrusted sources)
+        return direct_ip
 
     def _cleanup_old_requests(self, ip: str, now: float) -> None:
         """Remove request timestamps older than the window."""

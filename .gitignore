@@ -20,3 +20,4 @@ htmlcov/
 
 .vscode/
 CODE_REVIEW.md
+SECURITY_REPORT*.md

@@ -2,6 +2,7 @@ from urllib.parse import urlencode
 
 import logfire
 from fastapi import APIRouter, Depends, HTTPException, Query, Request, status
+from fastapi.responses import JSONResponse
 from starlette.responses import RedirectResponse
 
 from service.config import ServiceConfig, get_config
@@ -114,16 +115,42 @@ async def google_callback(
             device_info=device_info,
         )
 
-        # Redirect to frontend with both tokens
+        # Redirect to frontend with tokens set as HTTP-only cookies
+        # This is more secure than URL parameters which can leak via:
+        # - Browser history
+        # - Server logs
+        # - Referer headers
         frontend_url = oauth_config.frontend_redirect_url
-        redirect_url = (
-            f"{frontend_url}?access_token={token_pair.access_token}"
-            f"&refresh_token={token_pair.refresh_token}"
-            f"&expires_in={token_pair.expires_in}"
+
+        # Determine if we should use secure cookies based on the frontend URL
+        use_secure_cookies = frontend_url.startswith("https://")
+
+        response = RedirectResponse(url=frontend_url)
+
+        # Set access token as HTTP-only cookie
+        response.set_cookie(
+            key="access_token",
+            value=token_pair.access_token,
+            httponly=True,
+            secure=use_secure_cookies,
+            samesite="lax",
+            max_age=token_pair.expires_in,
+            path="/",
         )
 
-        logfire.info("Redirecting to frontend with tokens")
-        return RedirectResponse(url=redirect_url)
+        # Set refresh token as HTTP-only cookie with longer expiry
+        response.set_cookie(
+            key="refresh_token",
+            value=token_pair.refresh_token,
+            httponly=True,
+            secure=use_secure_cookies,
+            samesite="lax",
+            max_age=jwt_config.refresh_token_expiration_days * 24 * 3600,
+            path="/",
+        )
+
+        logfire.info("Redirecting to frontend with tokens in secure cookies")
+        return response
 
     except HTTPException:
         # Re-raise HTTP exceptions as-is
@@ -142,12 +169,15 @@ async def refresh_tokens(
     body: RefreshTokenRequest,
     service_dal: service_dal_depends,
     config: ServiceConfig = Depends(get_config),
-) -> TokenPair:
+) -> JSONResponse:
     """
     Refresh access token using a valid refresh token.
 
     This endpoint implements token rotation - the old refresh token is
     invalidated and a new one is issued.
+
+    Returns new tokens both in HTTP-only cookies (for browser security)
+    and in the JSON body (for API clients).
 
     Rate limited to prevent brute force attacks.
     """
@@ -167,7 +197,38 @@ async def refresh_tokens(
         )
 
         logfire.info("Token refreshed successfully")
-        return token_pair
+
+        # Determine if we should use secure cookies based on the request origin
+        # Check Origin header first, then Referer, then default to secure
+        origin = request.headers.get("Origin", request.headers.get("Referer", "https://"))
+        use_secure_cookies = origin.startswith("https://")
+
+        # Create response with token pair in JSON body
+        response = JSONResponse(content=token_pair.model_dump())
+
+        # Set access token as HTTP-only cookie
+        response.set_cookie(
+            key="access_token",
+            value=token_pair.access_token,
+            httponly=True,
+            secure=use_secure_cookies,
+            samesite="lax",
+            max_age=token_pair.expires_in,
+            path="/",
+        )
+
+        # Set refresh token as HTTP-only cookie with longer expiry
+        response.set_cookie(
+            key="refresh_token",
+            value=token_pair.refresh_token,
+            httponly=True,
+            secure=use_secure_cookies,
+            samesite="lax",
+            max_age=config.jwt.refresh_token_expiration_days * 24 * 3600,
+            path="/",
+        )
+
+        return response
 
     except TokenTheftDetectedError as e:
         logfire.error("SECURITY: Token theft detected during refresh")
@@ -191,15 +252,18 @@ async def refresh_tokens(
 
 @auth_router.post("/logout")
 async def logout(
+    request: Request,
     body: LogoutRequest,
     service_dal: service_dal_depends,
     current_user: JWTPayload = Depends(get_current_user),
-) -> dict[str, str]:
+) -> JSONResponse:
     """
     Logout user by revoking their refresh tokens.
 
     If all_devices=true, revokes all refresh tokens for the user.
     Otherwise, revokes only the current device's token family.
+
+    Also clears the HTTP-only auth cookies.
     """
     if current_user.user_id is None:
         raise HTTPException(
@@ -219,7 +283,7 @@ async def logout(
                 refresh_tokens_dal=service_dal.refresh_tokens_dal,
             )
             logfire.info("User logged out from all devices", extra={"count": count})
-            return {"message": f"Logged out from {count} device(s)"}
+            message = f"Logged out from {count} device(s)"
         else:
             # Revoke only the current device's token family
             # Find the token to identify the family
@@ -242,7 +306,34 @@ async def logout(
                 count = 0
 
             logfire.info("User logged out", extra={"count": count})
-            return {"message": "Logged out successfully"}
+            message = "Logged out successfully"
+
+        # Create response and clear auth cookies
+        response = JSONResponse(content={"message": message})
+
+        # Determine secure flag based on request origin
+        origin = request.headers.get("Origin", request.headers.get("Referer", "https://"))
+        use_secure_cookies = origin.startswith("https://")
+
+        # Clear access token cookie
+        response.delete_cookie(
+            key="access_token",
+            httponly=True,
+            secure=use_secure_cookies,
+            samesite="lax",
+            path="/",
+        )
+
+        # Clear refresh token cookie
+        response.delete_cookie(
+            key="refresh_token",
+            httponly=True,
+            secure=use_secure_cookies,
+            samesite="lax",
+            path="/",
+        )
+
+        return response
 
     except Exception as e:
         logfire.exception("Error during logout")

@@ -68,7 +68,7 @@ async def test_callback_successful_oauth_flow(monkeypatch):
         )
 
     # Mock the get_user_info_from_google function
-    def mock_get_user_info(id_token: str, oauth_config):
+    def mock_get_user_info(token: str, oauth_config):
         return GoogleUserInfo(
             email="test@example.com",
             name="Test User",
@@ -91,11 +91,16 @@ async def test_callback_successful_oauth_flow(monkeypatch):
 
         redirect_url = response.headers["location"]
         assert "http://localhost:5173" in redirect_url  # Frontend URL
-        assert "token=" in redirect_url  # JWT token included
 
-        # Extract and verify the token is in the URL
-        token = redirect_url.split("token=")[1]
-        assert len(token) > 0
+        # Tokens should NOT be in URL (security fix)
+        assert "access_token=" not in redirect_url
+        assert "refresh_token=" not in redirect_url
+
+        # Tokens should be in HTTP-only cookies
+        assert "access_token" in response.cookies
+        assert "refresh_token" in response.cookies
+        assert len(response.cookies["access_token"]) > 0
+        assert len(response.cookies["refresh_token"]) > 0
 
 
 @pytest.mark.asyncio
