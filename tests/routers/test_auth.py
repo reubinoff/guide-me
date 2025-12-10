@@ -194,7 +194,8 @@ class TestLogoutEndpoint:
             json={"refresh_token": "any", "all_devices": False},
         )
 
-        assert response.status_code == 403
+        # 401 Unauthorized when no authentication is provided
+        assert response.status_code == 401
 
 
 class TestSessionsEndpoint:
