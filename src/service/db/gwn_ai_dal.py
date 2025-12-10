@@ -1,11 +1,17 @@
-from datetime import UTC, datetime
+from __future__ import annotations
 
+from datetime import UTC, datetime
+from typing import TYPE_CHECKING
+
+import logfire
 from pydantic_extra_types.language_code import LanguageAlpha2
 from sqlmodel import select
 from sqlmodel.ext.asyncio.session import AsyncSession
 
 from service.db.tables.gen_ai_results import GenAiResultsTable
-from service.logic.genai.models import PlaceDetailsAiResponse
+
+if TYPE_CHECKING:
+    from service.logic.genai.models import PlaceDetailsAiResponse
 
 
 class GenAiDAL:
@@ -27,6 +33,7 @@ class GenAiDAL:
         return result_db
 
     async def get_result_by_place_id(self, place_id: int, language: LanguageAlpha2) -> GenAiResultsTable | None:
+        logfire.info("Getting GenAI result by place ID and language", place_id=place_id, language=language)
         result = await self.session.exec(
             select(GenAiResultsTable).where(
                 GenAiResultsTable.place_id == place_id,
