@@ -10,7 +10,7 @@ When working with `LanguageAlpha2` (ISO 639-1 standard) and Google APIs, you'll 
 
 | Language   | ISO 639-1 | Google Code | Notes |
 |-----------|-----------|-------------|-------|
-| Hebrew    | `he`      | `he`        | Places API (New) uses `he`. Legacy APIs used `iw`. |
+| Hebrew    | `he`      | `he`        | Places API (New) uses `he`. Legacy APIs used `iw`. Code handles `iw` -> `he` mapping. |
 | Indonesian| `id`      | `in`        | Legacy APIs use `in`. |
 | Yiddish   | `yi`      | `ji`        | Legacy APIs use `ji`. |
 | Javanese  | `jv`      | `jw`        | Legacy APIs use `jw`. |
@@ -73,7 +73,7 @@ The conversion is implemented in `src/service/utils/language.py`:
 ```python
 def language_alpha2_to_google_code(language: LanguageAlpha2) -> str:
     """Convert ISO 639-1 language code to Google's language code format."""
-    # Handles the special cases: id->in, yi->ji
+    # Handles the special cases: iw->he, id->in, yi->ji
     # he->he (passes through for New Places API)
     # All other codes pass through unchanged
 ```

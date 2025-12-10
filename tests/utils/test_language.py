@@ -12,6 +12,13 @@ def test_hebrew_remains_he() -> None:
     assert result == "he"
 
 
+def test_legacy_iw_converts_to_he() -> None:
+    """Test that Legacy Hebrew code 'iw' converts to Standard 'he'."""
+    language = LanguageAlpha2("iw")
+    result = language_alpha2_to_google_code(language)
+    assert result == "he"
+
+
 def test_indonesian_converts_to_in() -> None:
     """Test that Indonesian ISO code 'id' converts to Google's 'in'."""
     language = LanguageAlpha2("id")

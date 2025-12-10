@@ -8,7 +8,7 @@ from pydantic_extra_types.language_code import LanguageAlpha2
 #
 # Mapping from ISO 639-1 to Google's language codes
 _ISO_TO_GOOGLE_CODES: dict[str, str] = {
-    # "he": "iw",  # Hebrew - Google Places API (New) uses 'he', legacy code 'iw' causes issues
+    "iw": "he",  # Legacy Hebrew code 'iw' -> Standard 'he' for New Places API
     "id": "in",  # Indonesian - Some Google APIs use legacy code 'in' instead of ISO 639-1 'id'
     "yi": "ji",  # Yiddish - Google uses legacy code 'ji' instead of ISO 639-1 'yi'
     "jv": "jw",  # Javanese - Google uses legacy code 'jw' instead of ISO 639-1 'jv'
