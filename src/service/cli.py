@@ -678,5 +678,195 @@ def auth_token(
         sys.exit(1)
 
 
+@app.command(
+    name="seed",
+    help="Seed the database with test data (users, places, and history).",
+)
+def seed(  # noqa: PLR0915
+    load_project_env: bool = typer.Option(
+        True,
+        "--load-env/--no-load-env",
+        help="Load environment variables from dev.env (default: True)",
+    ),
+) -> None:
+    typer.secho("Seeding database with test data...\n", fg=typer.colors.BLUE, bold=True)
+
+    # Load environment
+    _load_env_vars(load_project_env)
+
+    # Import here to avoid loading dependencies for other CLI commands
+    import asyncio  # noqa: PLC0415
+
+    from service.config import DBSettings  # noqa: PLC0415
+    from service.db.places_dal import PlacesDAL  # noqa: PLC0415
+    from service.db.places_history_dal import PlacesHistoryDAL  # noqa: PLC0415
+    from service.db.users_dal import UsersDAL  # noqa: PLC0415
+    from service.models.auth import GoogleUserInfo  # noqa: PLC0415
+    from service.models.location import Coordinates, PlaceDetails  # noqa: PLC0415
+    from service.utils.init_db import get_async_session  # noqa: PLC0415
+
+    async def seed_database() -> None:
+        db_config = DBSettings()
+
+        async with get_async_session(db_config) as session:
+            users_dal = UsersDAL(session)
+            places_dal = PlacesDAL(session)
+            places_history_dal = PlacesHistoryDAL(session)
+
+            typer.secho("Step 1: Creating test users...\n", fg=typer.colors.CYAN, bold=True)
+
+            # Create the main test user (matches the token generation)
+            test_user_info = GoogleUserInfo(
+                email="test@example.com",
+                name="Test User",
+                google_id="test-google-id-12345",
+                picture="https://ui-avatars.com/api/?name=Test+User",
+                email_verified=True,
+            )
+            test_user = await users_dal.add_user(test_user_info)
+            typer.secho(f"  ✓ Created test user: {test_user.email} (ID: {test_user.id})", fg=typer.colors.GREEN)
+
+            # Create additional test users
+            additional_users = [
+                GoogleUserInfo(
+                    email="alice@example.com",
+                    name="Alice Johnson",
+                    google_id="alice-google-id-67890",
+                    picture="https://ui-avatars.com/api/?name=Alice+Johnson",
+                    email_verified=True,
+                ),
+                GoogleUserInfo(
+                    email="reubinoff@gmail.com",
+                    name="Moshe",
+                    google_id="bob-google-id-11223",
+                    picture="https://ui-avatars.com/api/?name=Bob+Smith",
+                    email_verified=True,
+                ),
+            ]
+
+            created_users = [test_user]
+            for user_info in additional_users:
+                user = await users_dal.add_user(user_info)
+                created_users.append(user)
+                typer.secho(f"  ✓ Created user: {user.email} (ID: {user.id})", fg=typer.colors.GREEN)
+
+            typer.secho(f"\n✓ Created {len(created_users)} users\n", fg=typer.colors.GREEN, bold=True)
+
+            # Step 2: Create test places
+            typer.secho("Step 2: Creating test places...\n", fg=typer.colors.CYAN, bold=True)
+
+            # Base place templates
+            base_places = [
+                {
+                    "name": "Sydney Opera House",
+                    "category": "tourist_attraction",
+                    "coordinates": Coordinates(latitude=-33.8567844, longitude=151.2152967),
+                    "address": "Bennelong Point, Sydney NSW 2000, Australia",
+                    "vicinity": "Sydney",
+                    "types": ["tourist_attraction", "performing_arts_theater", "point_of_interest"],
+                },
+                {
+                    "name": "Eiffel Tower",
+                    "category": "tourist_attraction",
+                    "coordinates": Coordinates(latitude=48.8583701, longitude=2.2944813),
+                    "address": "Champ de Mars, 5 Avenue Anatole France, 75007 Paris, France",
+                    "vicinity": "Paris",
+                    "types": ["tourist_attraction", "point_of_interest"],
+                },
+                {
+                    "name": "Statue of Liberty",
+                    "category": "historical_landmark",
+                    "coordinates": Coordinates(latitude=40.6892494, longitude=-74.0445004),
+                    "address": "New York, NY 10004, United States",
+                    "vicinity": "New York",
+                    "types": ["tourist_attraction", "historical_landmark", "point_of_interest"],
+                },
+                {
+                    "name": "Taj Mahal",
+                    "category": "historical_landmark",
+                    "coordinates": Coordinates(latitude=27.1751448, longitude=78.0421422),
+                    "address": "Dharmapuri, Forest Colony, Tajganj, Agra, Uttar Pradesh 282001, India",
+                    "vicinity": "Agra",
+                    "types": ["tourist_attraction", "historical_landmark", "point_of_interest"],
+                },
+                {
+                    "name": "Louvre Museum",
+                    "category": "museum",
+                    "coordinates": Coordinates(latitude=48.8606111, longitude=2.337644),
+                    "address": "Rue de Rivoli, 75001 Paris, France",
+                    "vicinity": "Paris",
+                    "types": ["museum", "tourist_attraction", "point_of_interest"],
+                },
+            ]
+
+            # Generate 50+ places by cycling through base places
+            test_places = []
+            for i in range(100):
+                base = base_places[i % len(base_places)]
+                place = PlaceDetails(
+                    place_id=f"test-place-id-{i + 1:03d}",
+                    name=f"{base['name']} #{i + 1}",
+                    category=base["category"],
+                    coordinates=base["coordinates"],
+                    address=base["address"],
+                    rating=4.0 + (i % 10) / 10,
+                    user_ratings_total=1000 + (i * 100),
+                    distance_meters=0,
+                    vicinity=base["vicinity"],
+                    types=base["types"],
+                    thumbnail_url=f"https://maps.googleapis.com/maps/api/place/photo?maxwidth=400&photoreference=SAMPLE{i + 1}",  # noqa: E501
+                )
+                test_places.append(place)
+
+            created_places = await places_dal.add_new_places_bulk(test_places)
+            for place in created_places:
+                typer.secho(f"  ✓ Created place: {place.name} (ID: {place.id})", fg=typer.colors.GREEN)
+
+            typer.secho(f"\n✓ Created {len(created_places)} places\n", fg=typer.colors.GREEN, bold=True)
+
+            # Step 3: Create place history
+            typer.secho("Step 3: Creating place history...\n", fg=typer.colors.CYAN, bold=True)
+
+            # Add 20+ history entries for each user
+            history_count = 0
+            for user_idx, user in enumerate(created_users):
+                user_history_count = 0
+                # Each user visits 20+ different places
+                for place_idx, _ in enumerate(created_places[:25]):  # First 25 places
+                    # Offset the places each user visits for variety
+                    offset = (user_idx * 5) % len(created_places)
+                    place_to_visit = created_places[(place_idx + offset) % len(created_places)]
+
+                    await places_history_dal.add_new_place(user.email, place_to_visit.id)
+                    user_history_count += 1
+                    history_count += 1
+
+                typer.secho(
+                    f"  ✓ Added {user_history_count} history entries for {user.name}",
+                    fg=typer.colors.GREEN,
+                )
+
+            typer.secho(f"\n✓ Created {history_count} history entries total\n", fg=typer.colors.GREEN, bold=True)
+
+    try:
+        asyncio.run(seed_database())
+
+        typer.echo(f"\n{'=' * 60}")
+        typer.secho("✓ Database seeded successfully!", fg=typer.colors.GREEN, bold=True)
+        typer.echo(f"{'=' * 60}\n")
+
+        typer.secho("Test User Credentials:", fg=typer.colors.CYAN, bold=True)
+        typer.echo("  Email:     test@example.com")
+        typer.echo("  Name:      Test User")
+        typer.echo("  Google ID: test-google-id-12345\n")
+
+        typer.secho("💡 Tip: Generate a token for this user with:", fg=typer.colors.YELLOW, bold=True)
+        typer.echo("  cli auth token\n")
+
+    except Exception as e:
+        typer.secho(f"\n✗ Error seeding database: {e}\n", fg=typer.colors.RED, bold=True)
+        sys.exit(1)
+
+
 if __name__ == "__main__":
     app()

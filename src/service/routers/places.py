@@ -26,7 +26,11 @@ async def get_places(
     return [
         PlaceResponse(
             place_id=result.places_history.place_id,
+            google_place_id=result.place.google_place_id,
             place_name=result.place.name,
+            address=result.place.address,
+            latitude=result.place.latitude,
+            longitude=result.place.longitude,
             thumbnail_url=result.place.thumbnail_url,
         )
         for result in results
