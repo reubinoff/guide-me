@@ -347,6 +347,7 @@
   font-size: var(--text-sm);
   color: var(--color-text-secondary);
   line-height: 1.5;
+  text-align: start;
 }
 
 .highlightBullet {
@@ -354,6 +355,10 @@
   font-size: 0.6rem;
   margin-top: 5px;
   flex-shrink: 0;
+}
+
+.highlightText {
+  flex: 1;
 }
 
 /* RTL Support */
@@ -366,7 +371,13 @@
 }
 
 :global(html[dir="rtl"]) .highlightItem {
+  flex-direction: row-reverse;
   text-align: right;
+}
+
+:global(html[dir="rtl"]) .highlightText {
+  text-align: right;
+  direction: rtl;
 }
 
 :global(html[dir="rtl"]) .sectionHeader {
@@ -439,8 +450,4 @@
 /* Flip directional icons for RTL */
 :global(html[dir="rtl"]) .mapsButton svg {
   transform: scaleX(-1);
-}
-
-:global(html[dir="rtl"]) .highlightItem {
-  flex-direction: row-reverse;
 }

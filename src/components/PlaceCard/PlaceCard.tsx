@@ -44,7 +44,8 @@ export function PlaceCard({
   onResumeSpeech,
   onStopSpeech
 }: PlaceCardProps) {
-  const { t } = useTranslation()
+  const { t, i18n } = useTranslation()
+  const isRTL = i18n.dir() === 'rtl'
 
   // Format distance with appropriate unit
   const formatDistance = (meters: number) => {
@@ -231,12 +232,12 @@ export function PlaceCard({
                         <motion.li
                           key={idx}
                           className={styles.highlightItem}
-                          initial={{ opacity: 0, x: -10 }}
+                          initial={{ opacity: 0, x: isRTL ? 10 : -10 }}
                           animate={{ opacity: 1, x: 0 }}
                           transition={{ delay: idx * 0.1 }}
                         >
                           <span className={styles.highlightBullet}>◆</span>
-                          {highlight}
+                          <span className={styles.highlightText}>{highlight}</span>
                         </motion.li>
                       ))}
                     </ul>
