@@ -1,7 +1,11 @@
 // API configuration
 const getBaseUrl = () => {
-  // In development or test mode, use localhost:8000
-  if (import.meta.env.MODE === 'development' || import.meta.env.MODE === 'test') {
+  // In development mode, use relative URLs (requests go through Vite proxy)
+  if (import.meta.env.MODE === 'development') {
+    return '';
+  }
+  // In test mode, use localhost:8000 directly
+  if (import.meta.env.MODE === 'test') {
     return 'http://localhost:8000';
   }
   // Otherwise use the environment variable or default production URL
