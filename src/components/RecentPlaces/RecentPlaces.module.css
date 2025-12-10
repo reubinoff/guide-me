@@ -66,12 +66,35 @@
   gap: 0.75rem;
   padding: 0.75rem 1rem;
   color: var(--color-text-secondary);
-  transition: background-color 0.2s ease;
+  transition: background-color 0.2s ease, transform 0.15s ease;
   cursor: default;
+  border: none;
+  background: transparent;
+  width: 100%;
+  text-align: start;
 }
 
 .item:hover {
   background-color: var(--color-bg-hover, rgba(0, 0, 0, 0.05));
+}
+
+.item.clickable {
+  cursor: pointer;
+}
+
+.item.clickable:hover {
+  background-color: var(--color-bg-hover, rgba(0, 0, 0, 0.08));
+  transform: translateX(4px);
+}
+
+.item.clickable:focus {
+  outline: none;
+  background-color: var(--color-bg-hover, rgba(0, 0, 0, 0.08));
+  box-shadow: inset 2px 0 0 var(--color-primary);
+}
+
+.item.clickable:active {
+  transform: translateX(2px);
 }
 
 .itemIcon {
@@ -113,6 +136,14 @@
 
   .item:hover {
     background-color: rgba(255, 255, 255, 0.05);
+  }
+
+  .item.clickable:hover {
+    background-color: rgba(255, 255, 255, 0.08);
+  }
+
+  .item.clickable:focus {
+    background-color: rgba(255, 255, 255, 0.08);
   }
 
   .list::-webkit-scrollbar-thumb {

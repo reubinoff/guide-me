@@ -3,8 +3,8 @@ import { useTranslation } from 'react-i18next'
 import { motion } from 'framer-motion'
 import { Alert, BottomSheet, GuideButton, HamburgerButton, MapBackground, MenuSidebar, PlaceCard, RadiusSlider } from '../../components'
 import { useAuth, useLanguage, usePlaces, useSpeech } from '../../hooks'
-import { fetchPlaceDetails } from '../../api'
-import type { Place, PlaceDetails } from '../../types'
+import { fetchPlaceDetails, type RecentPlace } from '../../api'
+import type { Place, PlaceDetails, PlacesResponse } from '../../types'
 import styles from './HomePage.module.css'
 
 const DEFAULT_RADIUS = 50
@@ -46,6 +46,9 @@ export function HomePage() {
   // Menu state
   const [isMenuOpen, setIsMenuOpen] = useState(false)
 
+  // Selected recent place state (when user clicks on a recent place from the menu)
+  const [selectedRecentPlace, setSelectedRecentPlace] = useState<PlacesResponse | null>(null)
+
   // GenAI expanded state
   const [expandedPlaceId, setExpandedPlaceId] = useState<string | null>(null)
   const [isLoadingDetails, setIsLoadingDetails] = useState(false)
@@ -67,6 +70,8 @@ export function HomePage() {
 
   const handleBack = useCallback(() => {
     reset()
+    // Clear selected recent place
+    setSelectedRecentPlace(null)
     // Stop any ongoing speech
     stop()
     setSpeakingPlaceId(null)
@@ -79,6 +84,8 @@ export function HomePage() {
 
   const handleAlertClose = useCallback(() => {
     reset()
+    // Clear selected recent place
+    setSelectedRecentPlace(null)
     // Stop any ongoing speech
     stop()
     setSpeakingPlaceId(null)
@@ -206,16 +213,55 @@ export function HomePage() {
     setIsMenuOpen((prev) => !prev)
   }, [])
 
+  const handleRecentPlaceClick = useCallback((recentPlace: RecentPlace) => {
+    // Convert RecentPlace to Place format
+    const place: Place = {
+      place_id: recentPlace.google_place_id,
+      name: recentPlace.place_name,
+      category: '',
+      coordinates: {
+        latitude: recentPlace.latitude,
+        longitude: recentPlace.longitude,
+      },
+      address: recentPlace.address,
+      rating: 0,
+      user_ratings_total: 0,
+      distance_meters: 0,
+      vicinity: recentPlace.address,
+      types: [],
+      thumbnail_url: recentPlace.thumbnail_url || '',
+    }
+
+    // Create a synthetic PlacesResponse with just this place
+    const syntheticResponse: PlacesResponse = {
+      query_location: place.coordinates,
+      query_address: place.address,
+      radius_meters: 0,
+      places: [place],
+      total_found: 1,
+    }
+
+    // Close the menu
+    setIsMenuOpen(false)
+
+    // Set the selected recent place to show in BottomSheet
+    setSelectedRecentPlace(syntheticResponse)
+  }, [])
+
   const handleMenuClose = useCallback(() => {
     setIsMenuOpen(false)
   }, [])
 
+  // Use either fetched data or selected recent place
+  const displayData = data || selectedRecentPlace
+  const isShowingRecentPlace = !!selectedRecentPlace && !data
+
   return (
     <div className={styles.container}>
-      <MapBackground blur={data ? 3 : 0} brightness={data ? 0.7 : 0.4} />
+      <MapBackground blur={displayData ? 3 : 0} brightness={displayData ? 0.7 : 0.4} />
 
       {/* Hamburger Menu Button */}
-      {!data && (
+      {!displayData && (
         <HamburgerButton
           isOpen={isMenuOpen}
           onClick={handleMenuToggle}
@@ -232,9 +278,10 @@ export function HomePage() {
         supportedLanguages={supportedLanguages}
         onLanguageChange={changeLanguage}
         onLogout={handleLogout}
+        onRecentPlaceClick={handleRecentPlaceClick}
       />
 
-      {!data && (
+      {!displayData && (
         <div className={styles.overlay}>
           <GuideButton
             key={buttonKey}
@@ -245,7 +292,7 @@ export function HomePage() {
         </div>
       )}
 
-      {!isLoading && !data && (
+      {!isLoading && !displayData && (
         <motion.div
           className={styles.sliderContainer}
           initial={{ opacity: 0, y: 20 }}
@@ -261,19 +308,19 @@ export function HomePage() {
 
       {/* Bottom Sheet for results */}
       <BottomSheet
-        isOpen={!!data}
+        isOpen={!!displayData}
         onClose={handleBack}
-        title={data ? t('home.foundPlaces', { count: data.total_found }) : undefined}
-        subtitle={data?.query_address}
+        title={displayData ? (isShowingRecentPlace ? displayData.places[0]?.name : t('home.foundPlaces', { count: displayData.total_found })) : undefined}
+        subtitle={displayData?.query_address}
       >
-        {data && (
+        {displayData && (
           <ul className={styles.placesList}>
-            {data.places.map((place, index) => (
+            {displayData.places.map((place, index) => (
               <PlaceCard
                 key={place.place_id}
                 place={place}
                 index={index}
-                radiusMeters={data.radius_meters}
+                radiusMeters={displayData.radius_meters || 1000}
                 onGenAI={handleGenAI}
                 onPlayGuide={handlePlayGuide}
                 onWiki={handleWiki}

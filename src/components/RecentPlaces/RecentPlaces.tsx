@@ -1,12 +1,17 @@
 import { useEffect } from "react";
 import { useTranslation } from "react-i18next";
 import { Clock } from "lucide-react";
+import type { RecentPlace } from "../../api";
 import { useRecentPlaces } from "../../hooks";
 import { Skeleton } from "../Skeleton";
 import { EmptyState } from "../EmptyState";
 import styles from "./RecentPlaces.module.css";
 
-export function RecentPlaces() {
+interface RecentPlacesProps {
+  onPlaceClick?: (place: RecentPlace) => void;
+}
+
+export function RecentPlaces({ onPlaceClick }: RecentPlacesProps) {
   const { t } = useTranslation();
   const { places, isLoading, error, fetchPlaces } = useRecentPlaces();
 
@@ -68,7 +73,19 @@ export function RecentPlaces() {
           const placeholderUrl = `https://placehold.co/40x40/000000/FFFFFF/svg?text=${encodeURIComponent(firstLetter)}`;
 
           return (
-            <li key={place.place_id} className={styles.item}>
+            <li
+              key={place.place_id}
+              className={`${styles.item} ${onPlaceClick ? styles.clickable : ""}`}
+              onClick={() => onPlaceClick?.(place)}
+              onKeyDown={(e) => {
+                if (e.key === "Enter" || e.key === " ") {
+                  e.preventDefault();
+                  onPlaceClick?.(place);
+                }
+              }}
+              tabIndex={onPlaceClick ? 0 : undefined}
+              role={onPlaceClick ? "button" : undefined}
+            >
               <img
                 src={place.thumbnail_url || placeholderUrl}
                 alt={place.place_name}

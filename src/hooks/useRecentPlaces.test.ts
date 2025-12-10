@@ -5,9 +5,30 @@ import type { RecentPlace } from '../api'
 
 describe('useRecentPlaces', () => {
   const mockRecentPlaces: RecentPlace[] = [
-    { place_id: 1, place_name: 'Place 1' },
-    { place_id: 2, place_name: 'Place 2' },
-    { place_id: 3, place_name: 'Place 3' },
+    {
+      place_id: 1,
+      google_place_id: 'google-place-1',
+      place_name: 'Place 1',
+      address: 'Address 1',
+      latitude: 48.8584,
+      longitude: 2.2945,
+    },
+    {
+      place_id: 2,
+      google_place_id: 'google-place-2',
+      place_name: 'Place 2',
+      address: 'Address 2',
+      latitude: 48.8606,
+      longitude: 2.3376,
+    },
+    {
+      place_id: 3,
+      google_place_id: 'google-place-3',
+      place_name: 'Place 3',
+      address: 'Address 3',
+      latitude: 48.8738,
+      longitude: 2.2950,
+    },
   ]
 
   beforeEach(() => {

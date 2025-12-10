@@ -1,5 +1,5 @@
 import { describe, it, expect, vi, beforeEach } from 'vitest'
-import { render, screen, waitFor } from '@testing-library/react'
+import { render, screen, waitFor, fireEvent } from '@testing-library/react'
 import { RecentPlaces } from './RecentPlaces'
 import type { RecentPlace } from '../../api'
 
@@ -19,9 +19,30 @@ import { useRecentPlaces } from '../../hooks/useRecentPlaces'
 
 describe('RecentPlaces', () => {
   const mockRecentPlaces: RecentPlace[] = [
-    { place_id: 1, place_name: 'Eiffel Tower' },
-    { place_id: 2, place_name: 'Louvre Museum' },
-    { place_id: 3, place_name: 'Arc de Triomphe' },
+    {
+      place_id: 1,
+      google_place_id: 'google-place-1',
+      place_name: 'Eiffel Tower',
+      address: 'Paris, France',
+      latitude: 48.8584,
+      longitude: 2.2945,
+    },
+    {
+      place_id: 2,
+      google_place_id: 'google-place-2',
+      place_name: 'Louvre Museum',
+      address: 'Paris, France',
+      latitude: 48.8606,
+      longitude: 2.3376,
+    },
+    {
+      place_id: 3,
+      google_place_id: 'google-place-3',
+      place_name: 'Arc de Triomphe',
+      address: 'Paris, France',
+      latitude: 48.8738,
+      longitude: 2.2950,
+    },
   ]
 
   beforeEach(() => {
@@ -162,6 +183,61 @@ describe('RecentPlaces', () => {
     listItems.forEach((item) => {
       const image = item.querySelector('img')
       expect(image).toBeInTheDocument()
+    })
+  })
+
+  it('should call onPlaceClick when a place is clicked', () => {
+    const mockOnPlaceClick = vi.fn()
+    vi.mocked(useRecentPlaces).mockReturnValue({
+      places: mockRecentPlaces,
+      isLoading: false,
+      error: null,
+      fetchPlaces: vi.fn(),
+      reset: vi.fn(),
+    })
+
+    render(<RecentPlaces onPlaceClick={mockOnPlaceClick} />)
+
+    const firstPlace = screen.getByText('Eiffel Tower')
+    fireEvent.click(firstPlace.closest('li')!)
+
+    expect(mockOnPlaceClick).toHaveBeenCalledTimes(1)
+    expect(mockOnPlaceClick).toHaveBeenCalledWith(mockRecentPlaces[0])
+  })
+
+  it('should make items clickable when onPlaceClick is provided', () => {
+    vi.mocked(useRecentPlaces).mockReturnValue({
+      places: mockRecentPlaces,
+      isLoading: false,
+      error: null,
+      fetchPlaces: vi.fn(),
+      reset: vi.fn(),
+    })
+
+    const { container } = render(<RecentPlaces onPlaceClick={vi.fn()} />)
+
+    const listItems = container.querySelectorAll('li')
+    listItems.forEach((item) => {
+      expect(item).toHaveAttribute('role', 'button')
+      expect(item).toHaveAttribute('tabIndex', '0')
+    })
+  })
+
+  it('should not make items clickable when onPlaceClick is not provided', () => {
+    vi.mocked(useRecentPlaces).mockReturnValue({
+      places: mockRecentPlaces,
+      isLoading: false,
+      error: null,
+      fetchPlaces: vi.fn(),
+      reset: vi.fn(),
+    })
+
+    const { container } = render(<RecentPlaces />)
+
+    const listItems = container.querySelectorAll('li')
+    listItems.forEach((item) => {
+      expect(item).not.toHaveAttribute('role')
+      expect(item).not.toHaveAttribute('tabIndex')
     })
   })
 })

@@ -2,6 +2,7 @@ import { useEffect } from 'react'
 import { motion, AnimatePresence } from 'framer-motion'
 import { LogOut, Globe } from 'lucide-react'
 import { useTranslation } from 'react-i18next'
+import type { RecentPlace } from '../../api'
 import type { User } from '../../types'
 import type { SupportedLanguage } from '../../i18n'
 import { isRtlLanguage } from '../../i18n'
@@ -16,6 +17,7 @@ interface MenuSidebarProps {
   supportedLanguages: readonly SupportedLanguage[]
   onLanguageChange: (lang: SupportedLanguage) => void
   onLogout: () => void
+  onRecentPlaceClick?: (place: RecentPlace) => void
 }
 
 const languageNames: Record<SupportedLanguage, string> = {
@@ -31,6 +33,7 @@ export function MenuSidebar({
   supportedLanguages,
   onLanguageChange,
   onLogout,
+  onRecentPlaceClick,
 }: MenuSidebarProps) {
   const { t } = useTranslation()
   const isRtl = isRtlLanguage(currentLanguage)
@@ -136,7 +139,7 @@ export function MenuSidebar({
               <div className={styles.divider} />
 
               {/* Recent Places */}
-              <RecentPlaces />
+              <RecentPlaces onPlaceClick={onRecentPlaceClick} />
 
               {/* Divider */}
               <div className={styles.divider} />

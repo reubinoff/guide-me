@@ -13,7 +13,11 @@ interface FetchPlaceDetailsParams {
 
 export interface RecentPlace {
   place_id: number;
+  google_place_id: string;
   place_name: string;
+  address: string;
+  latitude: number;
+  longitude: number;
   thumbnail_url?: string;
 }
 
