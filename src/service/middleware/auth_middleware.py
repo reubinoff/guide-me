@@ -1,5 +1,5 @@
 import logfire
-from fastapi import Depends, HTTPException, status
+from fastapi import Depends, HTTPException, Request, status
 from fastapi.security import HTTPAuthorizationCredentials, HTTPBearer
 
 from service.config import ServiceConfig, get_config
@@ -7,14 +7,24 @@ from service.logic.auth import verify_jwt_token
 from service.models.auth import JWTPayload
 
 # HTTPBearer security scheme for extracting Bearer tokens
-security = HTTPBearer()
+# Set auto_error=False to allow checking cookies when header is missing
+security = HTTPBearer(auto_error=False)
 
 
 async def get_current_user(
-    credentials: HTTPAuthorizationCredentials = Depends(security),
+    request: Request,
+    credentials: HTTPAuthorizationCredentials | None = Depends(security),
     config: ServiceConfig = Depends(get_config),
 ) -> JWTPayload:
-    token = credentials.credentials
+    token = None
+
+    # 1. Try to get token from Authorization header
+    if credentials:
+        token = credentials.credentials
+
+    # 2. If no header, try to get from HTTP-only cookie
+    if not token:
+        token = request.cookies.get("access_token")
 
     if not token:
         raise HTTPException(

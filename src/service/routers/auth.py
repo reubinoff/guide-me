@@ -33,6 +33,7 @@ from service.models.auth import (
 )
 
 GOOGLE_URL = "https://accounts.google.com/o/oauth2/v2/auth"
+COOKIE_AUTH_PLACEHOLDER = "cookie-auth"
 
 auth_router = APIRouter(prefix="/auth", tags=["auth"])
 
@@ -187,9 +188,14 @@ async def refresh_tokens(
     # Get device info for the new token
     device_info = request.headers.get("User-Agent", "Unknown")
 
+    # Get refresh token from body or fallback to cookie
+    refresh_token = body.refresh_token
+    if not refresh_token or refresh_token == COOKIE_AUTH_PLACEHOLDER:
+        refresh_token = request.cookies.get("refresh_token", "")
+
     try:
         token_pair = await verify_and_rotate_refresh_token(
-            token=body.refresh_token,
+            token=refresh_token,
             refresh_tokens_dal=service_dal.refresh_tokens_dal,
             users_dal=service_dal.users_dal,
             jwt_config=config.jwt,
@@ -273,6 +279,11 @@ async def logout(
 
     reason = "logout_all" if body.all_devices else "user_logout"
 
+    # Get refresh token from body or fallback to cookie
+    refresh_token = body.refresh_token
+    if not refresh_token or refresh_token == COOKIE_AUTH_PLACEHOLDER:
+        refresh_token = request.cookies.get("refresh_token", "")
+
     try:
         # Parse the token to get the family if we're not revoking all
         if body.all_devices:
@@ -288,7 +299,7 @@ async def logout(
             # Revoke only the current device's token family
             # Find the token to identify the family
             token_record = await find_token_by_value(
-                body.refresh_token,
+                refresh_token,
                 service_dal.refresh_tokens_dal,
             )
 
