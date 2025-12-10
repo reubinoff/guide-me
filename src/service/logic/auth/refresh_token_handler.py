@@ -190,7 +190,11 @@ async def verify_and_rotate_refresh_token(
     Flow:
     1. Find all tokens and check if token matches any hash
     2. If token not found: Return 401 (token invalid or already rotated)
-    3. If token is revoked: TOKEN THEFT DETECTED - revoke entire family, return 401
+    3. If token is revoked:
+       a. If revoked due to "rotation" AND within grace period: Find latest active token
+          in the family and return new tokens based on it (handles edge cases like
+          page reload during token refresh)
+       b. Otherwise: TOKEN THEFT DETECTED - revoke entire family, return 401
     4. If token is expired: Revoke token, return 401
     5. Token is valid:
        - Mark current token as used
@@ -223,16 +227,94 @@ async def verify_and_rotate_refresh_token(
         logfire.warn("Refresh token not found or already rotated")
         raise TokenNotFoundError("Invalid refresh token")
 
-    # Check if token is revoked - THEFT DETECTION
+    # Check if token is revoked
     if token_record.revoked_at is not None:
-        # Someone tried to use a revoked token!
-        # This indicates the token was stolen and used after the legitimate user rotated it
+        # Token is revoked - check if we're within the grace period for rotation
+        # This handles edge cases like page reload during token refresh (PWA service worker updates)
+        grace_period = timedelta(seconds=jwt_config.rotation_grace_period_seconds)
+        time_since_revocation = datetime.now(UTC) - token_record.revoked_at
+
+        if token_record.revoked_reason == "rotation" and time_since_revocation <= grace_period:
+            # Within grace period - this is likely a client that didn't receive the new token
+            # (e.g., page reloaded during refresh due to service worker update)
+            logfire.info(
+                "Revoked token used within grace period, finding latest active token",
+                extra={
+                    "user_id": token_record.user_id,
+                    "token_family": str(token_record.token_family),
+                    "seconds_since_revocation": time_since_revocation.total_seconds(),
+                },
+            )
+
+            # Find the latest active token in the same family
+            latest_token = await refresh_tokens_dal.get_latest_active_token_in_family(token_record.token_family)
+
+            if latest_token is not None:
+                # Found an active token in the family - use it to generate new tokens
+                # We need to rotate this token as well (the client is now using this session)
+                await refresh_tokens_dal.mark_token_used(latest_token.id)
+                await refresh_tokens_dal.revoke_token(latest_token.id, reason="rotation")
+
+                # Create new refresh token in the same family
+                new_refresh_token, new_token_record = await create_refresh_token_entry(
+                    user_id=latest_token.user_id,
+                    refresh_tokens_dal=refresh_tokens_dal,
+                    jwt_config=jwt_config,
+                    device_info=device_info or latest_token.device_info,
+                    token_family=latest_token.token_family,
+                )
+
+                # Get user info and create new access token
+                user = await users_dal.get_user_by_id(latest_token.user_id)
+                if user is None:
+                    raise TokenNotFoundError("User not found for token")
+
+                user_info = GoogleUserInfo(
+                    email=user.email,
+                    name=user.name,
+                    google_id=user.google_id,
+                    picture=user.picture,
+                    email_verified=True,
+                )
+
+                access_token = create_jwt_token(user_info, jwt_config, user_id=user.id)
+
+                logfire.info(
+                    "Token recovered via grace period mechanism",
+                    extra={
+                        "user_id": latest_token.user_id,
+                        "token_family": str(latest_token.token_family),
+                    },
+                )
+
+                # Format refresh token with ID prefix for lookup
+                formatted_refresh_token = f"{new_token_record.id}.{new_refresh_token}"
+
+                return TokenPair(
+                    access_token=access_token,
+                    refresh_token=formatted_refresh_token,
+                    expires_in=jwt_config.access_token_expiration_minutes * 60,
+                )
+
+            # No active token found in family - fall through to theft detection
+            logfire.warn(
+                "Grace period token reuse but no active token in family",
+                extra={
+                    "user_id": token_record.user_id,
+                    "token_family": str(token_record.token_family),
+                },
+            )
+
+        # Outside grace period or not a rotation revocation - treat as theft
         logfire.error(
             "SECURITY ALERT: Revoked refresh token used - potential theft detected",
             extra={
                 "user_id": token_record.user_id,
                 "token_family": str(token_record.token_family),
                 "revoked_reason": token_record.revoked_reason,
+                "seconds_since_revocation": (
+                    (datetime.now(UTC) - token_record.revoked_at).total_seconds() if token_record.revoked_at else None
+                ),
             },
         )
         # Revoke entire token family
@@ -260,7 +342,7 @@ async def verify_and_rotate_refresh_token(
     await refresh_tokens_dal.revoke_token(token_record.id, reason="rotation")
 
     # 3. Create new refresh token in the same family
-    new_refresh_token, _ = await create_refresh_token_entry(
+    new_refresh_token, new_token_record = await create_refresh_token_entry(
         user_id=token_record.user_id,
         refresh_tokens_dal=refresh_tokens_dal,
         jwt_config=jwt_config,
@@ -292,9 +374,12 @@ async def verify_and_rotate_refresh_token(
         },
     )
 
+    # Format refresh token with ID prefix for lookup
+    formatted_refresh_token = f"{new_token_record.id}.{new_refresh_token}"
+
     return TokenPair(
         access_token=access_token,
-        refresh_token=new_refresh_token,
+        refresh_token=formatted_refresh_token,
         expires_in=jwt_config.access_token_expiration_minutes * 60,  # Convert to seconds
     )
 

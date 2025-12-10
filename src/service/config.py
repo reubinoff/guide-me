@@ -137,6 +137,11 @@ class JWTConfig(BaseSettings):
     access_token_expiration_minutes: int = Field(60, description="Access token expiration in minutes (default 1 hour)")
     refresh_token_expiration_days: int = Field(90, description="Refresh token expiration in days (default 90 days)")
     refresh_token_length: int = Field(64, description="Refresh token length in bytes (URL-safe random)")
+    # Grace period for token rotation - allows old token to be reused if client didn't receive new token
+    # This handles edge cases like page reload during token refresh (e.g., PWA service worker updates)
+    rotation_grace_period_seconds: int = Field(
+        30, description="Grace period in seconds after token rotation during which old token is still valid"
+    )
 
     model_config = SettingsConfigDict(
         env_prefix="JWT_",

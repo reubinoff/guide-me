@@ -201,3 +201,33 @@ class RefreshTokensDAL:
         if token is None:
             return True  # Treat non-existent tokens as expired
         return token.expires_at < datetime.now(UTC)
+
+    async def get_latest_active_token_in_family(
+        self,
+        family_id: UUID,
+    ) -> RefreshTokensTable | None:
+        """
+        Get the most recently created active (non-revoked, non-expired) token in a family.
+
+        Used for grace period handling during token rotation - if an old token is used
+        within the grace period after rotation, we can find and use the newer token.
+
+        Args:
+            family_id: The token family ID
+
+        Returns:
+            The latest active token in the family, or None if no active token exists
+        """
+        now = datetime.now(UTC)
+        result = await self.session.exec(
+            select(RefreshTokensTable)
+            .where(
+                and_(
+                    RefreshTokensTable.token_family == family_id,
+                    RefreshTokensTable.revoked_at.is_(None),  # type: ignore[union-attr]
+                    RefreshTokensTable.expires_at > now,
+                )
+            )
+            .order_by(RefreshTokensTable.created_at.desc())  # type: ignore[union-attr]
+        )
+        return result.first()
