@@ -178,14 +178,6 @@ async def refresh_tokens(
 ) -> JSONResponse:
     """
     Refresh access token using a valid refresh token.
-
-    This endpoint implements token rotation - the old refresh token is
-    invalidated and a new one is issued.
-
-    Returns new tokens both in HTTP-only cookies (for browser security)
-    and in the JSON body (for API clients).
-
-    Rate limited to prevent brute force attacks.
     """
     # Apply rate limiting
     await check_refresh_rate_limit(request, config.rate_limit)

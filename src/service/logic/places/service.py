@@ -28,20 +28,22 @@ class GoogleMapsService:
             max_results=self.cfg.max_results_per_location,
         )
 
-    async def reverse_geocode(self, coordinates: Coordinates) -> GeocodingResult:
+    async def reverse_geocode(self, coordinates: Coordinates, language_code: str | None = None) -> GeocodingResult:
         with logfire.span(
             "reverse_geocode",
             latitude=coordinates.latitude,
             longitude=coordinates.longitude,
+            language=language_code,
         ):
             try:
                 logfire.debug(
                     "Calling Google Geocoding API",
                     lat=coordinates.latitude,
                     lng=coordinates.longitude,
+                    language=language_code,
                 )
 
-                result = await self.places_client.reverse_geocode(coordinates)
+                result = await self.places_client.reverse_geocode(coordinates, language_code)
 
                 results = result.get("results", [])
                 if not results:
@@ -75,17 +77,19 @@ class GoogleMapsService:
         self,
         coordinates: Coordinates,
         radius: RadiusType = get_config().google_maps.radius_in_meters,
+        language_code: str | None = None,
     ) -> NearbySearchResult:
         try:
-            geocoding = await self.reverse_geocode(coordinates)
+            geocoding = await self.reverse_geocode(coordinates, language_code)
 
             logfire.debug(
                 "Searching for nearby places",
                 address=geocoding.address.formatted_address,
                 types=self.cfg.default_place_types,
+                language=language_code,
             )
 
-            all_places = await self._search_all_place_types(coordinates, radius)
+            all_places = await self._search_all_place_types(coordinates, radius, language_code)
 
             filtered_places = self._filter_excluded_types(all_places)
 
@@ -117,7 +121,9 @@ class GoogleMapsService:
             logfire.exception("Error finding nearby places", error=str(e))
             raise PlacesSearchError(f"Failed to find nearby places: {e}") from e
 
-    async def _search_all_place_types(self, coordinates: Coordinates, radius: RadiusType) -> list[PlaceDetails]:
+    async def _search_all_place_types(
+        self, coordinates: Coordinates, radius: RadiusType, language_code: str | None = None
+    ) -> list[PlaceDetails]:
         all_places: list[PlaceDetails] = []
 
         result = await self.places_client.search_nearby(
@@ -126,6 +132,7 @@ class GoogleMapsService:
             included_types=self.cfg.default_place_types,
             excluded_types=self.cfg.excluded_place_types,
             max_results=self.cfg.max_results_per_location,
+            language_code=language_code,
         )
 
         places_data = result.get("places", [])

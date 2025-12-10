@@ -169,3 +169,41 @@ async def test_get_photo_url_format(google_maps_service: GoogleMapsService):
     url_with_height = google_maps_service.places_client.get_photo_url(photo_name, max_width=400, max_height=300)
     assert "maxWidthPx=400" in url_with_height
     assert "maxHeightPx=300" in url_with_height
+
+
+@pytest.mark.asyncio
+async def test_search_nearby_with_language_code(google_maps_service: GoogleMapsService, test_coordinates: Coordinates):
+    """Test that language_code parameter is accepted and passed through."""
+    result = await google_maps_service.places_client.search_nearby(
+        coordinates=test_coordinates,
+        radius=1000,
+        included_types=["restaurant"],
+        excluded_types=set(),
+        max_results=20,
+        language_code="es",
+    )
+
+    assert "places" in result
+    assert len(result["places"]) > 0
+
+
+@pytest.mark.asyncio
+async def test_find_nearby_places_with_language(google_maps_service: GoogleMapsService, test_coordinates: Coordinates):
+    """Test that language parameter works end-to-end in find_nearby_places."""
+    result = await google_maps_service.find_nearby_places(test_coordinates, language_code="fr")
+
+    assert result is not None
+    assert result.query_location == test_coordinates
+    assert result.query_address is not None
+    assert len(result.places) > 0
+
+
+@pytest.mark.asyncio
+async def test_reverse_geocode_with_language(google_maps_service: GoogleMapsService, test_coordinates: Coordinates):
+    """Test that language parameter works for reverse geocoding."""
+    result = await google_maps_service.reverse_geocode(test_coordinates, language_code="de")
+
+    assert result is not None
+    assert result.coordinates == test_coordinates
+    assert result.address is not None
+    assert result.address.formatted_address is not None

@@ -71,8 +71,9 @@ class PlacesClient:
         included_types: list[str],
         excluded_types: set[str],
         max_results: int = 20,
+        language_code: str | None = None,
     ) -> dict:
-        logfire.info("Starting search nearby", types_count=len(included_types), radius=radius)
+        logfire.info("Starting search nearby", types_count=len(included_types), radius=radius, language=language_code)
 
         request = SearchNearbyRequest.from_coordinates(
             coordinates=coordinates,
@@ -80,6 +81,7 @@ class PlacesClient:
             included_types=included_types,
             excluded_types=excluded_types,
             max_results=max_results,
+            language_code=language_code,
         )
 
         headers = SearchNearbyHeaders(
@@ -104,11 +106,13 @@ class PlacesClient:
         return result
 
     @logfire.instrument("places_api_get_details")  # ignore: misc
-    async def get_place_details(self, place_id: str, fields: list[str] | None = None) -> dict:
+    async def get_place_details(
+        self, place_id: str, fields: list[str] | None = None, language_code: str | None = None
+    ) -> dict:
         if fields is None:
             fields = ["id", "displayName", "photos"]
 
-        logfire.info("Getting place details", place_id=place_id, fields=fields)
+        logfire.info("Getting place details", place_id=place_id, fields=fields, language=language_code)
 
         headers = PlaceDetailsHeaders(
             api_key=self.api_key,
@@ -116,6 +120,9 @@ class PlacesClient:
         )
 
         url = f"{self.BASE_URL}/{place_id}"
+
+        if language_code:
+            url = f"{url}?languageCode={language_code}"
 
         logfire.debug("Places API Place Details request", place_id=place_id, fields=fields)
 
@@ -131,17 +138,21 @@ class PlacesClient:
         return result
 
     @logfire.instrument("geocoding_api_reverse_geocode")
-    async def reverse_geocode(self, coordinates: Coordinates) -> dict[str, Any]:
+    async def reverse_geocode(self, coordinates: Coordinates, language_code: str | None = None) -> dict[str, Any]:
         logfire.info(
             "Starting reverse geocoding",
             lat=coordinates.latitude,
             lng=coordinates.longitude,
+            language=language_code,
         )
 
         params = {
             "latlng": f"{coordinates.latitude},{coordinates.longitude}",
             "key": self.api_key,
         }
+
+        if language_code:
+            params["language"] = language_code
 
         result = await self._make_request(
             method="GET",
