@@ -25,10 +25,7 @@ async def get_street_address(
     coordinates = Coordinates(latitude=latitude, longitude=longitude)
     google_maps_service = GoogleMapsService()
 
-    # Convert ISO 639-1 language code to Google's format if provided
-    google_language = language_alpha2_to_google_code(LanguageAlpha2(language)) if language else None
-
-    geocoding_result = await google_maps_service.reverse_geocode(coordinates, google_language)
+    geocoding_result = await google_maps_service.reverse_geocode(coordinates, language)
     return geocoding_result
 
 
