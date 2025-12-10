@@ -370,9 +370,14 @@
   text-align: right;
 }
 
+:global(html[dir="rtl"]) .highlightsList {
+  align-items: flex-end;
+}
+
 :global(html[dir="rtl"]) .highlightItem {
   flex-direction: row-reverse;
   text-align: right;
+  width: 100%;
 }
 
 :global(html[dir="rtl"]) .highlightText {
