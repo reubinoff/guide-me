@@ -241,6 +241,11 @@ export function AuthProvider({ children }: AuthProviderProps) {
     await setTokens(newToken, null)
   }, [setTokens])
 
+  // Update user information
+  const updateUser = useCallback((updatedUser: User) => {
+    setUser(updatedUser)
+  }, [])
+
   const value: AuthContextType = useMemo(
     () => ({
       user,
@@ -251,8 +256,9 @@ export function AuthProvider({ children }: AuthProviderProps) {
       logout,
       setToken,
       setTokens,
+      updateUser,
     }),
-    [user, token, isLoading, isSettingToken, login, logout, setToken, setTokens]
+    [user, token, isLoading, isSettingToken, login, logout, setToken, setTokens, updateUser]
   )
 
   return <AuthContext.Provider value={value}>{children}</AuthContext.Provider>

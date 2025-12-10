@@ -84,6 +84,9 @@
   border-radius: 3px;
   box-shadow: 0 0 12px rgba(255, 107, 91, 0.4);
   transition: width 0.1s ease-out;
+  position: absolute;
+  left: 0;
+  top: 0;
 }
 
 .slider {
@@ -213,12 +216,22 @@
 }
 
 :global(html[dir="rtl"]) .trackFill {
-  margin-left: auto;
-  margin-right: 0;
+  /* In RTL, the fill should grow from right to left */
+  left: auto;
+  right: 0;
+  /* Flip the gradient to match RTL direction */
+  background: linear-gradient(270deg, #FF6B5B 0%, #EA580C 100%);
 }
 
-:global(html[dir="rtl"]) .trackBackground {
-  transform: scaleX(-1);
+:global(html[dir="rtl"]) .trackBackground::before {
+  /* Flip tick marks for RTL */
+  background-image: repeating-linear-gradient(
+    270deg,
+    rgba(255, 255, 255, 0.1) 0px,
+    rgba(255, 255, 255, 0.1) 1px,
+    transparent 1px,
+    transparent 25px
+  );
 }
 
 :global(html[dir="rtl"]) .range {

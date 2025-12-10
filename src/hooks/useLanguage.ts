@@ -6,7 +6,7 @@ import { useAuth } from './useAuth'
 
 export function useLanguage() {
   const { i18n } = useTranslation()
-  const { token, user } = useAuth()
+  const { token, user, updateUser } = useAuth()
 
   const currentLanguage = i18n.language as SupportedLanguage
   const isRtl = isRtlLanguage(currentLanguage)
@@ -33,13 +33,15 @@ export function useLanguage() {
     // Update backend if user is authenticated
     if (token && user) {
       try {
-        await updateUserLanguage(token, lang)
+        const updatedUser = await updateUserLanguage(token, lang)
+        // Update the user state with the server response
+        updateUser(updatedUser)
       } catch (error) {
         console.error('Failed to update language preference on backend:', error)
         // UI language is already changed, so we don't revert
       }
     }
-  }, [i18n, token, user])
+  }, [i18n, token, user, updateUser])
 
   // Toggle between English and Hebrew
   const toggleLanguage = useCallback(() => {

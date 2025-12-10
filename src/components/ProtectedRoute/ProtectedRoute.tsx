@@ -16,12 +16,12 @@ export function ProtectedRoute({ children }: ProtectedRouteProps) {
     return <Navigate to="/login" replace />
   }
 
-  const { isAuthenticated, isLoading, user, token } = authContext
-  console.log('[ProtectedRoute] Auth state:', { isAuthenticated, isLoading, hasUser: !!user, hasToken: !!token })
+  const { isAuthenticated, isLoading } = authContext
+  // console.log('[ProtectedRoute] Auth state:', { isAuthenticated, isLoading })
 
   // Show loading state while checking authentication
   if (isLoading) {
-    console.log('[ProtectedRoute] Loading...')
+    // console.log('[ProtectedRoute] Loading...')
     return (
       <div className={styles.container}>
         <MapBackground blur={2} brightness={0.5} />
@@ -39,7 +39,7 @@ export function ProtectedRoute({ children }: ProtectedRouteProps) {
   }
 
   // Render protected content if authenticated
-  console.log('[ProtectedRoute] Authenticated, rendering children')
+  // console.log('[ProtectedRoute] Authenticated, rendering children')
   return <>{children}</>
 }
 

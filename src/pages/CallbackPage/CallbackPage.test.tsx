@@ -30,6 +30,7 @@ describe('CallbackPage', () => {
     logout: vi.fn(),
     setToken: mockSetToken,
     setTokens: mockSetTokens,
+    updateUser: vi.fn(),
     ...overrides,
   })
 
