@@ -1,0 +1,53 @@
+from datetime import UTC, datetime
+
+from pydantic_extra_types.language_code import LanguageAlpha2
+from sqlmodel import select
+from sqlmodel.ext.asyncio.session import AsyncSession
+
+from service.db.tables.gen_ai_results import GenAiResultsTable
+from service.logic.genai.models import PlaceDetailsAiResponse
+
+
+class GenAiDAL:
+    def __init__(self, session: AsyncSession) -> None:
+        self.session = session
+
+    async def add_new_result(
+        self, place_id: int, ai_response: PlaceDetailsAiResponse, language: LanguageAlpha2
+    ) -> GenAiResultsTable:
+        result_db = GenAiResultsTable(
+            place_id=place_id,
+            summary=ai_response.summary,
+            highlights=ai_response.highlights,
+            language=language,
+        )
+        self.session.add(result_db)
+        await self.session.commit()
+        await self.session.refresh(result_db)
+        return result_db
+
+    async def get_result_by_place_id(self, place_id: int, language: LanguageAlpha2) -> GenAiResultsTable | None:
+        result = await self.session.exec(
+            select(GenAiResultsTable).where(
+                GenAiResultsTable.place_id == place_id,
+                GenAiResultsTable.language == language,
+                GenAiResultsTable.deleted_at.is_(None),  # type: ignore[union-attr]
+            )
+        )
+        return result.first()
+
+    async def invalidate_result_by_place_id(self, place_id: int) -> int:
+        result = await self.session.exec(
+            select(GenAiResultsTable).where(
+                GenAiResultsTable.place_id == place_id,
+                GenAiResultsTable.deleted_at.is_(None),  # type: ignore[union-attr]
+            )
+        )
+        rows = result.all()
+        invalidated_count = 0
+        for row in rows:
+            row.deleted_at = datetime.now(UTC)
+            self.session.add(row)
+            invalidated_count += 1
+        await self.session.commit()
+        return invalidated_count
