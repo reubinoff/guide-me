@@ -7,6 +7,7 @@ from pydantic_ai import ModelSettings
 from pydantic_extra_types.language_code import LanguageAlpha2
 
 from service.config import get_config
+from service.db.service_dal import ServiceDAL
 from service.db.tables import PlacesTable
 from service.logic.genai.models import PlaceDetailsAiResponse, VerboseLevel
 from service.logic.genai.templates.template_index import Templates, get_template
@@ -20,11 +21,12 @@ DEFAULT_RECOMMENDED_DURATION_MINUTES = 2
 
 
 class GenAiAgentGuide:
-    def __init__(self) -> None:
+    def __init__(self, service_dal: ServiceDAL) -> None:
         self.cfg = get_config()
         self._default_model_settings: ModelSettings = {
             "max_tokens": self.cfg.azure.openai_max_tokens,
         }
+        self.service_dal = service_dal
 
     async def get_place_details(self, place: PlacesTable, preferred_language: LanguageAlpha2) -> PlaceDetailsAiResponse:
         prompt = self._build_prompt(place, preferred_language)
@@ -35,6 +37,7 @@ class GenAiAgentGuide:
             result = await agent.run(
                 user_prompt=prompt, model_settings=self._default_model_settings, output_type=PlaceDetailsAiResponse
             )
+            await self.service_dal.gen_ai_dal.add_new_result(place.id, result.output, preferred_language)
         except Exception as exc:
             logfire.exception("Azure GenAI place details request failed")
             raise GenAiServiceError("Failed to generate place details") from exc

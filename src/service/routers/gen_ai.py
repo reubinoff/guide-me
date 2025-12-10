@@ -1,3 +1,4 @@
+import logfire
 from fastapi import APIRouter, Depends
 
 from service.db.service_dal import service_dal_depends
@@ -19,12 +20,24 @@ async def get_place_details(
     service_dal: service_dal_depends,
     current_user: JWTPayload = Depends(get_current_user),
 ) -> PlaceDetailsAiResponse:
+    logfire.info("Getting place details", user_email=current_user.email, google_place_id=request.google_place_id)
     place = await service_dal.places_dal.get_place_by_google_place_id(request.google_place_id)
     if place is None:
         raise PlaceNotFoundError(request.google_place_id)
     user = await service_dal.users_dal.get_user_by_id(current_user.user_id)
     if user is None:
         raise UserNotFoundError(current_user.user_id)
-    res = await GenAiAgentGuide().get_place_details(place, user.preferred_language)
+
+    result = await service_dal.gen_ai_dal.get_result_by_place_id(place.id, user.preferred_language)
+    if result is not None:
+        logfire.info(
+            "Returning cached place details", user_email=current_user.email, google_place_id=request.google_place_id
+        )
+        return PlaceDetailsAiResponse(
+            summary=result.summary,
+            highlights=result.highlights,
+        )
+    logfire.info("Generating new place details", user_email=current_user.email, google_place_id=request.google_place_id)
+    res = await GenAiAgentGuide(service_dal).get_place_details(place, user.preferred_language)
     await service_dal.places_history_dal.add_new_place(current_user.email, place.id)
     return res

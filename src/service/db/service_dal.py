@@ -5,6 +5,7 @@ from fastapi import Depends
 from sqlmodel.ext.asyncio.session import AsyncSession
 
 from service.config import get_config
+from service.db.gwn_ai_dal import GenAiDAL
 from service.db.places_dal import PlacesDAL
 from service.db.places_history_dal import PlacesHistoryDAL
 from service.db.refresh_tokens_dal import RefreshTokensDAL
@@ -19,6 +20,7 @@ class ServiceDAL:
         self.places_history_dal = PlacesHistoryDAL(session)
         self.places_dal = PlacesDAL(session)
         self.refresh_tokens_dal = RefreshTokensDAL(session)
+        self.gen_ai_dal = GenAiDAL(session)
 
 
 async def get_service_dal() -> AsyncGenerator[ServiceDAL]:
