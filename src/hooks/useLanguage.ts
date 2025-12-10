@@ -1,12 +1,22 @@
 import { useCallback, useEffect } from 'react'
 import { useTranslation } from 'react-i18next'
 import { isRtlLanguage, SUPPORTED_LANGUAGES, type SupportedLanguage } from '../i18n'
+import { updateUserLanguage } from '../api'
+import { useAuth } from './useAuth'
 
 export function useLanguage() {
   const { i18n } = useTranslation()
+  const { token, user } = useAuth()
 
   const currentLanguage = i18n.language as SupportedLanguage
   const isRtl = isRtlLanguage(currentLanguage)
+
+  // Initialize language from user preference when user is loaded
+  useEffect(() => {
+    if (user?.preferred_language && user.preferred_language !== i18n.language) {
+      i18n.changeLanguage(user.preferred_language)
+    }
+  }, [user?.preferred_language, i18n])
 
   // Update document direction and lang attribute when language changes
   useEffect(() => {
@@ -15,10 +25,21 @@ export function useLanguage() {
     document.documentElement.dir = isRtlLanguage(lang) ? 'rtl' : 'ltr'
   }, [i18n.language])
 
-  // Change language function
-  const changeLanguage = useCallback((lang: SupportedLanguage) => {
+  // Change language function - now updates backend
+  const changeLanguage = useCallback(async (lang: SupportedLanguage) => {
+    // Update UI immediately
     i18n.changeLanguage(lang)
-  }, [i18n])
+
+    // Update backend if user is authenticated
+    if (token && user) {
+      try {
+        await updateUserLanguage(token, lang)
+      } catch (error) {
+        console.error('Failed to update language preference on backend:', error)
+        // UI language is already changed, so we don't revert
+      }
+    }
+  }, [i18n, token, user])
 
   // Toggle between English and Hebrew
   const toggleLanguage = useCallback(() => {

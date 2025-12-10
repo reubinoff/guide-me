@@ -3,6 +3,7 @@ export interface User {
   name: string
   google_id: string
   picture?: string
+  preferred_language?: string
 }
 
 export interface AuthState {

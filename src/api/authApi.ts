@@ -296,5 +296,34 @@ export async function getUserInfo(token: string): Promise<User> {
     name: data.name,
     google_id: data.google_id,
     picture: data.picture,
+    preferred_language: data.preferred_language,
+  }
+}
+
+/**
+ * Update user's preferred language on the backend
+ */
+export async function updateUserLanguage(token: string, language: string): Promise<User> {
+  const response = await fetch(`${API_CONFIG.baseUrl}/users/update-preferred-language`, {
+    method: 'PUT',
+    headers: {
+      'Content-Type': 'application/json',
+      'Authorization': `Bearer ${token}`,
+    },
+    body: JSON.stringify(language),
+  })
+
+  if (!response.ok) {
+    const error = await response.json().catch(() => ({}))
+    throw new Error(error.detail || 'Failed to update language preference')
+  }
+
+  const data = await response.json()
+  return {
+    email: data.email,
+    name: data.name,
+    google_id: data.google_id,
+    picture: data.picture,
+    preferred_language: data.preferred_language,
   }
 }

@@ -17,5 +17,6 @@ export {
   refreshAccessToken,
   logout,
   getUserInfo,
+  updateUserLanguage,
 } from './authApi'
 export type { TokenPair } from './authApi'

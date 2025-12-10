@@ -8,6 +8,7 @@ import {
   isTokenExpired,
   handleAuthCallback,
   getUserInfo,
+  updateUserLanguage,
 } from './authApi'
 import { API_CONFIG } from './config'
 import type { User } from '../types'
@@ -284,6 +285,80 @@ describe('authApi', () => {
       const token = 'valid-token'
 
       await expect(getUserInfo(token)).rejects.toThrow('Network error')
+    })
+  })
+
+  describe('updateUserLanguage', () => {
+    it('should update user language and return updated user info', async () => {
+      const mockUser: User = {
+        email: 'api@example.com',
+        name: 'API User',
+        google_id: '555555555',
+        picture: 'https://example.com/photo.jpg',
+        preferred_language: 'he',
+      }
+
+      // Mock fetch
+      global.fetch = vi.fn().mockResolvedValue({
+        ok: true,
+        json: async () => mockUser,
+      })
+
+      const token = 'valid-token'
+      const language = 'he'
+      const user = await updateUserLanguage(token, language)
+
+      expect(user).toEqual(mockUser)
+      expect(user.preferred_language).toBe('he')
+      expect(global.fetch).toHaveBeenCalledWith(
+        `${API_CONFIG.baseUrl}/users/update-preferred-language`,
+        {
+          method: 'PUT',
+          headers: {
+            'Content-Type': 'application/json',
+            'Authorization': `Bearer ${token}`,
+          },
+          body: JSON.stringify(language),
+        }
+      )
+    })
+
+    it('should throw error if API request fails', async () => {
+      // Mock fetch to return error response
+      global.fetch = vi.fn().mockResolvedValue({
+        ok: false,
+        status: 400,
+        json: async () => ({ detail: 'Invalid language code' }),
+      })
+
+      const token = 'valid-token'
+      const language = 'invalid'
+
+      await expect(updateUserLanguage(token, language)).rejects.toThrow('Invalid language code')
+    })
+
+    it('should throw default error message if API error has no detail', async () => {
+      // Mock fetch to return error response without detail
+      global.fetch = vi.fn().mockResolvedValue({
+        ok: false,
+        status: 500,
+        json: async () => ({}),
+      })
+
+      const token = 'valid-token'
+      const language = 'en'
+
+      await expect(updateUserLanguage(token, language)).rejects.toThrow('Failed to update language preference')
+    })
+
+    it('should throw error if network request fails', async () => {
+      // Mock fetch to throw network error
+      global.fetch = vi.fn().mockRejectedValue(new Error('Network error'))
+
+      const token = 'valid-token'
+      const language = 'en'
+
+      await expect(updateUserLanguage(token, language)).rejects.toThrow('Network error')
     })
   })
 })
