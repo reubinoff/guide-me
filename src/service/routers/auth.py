@@ -123,8 +123,13 @@ async def google_callback(
         # - Referer headers
         frontend_url = oauth_config.frontend_redirect_url
 
-        # Determine if we should use secure cookies based on the frontend URL
+        # Determine cookie settings based on environment
+        # In production (HTTPS), use secure cookies with SameSite=lax
+        # In development (HTTP localhost), use SameSite=none for cross-origin
         use_secure_cookies = frontend_url.startswith("https://")
+        # SameSite=none is needed for cross-origin cookies in development
+        # (frontend on different port than backend)
+        samesite_policy: str = "lax" if use_secure_cookies else "none"
 
         response = RedirectResponse(url=frontend_url)
 
@@ -134,7 +139,7 @@ async def google_callback(
             value=token_pair.access_token,
             httponly=True,
             secure=use_secure_cookies,
-            samesite="lax",
+            samesite=samesite_policy,
             max_age=token_pair.expires_in,
             path="/",
         )
@@ -145,7 +150,7 @@ async def google_callback(
             value=token_pair.refresh_token,
             httponly=True,
             secure=use_secure_cookies,
-            samesite="lax",
+            samesite=samesite_policy,
             max_age=jwt_config.refresh_token_expiration_days * 24 * 3600,
             path="/",
         )
@@ -204,10 +209,10 @@ async def refresh_tokens(
 
         logfire.info("Token refreshed successfully")
 
-        # Determine if we should use secure cookies based on the request origin
-        # Check Origin header first, then Referer, then default to secure
+        # Determine cookie settings based on request origin
         origin = request.headers.get("Origin", request.headers.get("Referer", "https://"))
         use_secure_cookies = origin.startswith("https://")
+        samesite_policy: str = "lax" if use_secure_cookies else "none"
 
         # Create response with token pair in JSON body
         response = JSONResponse(content=token_pair.model_dump())
@@ -218,7 +223,7 @@ async def refresh_tokens(
             value=token_pair.access_token,
             httponly=True,
             secure=use_secure_cookies,
-            samesite="lax",
+            samesite=samesite_policy,
             max_age=token_pair.expires_in,
             path="/",
         )
@@ -229,7 +234,7 @@ async def refresh_tokens(
             value=token_pair.refresh_token,
             httponly=True,
             secure=use_secure_cookies,
-            samesite="lax",
+            samesite=samesite_policy,
             max_age=config.jwt.refresh_token_expiration_days * 24 * 3600,
             path="/",
         )
@@ -322,16 +327,17 @@ async def logout(
         # Create response and clear auth cookies
         response = JSONResponse(content={"message": message})
 
-        # Determine secure flag based on request origin
+        # Determine cookie settings based on request origin
         origin = request.headers.get("Origin", request.headers.get("Referer", "https://"))
         use_secure_cookies = origin.startswith("https://")
+        samesite_policy: str = "lax" if use_secure_cookies else "none"
 
         # Clear access token cookie
         response.delete_cookie(
             key="access_token",
             httponly=True,
             secure=use_secure_cookies,
-            samesite="lax",
+            samesite=samesite_policy,
             path="/",
         )
 
@@ -340,7 +346,7 @@ async def logout(
             key="refresh_token",
             httponly=True,
             secure=use_secure_cookies,
-            samesite="lax",
+            samesite=samesite_policy,
             path="/",
         )
 
