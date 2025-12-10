@@ -32,6 +32,8 @@ export function AuthProvider({ children }: AuthProviderProps) {
   const [isLoading, setIsLoading] = useState(true)
   const [isSettingToken, setIsSettingToken] = useState(false)
   const refreshTimerRef = useRef<ReturnType<typeof setTimeout> | null>(null)
+  // Track if a token refresh is in progress to prevent page unload issues
+  const isRefreshingRef = useRef<boolean>(false)
 
   // Function to schedule token refresh
   const scheduleTokenRefresh = useCallback((accessToken: string, storedRefreshToken: string) => {
@@ -73,12 +75,26 @@ export function AuthProvider({ children }: AuthProviderProps) {
 
   // Function to perform token refresh
   const performTokenRefresh = useCallback(async (storedRefreshToken: string) => {
+    // Prevent concurrent refresh attempts
+    if (isRefreshingRef.current) {
+      console.log('[AuthContext] Token refresh already in progress, skipping...')
+      return
+    }
+
+    isRefreshingRef.current = true
     console.log('[AuthContext] Performing token refresh...')
+
     try {
       const tokenPair = await refreshAccessToken(storedRefreshToken)
       console.log('[AuthContext] Token refreshed successfully')
 
-      // Update state
+      // CRITICAL: Store tokens to localStorage IMMEDIATELY and SYNCHRONOUSLY
+      // This ensures tokens are persisted even if the page reloads (e.g., SW update)
+      // before React state updates complete
+      storeTokenPair(tokenPair.access_token, tokenPair.refresh_token)
+      console.log('[AuthContext] New tokens stored to localStorage')
+
+      // Now update React state
       setTokenState(tokenPair.access_token)
       setRefreshTokenState(tokenPair.refresh_token)
 
@@ -91,6 +107,8 @@ export function AuthProvider({ children }: AuthProviderProps) {
       setTokenState(null)
       setRefreshTokenState(null)
       clearStoredToken()
+    } finally {
+      isRefreshingRef.current = false
     }
   }, [scheduleTokenRefresh])
 
@@ -105,9 +123,15 @@ export function AuthProvider({ children }: AuthProviderProps) {
         if (isTokenExpired(storedAccessToken)) {
           // Access token expired, try to refresh
           if (storedRefreshToken) {
+            isRefreshingRef.current = true
             try {
               console.log('[AuthContext] Access token expired, attempting refresh...')
               const tokenPair = await refreshAccessToken(storedRefreshToken)
+
+              // CRITICAL: Store tokens to localStorage IMMEDIATELY
+              storeTokenPair(tokenPair.access_token, tokenPair.refresh_token)
+              console.log('[AuthContext] Refreshed tokens stored to localStorage')
+
               const decodedUser = decodeToken(tokenPair.access_token)
 
               if (decodedUser) {
@@ -128,6 +152,8 @@ export function AuthProvider({ children }: AuthProviderProps) {
             } catch (error) {
               console.error('[AuthContext] Failed to refresh expired token:', error)
               clearStoredToken()
+            } finally {
+              isRefreshingRef.current = false
             }
           } else {
             // No refresh token, clear everything
@@ -165,11 +191,27 @@ export function AuthProvider({ children }: AuthProviderProps) {
 
     initAuth()
 
-    // Cleanup timer on unmount
+    // Handle page unload during token refresh
+    // This helps prevent token loss if the page reloads during a refresh operation
+    const handleBeforeUnload = (event: BeforeUnloadEvent) => {
+      if (isRefreshingRef.current) {
+        // Token refresh is in progress - warn user (browser may ignore this)
+        console.warn('[AuthContext] Page unload during token refresh')
+        event.preventDefault()
+        // Modern browsers require returnValue to be set
+        event.returnValue = ''
+        return ''
+      }
+    }
+
+    window.addEventListener('beforeunload', handleBeforeUnload)
+
+    // Cleanup timer and event listener on unmount
     return () => {
       if (refreshTimerRef.current) {
         clearTimeout(refreshTimerRef.current)
       }
+      window.removeEventListener('beforeunload', handleBeforeUnload)
     }
   }, [scheduleTokenRefresh])
 
