@@ -21,6 +21,8 @@ const AuthContext = createContext<AuthContextType | undefined>(undefined)
 
 // Refresh token 5 minutes before expiration
 const REFRESH_BUFFER_SECONDS = 300
+// Placeholder value to indicate cookie-based authentication
+const COOKIE_AUTH_PLACEHOLDER = 'cookie-auth'
 
 interface AuthProviderProps {
   children: ReactNode
@@ -117,6 +119,9 @@ export function AuthProvider({ children }: AuthProviderProps) {
 
   // Restore auth state from localStorage on mount
   useEffect(() => {
+    // Reset mounted flag on each mount (important for React StrictMode)
+    isMountedRef.current = true
+
     const initAuth = async () => {
       const storedAccessToken = getStoredToken()
       const storedRefreshToken = getStoredRefreshToken()
@@ -216,8 +221,8 @@ export function AuthProvider({ children }: AuthProviderProps) {
           if (userInfo) {
             console.log('[AuthContext] Auth verified from cookies')
             setUser(userInfo)
-            setTokenState('cookie-auth')
-            setRefreshTokenState('cookie-auth')
+            setTokenState(COOKIE_AUTH_PLACEHOLDER)
+            setRefreshTokenState(COOKIE_AUTH_PLACEHOLDER)
           }
         } catch (error) {
           // Only log if still mounted
@@ -273,8 +278,8 @@ export function AuthProvider({ children }: AuthProviderProps) {
         setUser(userInfo)
         // Note: With HTTP-only cookies, we don't have access to the raw tokens
         // The backend handles token refresh via cookies automatically
-        setTokenState('cookie-auth') // Placeholder to indicate authenticated state
-        setRefreshTokenState('cookie-auth')
+        setTokenState(COOKIE_AUTH_PLACEHOLDER)
+        setRefreshTokenState(COOKIE_AUTH_PLACEHOLDER)
       } else {
         console.log('[AuthContext] No valid auth cookies found')
         setUser(null)

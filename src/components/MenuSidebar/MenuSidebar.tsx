@@ -140,14 +140,6 @@ export function MenuSidebar({
 
               {/* Recent Places */}
               <RecentPlaces onPlaceClick={onRecentPlaceClick} />
-
-              {/* Divider */}
-              <div className={styles.divider} />
-
-              {/* Future Settings Section - Placeholder */}
-              <div className={styles.placeholderSection}>
-                <p className={styles.placeholderText}>{t('menu.moreSettingsSoon')}</p>
-              </div>
             </div>
 
             {/* Logout Button */}

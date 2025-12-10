@@ -141,12 +141,6 @@ describe('MenuSidebar', () => {
     expect(dialog).toHaveAttribute('aria-label')
   })
 
-  it('displays placeholder text for future settings', () => {
-    render(<MenuSidebar {...defaultProps} isOpen={true} />)
-
-    expect(screen.getByText(/more settings coming soon/i)).toBeInTheDocument()
-  })
-
   it('renders null user gracefully', () => {
     render(<MenuSidebar {...defaultProps} isOpen={true} user={null} />)
 

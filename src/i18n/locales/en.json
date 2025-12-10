@@ -51,7 +51,6 @@
         "selectLanguage": "Select language",
         "logout": "Logout",
         "close": "Close menu",
-        "moreSettingsSoon": "More settings coming soon...",
         "recentPlaces": "Recent Places",
         "noRecentPlaces": "No recent places yet",
         "recentPlacesError": "Failed to load recent places"
