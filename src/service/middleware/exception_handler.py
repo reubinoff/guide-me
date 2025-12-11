@@ -2,9 +2,10 @@ import logfire
 from fastapi import FastAPI, Request, status
 from fastapi.exceptions import RequestValidationError
 from fastapi.responses import JSONResponse
+from jwt import InvalidTokenError
 from pydantic import ValidationError
 
-from service.models.exceptions import GoogleMapsAPIError, InvalidTokenError
+from service.models.exceptions import BaseAuthError, GoogleMapsAPIError, NotAuthorizedError
 
 
 def setup_exception_handlers(app: FastAPI) -> None:
@@ -59,8 +60,9 @@ def setup_exception_handlers(app: FastAPI) -> None:
             },
         )
 
-    @app.exception_handler(InvalidTokenError)
-    async def invalid_token_exception_handler(request: Request, exc: InvalidTokenError) -> JSONResponse:
+    async def invalid_token_exception_handler(
+        request: Request, exc: BaseAuthError | NotAuthorizedError | InvalidTokenError
+    ) -> JSONResponse:
         """Handle invalid/corrupted tokens by clearing auth cookies."""
         logfire.warn(
             "Invalid token - clearing auth cookies",
@@ -77,7 +79,7 @@ def setup_exception_handlers(app: FastAPI) -> None:
             status_code=status.HTTP_401_UNAUTHORIZED,
             content={
                 "error": "Unauthorized",
-                "message": exc.message,
+                "message": str(exc),
             },
         )
 
@@ -98,6 +100,18 @@ def setup_exception_handlers(app: FastAPI) -> None:
         )
 
         return response
+
+    @app.exception_handler(BaseAuthError)
+    async def base_auth_error_exception_handler(request: Request, exc: BaseAuthError) -> JSONResponse:
+        return await invalid_token_exception_handler(request, exc)
+
+    @app.exception_handler(NotAuthorizedError)
+    async def not_authorized_error_exception_handler(request: Request, exc: NotAuthorizedError) -> JSONResponse:
+        return await invalid_token_exception_handler(request, exc)
+
+    @app.exception_handler(InvalidTokenError)
+    async def invalid_token_error_exception_handler(request: Request, exc: InvalidTokenError) -> JSONResponse:
+        return await invalid_token_exception_handler(request, exc)
 
     @app.exception_handler(ValueError)
     async def value_error_exception_handler(request: Request, exc: ValueError) -> JSONResponse:

@@ -3,6 +3,8 @@ from uuid import UUID
 
 from pydantic import BaseModel, Field
 
+PUBLIC_TAG = "not-authenticated"
+
 
 class GoogleAuthParams(BaseModel):
     client_id: str = Field(..., description="Google OAuth2 Client ID")
