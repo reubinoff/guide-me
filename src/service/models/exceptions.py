@@ -34,6 +34,11 @@ class GenAiServiceError(GuideMeBaseException):
         super().__init__(message, status_code)
 
 
+class GenAiSpeechServiceError(GuideMeBaseException):
+    def __init__(self, message: str, status_code: int = status.HTTP_500_INTERNAL_SERVER_ERROR):
+        super().__init__(message, status_code)
+
+
 class UserNotFoundError(BaseNotFoundError):
     def __init__(self, email: str | int):
         self.email = email

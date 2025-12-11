@@ -32,6 +32,28 @@ class GenAiDAL:
         await self.session.refresh(result_db)
         return result_db
 
+    async def add_new_guide_speech_text_result(
+        self,
+        place_id: int,
+        language: LanguageAlpha2,
+        text: str | None = None,
+        audio_data: bytes | None = None,
+        duration_seconds: float | None = None,
+    ) -> GenAiResultsTable:
+        existing_result = await self.get_result_by_place_id(place_id, language)
+        if not existing_result:
+            raise ValueError(f"No result found for place {place_id} and language {language}")
+        if text:
+            existing_result.guide_text_speech = text
+        if audio_data:
+            existing_result.guide_speech = audio_data
+        if duration_seconds:
+            existing_result.guide_duration_seconds = duration_seconds
+        self.session.add(existing_result)
+        await self.session.commit()
+        await self.session.refresh(existing_result)
+        return existing_result
+
     async def get_result_by_place_id(self, place_id: int, language: LanguageAlpha2) -> GenAiResultsTable | None:
         logfire.info("Getting GenAI result by place ID and language", place_id=place_id, language=language)
         result = await self.session.exec(

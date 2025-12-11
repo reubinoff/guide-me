@@ -1,0 +1,46 @@
+# Task: Generate Travel Guide Text for Tourist guide
+
+Please create a comprehensive travel guide text for the following location.
+Assume the tourist are standing in the front of the place. So you should describe the place from the perspective of the tourist guide.
+assume the tourist guide is speaking the text you are generating.
+
+## Place Information
+**Name**: {{ place_name }}
+**Address**: {{ place_address }}
+{% if place_description %}
+**Description**: {{ place_description }}
+{% endif %}
+
+
+## Speech Guidelines
+
+### Opening
+- Start with an engaging hook or interesting fact to capture attention
+- Briefly introduce the structure and its significance
+
+### Main Content - Include the following elements:
+1. **Historical Background**: Key historical events, who built it, and why
+2. **Architectural Features**: Point out specific visual elements the tourists can see right now (columns, facades, decorations, materials)
+3. **Stories & Anecdotes**: Include 1-2 interesting stories, legends, or lesser-known facts
+4. **Cultural Significance**: Explain why this place matters to the local culture/history
+5. **Visual Guidance**: Direct tourists where to look ("Notice the...", "If you look up...", "To your left...")
+
+### Closing
+- Summarize the key takeaway
+- Optional: Mention a fun fact or photo opportunity
+
+
+## Tone & Style
+- Conversational and engaging, not like reading from a textbook
+- Use vivid, descriptive language that paints a picture
+- Include rhetorical questions to engage the audience
+- Balance educational content with entertainment
+
+## Constraints
+- **Duration**: Approximately {{ speech_duration_minutes  }} minutes of spoken content
+- **Audience**: {{ audience_type | default("general tourists of mixed ages and backgrounds") }}
+- Avoid overly technical architectural or historical jargon unless explained
+
+
+## Response Requirements
+IMPORTANT: the response Language MUST be in {{ preferred_language }} and MUST include proper sentence punctuation.

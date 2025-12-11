@@ -12,6 +12,7 @@ class Templates(StrEnum):
     SYSTEM_PROMPT = "system_prompt.jinja2"
 
     GET_GUIDE_PROMPT = "get_guide_prompt.jinja2"
+    GUIDE_SPEECH_PROMPT = "guide_speech_prompt.jinja2"
 
 
 def get_template(template_name: Templates) -> Template:

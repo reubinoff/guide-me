@@ -5,4 +5,11 @@ from .location import location_router
 from .places import places_router
 from .users import users_router
 
-__all__ = ["auth_router", "health_router", "location_router", "gen_ai_router", "users_router", "places_router"]
+__all__ = [
+    "auth_router",
+    "health_router",
+    "location_router",
+    "gen_ai_router",
+    "users_router",
+    "places_router",
+]

@@ -2,7 +2,9 @@ from __future__ import annotations
 
 import json
 
+import azure.cognitiveservices.speech as speechsdk
 import logfire
+from asyncer import asyncify
 from pydantic_ai import ModelSettings
 from pydantic_extra_types.language_code import LanguageAlpha2
 
@@ -10,15 +12,16 @@ from service.config import get_config
 from service.db.service_dal import ServiceDAL
 from service.db.tables import PlacesTable
 from service.db.tables.place_translations import PlaceTranslationsTable
-from service.logic.genai.models import PlaceDetailsAiResponse, VerboseLevel
+from service.logic.genai.models import LANGUAGE_VOICES, AgentContext, PlaceDetailsAiResponse, VerboseLevel
 from service.logic.genai.templates.template_index import Templates, get_template
-from service.models.exceptions import GenAiServiceError
+from service.models.exceptions import GenAiServiceError, GenAiSpeechServiceError
 
 from .agent import agent
 
 PLACE_DETAILS_RESPONSE_SCHEMA = json.dumps(PlaceDetailsAiResponse.model_json_schema(), indent=2)
 DEFAULT_VERBOSE_LEVEL = VerboseLevel.DETAILED
 DEFAULT_RECOMMENDED_DURATION_MINUTES = 2
+DEFAULT_AUDIENCE_TYPE = "general tourists of mixed ages and backgrounds"
 
 
 class GenAiAgentGuide:
@@ -41,7 +44,10 @@ class GenAiAgentGuide:
 
         try:
             result = await agent.run(
-                user_prompt=prompt, model_settings=self._default_model_settings, output_type=PlaceDetailsAiResponse
+                deps=AgentContext(place_name=translation.name, language=str(preferred_language)),
+                user_prompt=prompt,
+                model_settings=self._default_model_settings,
+                output_type=PlaceDetailsAiResponse,
             )
             await self.service_dal.gen_ai_dal.add_new_result(place.id, result.output, preferred_language)
         except Exception as exc:
@@ -56,7 +62,77 @@ class GenAiAgentGuide:
             place_name=translation.name,
             place_address=translation.address,
             verbose_level=DEFAULT_VERBOSE_LEVEL,
-            recommended_duration_minutes=DEFAULT_RECOMMENDED_DURATION_MINUTES,
             response_schema=PLACE_DETAILS_RESPONSE_SCHEMA,
+            preferred_language=preferred_language,
+        )
+
+    async def get_guide_speech(
+        self,
+        place: PlacesTable,
+        translation: PlaceTranslationsTable,
+        preferred_language: LanguageAlpha2,
+    ) -> str:
+        logfire.info(
+            "Getting guide speech", place=place.id, translation=translation.id, preferred_language=preferred_language
+        )
+        prompt = self._build_guide_speech_prompt(translation, preferred_language)
+        try:
+            result = await agent.run(
+                deps=AgentContext(place_name=translation.name, language=str(preferred_language)),
+                user_prompt=prompt,
+                model_settings=self._default_model_settings,
+                output_type=str,
+            )
+            await self.service_dal.gen_ai_dal.add_new_guide_speech_text_result(
+                place.id, preferred_language, text=result.output
+            )
+            audio_data, duration_seconds = await self.generate_guide_speech(result.output, preferred_language)
+            await self.service_dal.gen_ai_dal.add_new_guide_speech_text_result(
+                place.id, preferred_language, audio_data=audio_data, duration_seconds=duration_seconds
+            )
+        except Exception as exc:
+            logfire.exception("Azure GenAI place details request failed")
+            raise GenAiServiceError("Failed to generate place details") from exc
+
+        return result.output
+
+    @staticmethod
+    def _create_speech_synthesizer(language: LanguageAlpha2) -> speechsdk.SpeechSynthesizer:
+        speech_config = speechsdk.SpeechConfig(
+            subscription=get_config().azure.speech_key, endpoint=get_config().azure.speech_endpoint
+        )
+        speech_config.speech_synthesis_voice_name = LANGUAGE_VOICES[language]
+        speech_config.set_speech_synthesis_output_format(
+            speechsdk.SpeechSynthesisOutputFormat.Audio16Khz32KBitRateMonoMp3
+        )
+        return speechsdk.SpeechSynthesizer(speech_config=speech_config)
+
+    @asyncify
+    def generate_guide_speech(self, text: str, language: LanguageAlpha2) -> tuple[bytes, float]:
+        logfire.info("Generating guide speech", text=text, language=language)
+        speech_synthesizer = self._create_speech_synthesizer(language)
+
+        result: speechsdk.SpeechSynthesisResult = speech_synthesizer.speak_text_async(text).get()
+        if result.reason == speechsdk.ResultReason.SynthesizingAudioCompleted:
+            logfire.info("Speech synthesized for text", text=text)
+            audio_data = result.audio_data
+            duration_seconds = result.audio_duration.total_seconds()
+            return audio_data, duration_seconds
+        elif result.reason == speechsdk.ResultReason.Canceled:
+            cancellation_details = result.cancellation_details
+            print(f"Speech synthesis canceled: {cancellation_details.reason}")
+            if cancellation_details.reason == speechsdk.CancellationReason.Error:
+                print(f"Error details: {cancellation_details.error_details}")
+
+        raise GenAiSpeechServiceError("Failed to generate guide speech")
+
+    @staticmethod
+    def _build_guide_speech_prompt(translation: PlaceTranslationsTable, preferred_language: LanguageAlpha2) -> str:
+        return get_template(Templates.GUIDE_SPEECH_PROMPT).render(
+            place_name=translation.name,
+            place_address=translation.address,
+            place_description=None,  # TODO: add place description
+            speech_duration_minutes=DEFAULT_RECOMMENDED_DURATION_MINUTES,
+            audience_type=DEFAULT_AUDIENCE_TYPE,
             preferred_language=preferred_language,
         )

@@ -7,11 +7,25 @@ from fastapi.middleware.gzip import GZipMiddleware
 
 from service.config import get_config
 from service.middleware.exception_handler import setup_exception_handlers
-from service.routers import auth_router, gen_ai_router, health_router, location_router, places_router, users_router
+from service.routers import (
+    auth_router,
+    gen_ai_router,
+    health_router,
+    location_router,
+    places_router,
+    users_router,
+)
 from service.utils import setup_logfire
 from service.utils.init_db import init_tables
 
-routers = [health_router, auth_router, location_router, gen_ai_router, users_router, places_router]
+routers = [
+    health_router,
+    auth_router,
+    location_router,
+    gen_ai_router,
+    users_router,
+    places_router,
+]
 
 
 @asynccontextmanager
