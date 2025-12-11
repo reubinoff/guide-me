@@ -1,3 +1,4 @@
+import logfire
 from aiohttp import ClientSession
 from pydantic_extra_types.language_code import LanguageAlpha2
 
@@ -12,6 +13,7 @@ HEADERS = {"User-Agent": "GuideMe/1.0 (https://github.com/guide-me; contact@guid
 class WikipediaTool:
     @alru_cache(ttl=60 * 60 * 24 * 7, maxsize=50)  # 7 days
     async def search_titles(self, query: str, language: LanguageAlpha2) -> list[str]:
+        logfire.info("Searching Wikipedia titles", query=query, language=language)
         url = WIKIPEDIA_API_URL.format(language=language)
         params = {
             "action": "query",
@@ -27,10 +29,12 @@ class WikipediaTool:
 
             # Extract titles from the search results
             search_results = data.get("query", {}).get("search", [])
+            logfire.info("Wikipedia search results", results=search_results)
             return [result["title"] for result in search_results]
 
     @alru_cache(ttl=60 * 60 * 24 * 7, maxsize=50)  # 7 days
     async def get_page_content(self, title: str, language: LanguageAlpha2) -> str:
+        logfire.info("Getting Wikipedia page content", title=title, language=language)
         url = WIKIPEDIA_API_URL.format(language=language)
         params = {
             "action": "query",
@@ -48,6 +52,8 @@ class WikipediaTool:
         # Pages is a dict with page IDs as keys, get the first page
         if pages:
             page = next(iter(pages.values()))
+            page_size = len(page.get("extract", ""))
+            logfire.info("Wikipedia page content", page_size=page_size, title=title)
             return page.get("extract", "")
         return ""
 
