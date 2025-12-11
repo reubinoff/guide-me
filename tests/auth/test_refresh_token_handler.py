@@ -103,10 +103,13 @@ class TestTokenGeneration:
 class TestTokenHashing:
     """Tests for token hashing functions."""
 
+    # Use low bcrypt rounds for faster tests (production uses 12)
+    TEST_BCRYPT_ROUNDS = 4
+
     def test_hash_refresh_token_produces_bcrypt_hash(self):
         """Test that hashing produces a bcrypt hash."""
         token = "test_token_123"
-        hashed = hash_refresh_token(token)
+        hashed = hash_refresh_token(token, rounds=self.TEST_BCRYPT_ROUNDS)
 
         # Bcrypt hashes start with $2b$
         assert hashed.startswith("$2b$")
@@ -116,8 +119,8 @@ class TestTokenHashing:
     def test_hash_refresh_token_different_hashes_same_token(self):
         """Test that same token produces different hashes (salt)."""
         token = "test_token_123"
-        hash1 = hash_refresh_token(token)
-        hash2 = hash_refresh_token(token)
+        hash1 = hash_refresh_token(token, rounds=self.TEST_BCRYPT_ROUNDS)
+        hash2 = hash_refresh_token(token, rounds=self.TEST_BCRYPT_ROUNDS)
 
         # Hashes should be different due to random salt
         assert hash1 != hash2
@@ -125,7 +128,7 @@ class TestTokenHashing:
     def test_verify_refresh_token_hash_correct_token(self):
         """Test verification with correct token."""
         token = "my_secret_token"
-        hashed = hash_refresh_token(token)
+        hashed = hash_refresh_token(token, rounds=self.TEST_BCRYPT_ROUNDS)
 
         assert verify_refresh_token_hash(token, hashed) is True
 
@@ -133,7 +136,7 @@ class TestTokenHashing:
         """Test verification with wrong token."""
         token = "my_secret_token"
         wrong_token = "wrong_token"
-        hashed = hash_refresh_token(token)
+        hashed = hash_refresh_token(token, rounds=self.TEST_BCRYPT_ROUNDS)
 
         assert verify_refresh_token_hash(wrong_token, hashed) is False
 

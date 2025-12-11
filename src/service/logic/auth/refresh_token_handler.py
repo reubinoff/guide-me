@@ -74,7 +74,7 @@ def generate_refresh_token(length: int = 64) -> str:
     return secrets.token_urlsafe(length)
 
 
-def hash_refresh_token(token: str) -> str:
+def hash_refresh_token(token: str, rounds: int = 12) -> str:
     """
     Hash a refresh token using bcrypt for secure storage.
 
@@ -83,20 +83,21 @@ def hash_refresh_token(token: str) -> str:
 
     Args:
         token: Plain text refresh token
+        rounds: Bcrypt cost factor (default 12 for production, use 4 for tests)
 
     Returns:
         Bcrypt hash string for database storage
 
     Note:
-        Uses cost factor 12 for security/performance balance.
-        This makes brute force attacks computationally expensive.
+        Cost factor 12 is recommended for production security/performance balance.
+        Use lower values (4) for testing to speed up test execution.
     """
     # First hash with SHA256 to get a fixed 64-character hex string
     # This is needed because bcrypt has a 72 byte limit
     sha256_hash = hashlib.sha256(token.encode("utf-8")).hexdigest()
 
     # Then hash with bcrypt
-    salt = bcrypt.gensalt(rounds=12)
+    salt = bcrypt.gensalt(rounds=rounds)
     return bcrypt.hashpw(sha256_hash.encode("utf-8"), salt).decode("utf-8")
 
 
@@ -148,7 +149,7 @@ async def create_refresh_token_entry(
     """
     # Generate the token
     plain_token = generate_refresh_token(jwt_config.refresh_token_length)
-    token_hash = hash_refresh_token(plain_token)
+    token_hash = hash_refresh_token(plain_token, rounds=jwt_config.bcrypt_rounds)
 
     # Create new family if not provided (first login) or use existing (rotation)
     family = token_family or uuid4()

@@ -317,15 +317,16 @@ class TestExpiredTokenHandling:
     ):
         """Test that expired refresh tokens cannot be used."""
         test_user = users[0]
+        config = get_config()
 
         # Create an expired token directly in the database
         expired_token_id = uuid4()
         expired_secret = "expired_secret_token_123"
 
-        # Hash the secret using the same method
+        # Hash the secret using the same method (use config's bcrypt_rounds for faster tests)
         from service.logic.auth.refresh_token_handler import hash_refresh_token
 
-        token_hash = hash_refresh_token(expired_secret)
+        token_hash = hash_refresh_token(expired_secret, rounds=config.jwt.bcrypt_rounds)
 
         await async_service_dal.refresh_tokens_dal.store_refresh_token(
             token_id=expired_token_id,

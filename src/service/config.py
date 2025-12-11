@@ -148,6 +148,8 @@ class JWTConfig(BaseSettings):
     rotation_grace_period_seconds: int = Field(
         30, description="Grace period in seconds after token rotation during which old token is still valid"
     )
+    # Bcrypt rounds for refresh token hashing (12 for production, 4 for tests)
+    bcrypt_rounds: int = Field(12, ge=4, le=31, description="Bcrypt cost factor for refresh token hashing")
 
     model_config = SettingsConfigDict(
         env_prefix="JWT_",
