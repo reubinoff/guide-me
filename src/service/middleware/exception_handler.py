@@ -4,7 +4,7 @@ from fastapi.exceptions import RequestValidationError
 from fastapi.responses import JSONResponse
 from pydantic import ValidationError
 
-from service.models.exceptions import GoogleMapsAPIError
+from service.models.exceptions import GoogleMapsAPIError, InvalidTokenError
 
 
 def setup_exception_handlers(app: FastAPI) -> None:
@@ -58,6 +58,46 @@ def setup_exception_handlers(app: FastAPI) -> None:
                 "message": exc.message,
             },
         )
+
+    @app.exception_handler(InvalidTokenError)
+    async def invalid_token_exception_handler(request: Request, exc: InvalidTokenError) -> JSONResponse:
+        """Handle invalid/corrupted tokens by clearing auth cookies."""
+        logfire.warn(
+            "Invalid token - clearing auth cookies",
+            path=request.url.path,
+            method=request.method,
+        )
+
+        # Determine cookie settings based on request origin
+        origin = request.headers.get("Origin", request.headers.get("Referer", "https://"))
+        use_secure_cookies = origin.startswith("https://")
+        samesite_policy: str = "lax" if use_secure_cookies else "none"
+
+        response = JSONResponse(
+            status_code=status.HTTP_401_UNAUTHORIZED,
+            content={
+                "error": "Unauthorized",
+                "message": exc.message,
+            },
+        )
+
+        # Clear both auth cookies to force re-login
+        response.delete_cookie(
+            key="access_token",
+            httponly=True,
+            secure=use_secure_cookies,
+            samesite=samesite_policy,
+            path="/",
+        )
+        response.delete_cookie(
+            key="refresh_token",
+            httponly=True,
+            secure=use_secure_cookies,
+            samesite=samesite_policy,
+            path="/",
+        )
+
+        return response
 
     @app.exception_handler(ValueError)
     async def value_error_exception_handler(request: Request, exc: ValueError) -> JSONResponse:

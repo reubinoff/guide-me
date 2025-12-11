@@ -52,3 +52,10 @@ class PlaceNotFoundError(BaseNotFoundError):
     @property
     def msg(self) -> str:
         return f"Place with Place ID {self.place_id} not found"
+
+
+class InvalidTokenError(GuideMeBaseException):
+    """Exception raised when a token is invalid or corrupted and cookies should be cleared."""
+
+    def __init__(self, message: str = "Invalid token. Please login again."):
+        super().__init__(message, status_code=status.HTTP_401_UNAUTHORIZED)

@@ -177,14 +177,19 @@ async def test_protected_endpoint_works_with_valid_token(mock_aiohttp):
 
 @pytest.mark.asyncio
 async def test_protected_endpoint_rejects_invalid_token():
-    """Test that protected endpoints reject invalid tokens."""
+    """Test that protected endpoints reject invalid tokens and clears cookies."""
     transport = httpx.ASGITransport(app=app)
     async with httpx.AsyncClient(transport=transport, base_url="http://test") as ac:
         headers = {"Authorization": "Bearer invalid_token_here"}
         response = await ac.get("/location/street?latitude=48.2&longitude=16.4", headers=headers)
 
         assert response.status_code == 401  # Unauthorized
-        assert "detail" in response.json()
+        assert "message" in response.json()
+
+        # Verify cookies are cleared (set-cookie headers with empty/expired values)
+        set_cookie_headers = response.headers.get_list("set-cookie")
+        assert any("access_token" in cookie for cookie in set_cookie_headers)
+        assert any("refresh_token" in cookie for cookie in set_cookie_headers)
 
 
 @pytest.mark.asyncio

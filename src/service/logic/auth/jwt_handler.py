@@ -7,6 +7,7 @@ from fastapi import HTTPException, status
 
 from service.config import JWTConfig
 from service.models.auth import GoogleUserInfo, JWTPayload
+from service.models.exceptions import InvalidTokenError
 
 
 def create_jwt_token(
@@ -63,7 +64,17 @@ def verify_jwt_token(token: str, jwt_config: JWTConfig) -> JWTPayload:
         logfire.error("Token has expired")
         raise HTTPException(
             status_code=status.HTTP_401_UNAUTHORIZED,
+            detail="Token has expired. Please login again.",
         ) from e
+    except jwt.DecodeError as e:
+        # This catches malformed tokens (wrong format, missing segments, etc.)
+        # InvalidTokenError will trigger cookie clearing via exception handler
+        logfire.exception(
+            "Malformed token - invalid JWT format",
+            extra={"token_length": len(token) if token else 0, "has_dots": token.count(".") if token else 0},
+        )
+        raise InvalidTokenError("Invalid token format. Please login again.") from e
     except jwt.InvalidTokenError as e:
-        logfire.error("Invalid token")
-        raise HTTPException(status_code=status.HTTP_401_UNAUTHORIZED) from e
+        # InvalidTokenError will trigger cookie clearing via exception handler
+        logfire.exception("Invalid token")
+        raise InvalidTokenError("Invalid token. Please login again.") from e
