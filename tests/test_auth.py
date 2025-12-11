@@ -143,7 +143,7 @@ async def test_protected_endpoint_requires_authentication():
         response = await ac.get("/location/street?latitude=48.2&longitude=16.4")
 
         assert response.status_code == 401  # Unauthorized when no authentication
-        assert "detail" in response.json()
+        assert "Unauthorized" in response.json()["error"]
 
 
 @pytest.mark.asyncio

@@ -161,7 +161,7 @@ async def user_history(
     for u in users:
         for i in range(random.randint(0, len(places))):
             p = places[i]
-            user_history_items.append(await async_service_dal.places_history_dal.add_new_place(u.email, p.id))
+            user_history_items.append(await async_service_dal.places_history_dal.add_new_place(u.id, p.id))
     return user_history_items
 
 

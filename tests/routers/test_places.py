@@ -98,7 +98,7 @@ class TestFullUserFlow:
         # Verify place was added to user's history
         since = datetime.now() - timedelta(days=1)
         history_entries = await async_service_dal.places_history_dal.get_places_by_user(
-            test_user.email, since, 100, language_en
+            test_user.id, since, 100, language_en
         )
         assert len(history_entries) == 1
         assert history_entries[0].place.google_place_id == google_place_id
