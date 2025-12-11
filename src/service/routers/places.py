@@ -15,18 +15,18 @@ DEFAULT_SINCE_IN_DAYS = 7
 places_router = APIRouter(prefix="/places", tags=["places"])
 
 
+def get_default_since() -> datetime:
+    return datetime.now(UTC) - timedelta(days=DEFAULT_SINCE_IN_DAYS)
+
+
 @places_router.get("", response_model=list[PlaceResponse])
-async def get_places(
+async def get_places_history(
     service_dal: service_dal_depends,
     current_user: JWTPayload = Depends(get_current_user),
     count: int = Query(default=DEFAULT_COUNT),
-    since: datetime | None = Query(default=None, description="Filter places since this date. Defaults to 7 days ago."),
+    since: datetime = Query(default_factory=get_default_since),
 ) -> list[PlaceResponse]:
-    # Compute default at runtime to avoid stale date bug
-    if since is None:
-        since = datetime.now(UTC) - timedelta(days=DEFAULT_SINCE_IN_DAYS)
-
-    logfire.info("Getting places for user", user_email=current_user.email, count=count, since=since)
+    logfire.info("Getting places history for user", user_email=current_user.email, count=count, since=since)
 
     # Get user's preferred language
     user = await service_dal.users_dal.get_user_by_id(current_user.user_id)
