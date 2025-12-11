@@ -89,5 +89,5 @@ async def get_place_details(
         )
     logfire.info("Generating new place details", user_email=current_user.email, google_place_id=request.google_place_id)
     res = await GenAiAgentGuide(service_dal).get_place_details(place, translation, user.preferred_language)
-    await service_dal.places_history_dal.add_new_place(current_user.email, place.id)
+    await service_dal.places_history_dal.add_new_place(current_user.user_id, place.id)
     return res

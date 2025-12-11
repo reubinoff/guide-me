@@ -32,7 +32,7 @@ async def get_places_history(
     user = await service_dal.users_dal.get_user_by_id(current_user.user_id)
     user_language = user.preferred_language if user else get_config().google_maps.default_language
 
-    results = await service_dal.places_history_dal.get_places_by_user(current_user.email, since, count, user_language)
+    results = await service_dal.places_history_dal.get_places_by_user(current_user.user_id, since, count, user_language)
     return [
         PlaceResponse(
             place_id=result.places_history.place_id,

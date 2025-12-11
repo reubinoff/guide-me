@@ -11,7 +11,7 @@ from service.db.tables import PlacesTable
 from service.db.tables.place_translations import PlaceTranslationsTable
 from service.db.tables.places_history import PlacesHistoryTable
 from service.db.tables.users import UsersTable
-from service.models.exceptions import PlaceNotFoundError, UserNotFoundError
+from service.models.exceptions import PlaceNotFoundError
 
 
 @dataclasses.dataclass
@@ -25,20 +25,61 @@ class PlacesHistoryDAL:
     def __init__(self, session: AsyncSession) -> None:
         self.session = session
 
-    async def add_new_place(self, email: str, place_id: int) -> PlacesHistoryTable:
-        result = await self.session.exec(select(UsersTable).where(UsersTable.email == email))
-        user = result.first()
+    async def _fetch_translations_for_places(
+        self,
+        place_ids: list[int],
+        language: LanguageAlpha2,
+        fallback_language: LanguageAlpha2,
+    ) -> dict[int, PlaceTranslationsTable]:
+        translations_map: dict[int, PlaceTranslationsTable] = {}
+        if not place_ids:
+            return translations_map
 
-        if user is None:
-            raise UserNotFoundError(email)
+        # Step 1: Fetch translations for preferred language
+        translations_result = await self.session.exec(
+            select(PlaceTranslationsTable).where(
+                PlaceTranslationsTable.place_id.in_(place_ids),  # type: ignore[attr-defined]
+                PlaceTranslationsTable.language == language,
+            )
+        )
+        for trans in translations_result.all():
+            translations_map[trans.place_id] = trans
 
+        # Step 2: For places without preferred language, try fallback
+        missing_place_ids = [pid for pid in place_ids if pid not in translations_map]
+        if missing_place_ids and language != fallback_language:
+            fallback_result = await self.session.exec(
+                select(PlaceTranslationsTable).where(
+                    PlaceTranslationsTable.place_id.in_(missing_place_ids),  # type: ignore[attr-defined]
+                    PlaceTranslationsTable.language == fallback_language,
+                )
+            )
+            for trans in fallback_result.all():
+                if trans.place_id not in translations_map:
+                    translations_map[trans.place_id] = trans
+
+        # Step 3: For places still without translation, get ANY available translation
+        still_missing_place_ids = [pid for pid in place_ids if pid not in translations_map]
+        if still_missing_place_ids:
+            any_translation_result = await self.session.exec(
+                select(PlaceTranslationsTable).where(
+                    PlaceTranslationsTable.place_id.in_(still_missing_place_ids),  # type: ignore[attr-defined]
+                )
+            )
+            for trans in any_translation_result.all():
+                if trans.place_id not in translations_map:
+                    translations_map[trans.place_id] = trans
+
+        return translations_map
+
+    async def add_new_place(self, user_id: int, place_id: int) -> PlacesHistoryTable:
         place = await self.session.exec(select(PlacesTable).where(PlacesTable.id == place_id))
         place = place.first()
 
         if place is None:
             raise PlaceNotFoundError(place_id)
 
-        place_history = PlacesHistoryTable(user_id=user.id, place_id=place_id)
+        place_history = PlacesHistoryTable(user_id=user_id, place_id=place_id)
         self.session.add(place_history)
         await self.session.commit()
         return place_history
@@ -57,39 +98,18 @@ class PlacesHistoryDAL:
 
     async def get_places_by_user(
         self,
-        email: str,
+        user_id: int,
         since: datetime,
         count: int,
         language: LanguageAlpha2,
         fallback_language: LanguageAlpha2 = get_config().google_maps.default_language,
     ) -> Sequence[PlacesHistoryResult]:
-        """
-        Get places history for a user with translations.
-
-        Args:
-            email: User's email
-            since: Filter places since this datetime
-            count: Maximum number of results
-            language: Preferred language for translations
-            fallback_language: Fallback language if preferred not available
-
-        Returns:
-            Sequence of PlacesHistoryResult with translations
-        """
-        result = await self.session.exec(select(UsersTable).where(UsersTable.email == email))
-        user = result.first()
-
-        if user is None:
-            return []
-
-        # First, get places history with places
         query = (
             select(PlacesHistoryTable, PlacesTable)
             .outerjoin(PlacesTable)
-            .where(PlacesHistoryTable.user_id == user.id)
+            .where(PlacesHistoryTable.user_id == user_id)
             .where(and_(PlacesHistoryTable.created_at is not None, PlacesHistoryTable.created_at >= since))  # type: ignore[unsupported-operator]
             .order_by(desc(PlacesHistoryTable.created_at))
-            .limit(count)
         )
         result = await self.session.exec(query)
         history_results = result.all()
@@ -97,33 +117,24 @@ class PlacesHistoryDAL:
         if not history_results:
             return []
 
+        # Deduplicate by place_id, keeping the most recent history entry for each place
+        seen_place_ids: set[int] = set()
+        unique_history: list[tuple[PlacesHistoryTable, PlacesTable]] = []
+        for ph, p in history_results:
+            if p is not None and p.id not in seen_place_ids:
+                seen_place_ids.add(p.id)
+                unique_history.append((ph, p))
+                if len(unique_history) >= count:
+                    break
+
+        if not unique_history:
+            return []
+
         # Get place IDs for translation lookup
-        place_ids = [p.id for _, p in history_results if p is not None]
+        place_ids = [p.id for _, p in unique_history]
 
-        # Fetch translations for preferred language
-        translations_map: dict[int, PlaceTranslationsTable] = {}
-        if place_ids:
-            translations_result = await self.session.exec(
-                select(PlaceTranslationsTable).where(
-                    PlaceTranslationsTable.place_id.in_(place_ids),  # type: ignore[attr-defined]
-                    PlaceTranslationsTable.language == language,
-                )
-            )
-            for trans in translations_result.all():
-                translations_map[trans.place_id] = trans
-
-            # For places without preferred language translation, try fallback
-            missing_place_ids = [pid for pid in place_ids if pid not in translations_map]
-            if missing_place_ids and language != fallback_language:
-                fallback_result = await self.session.exec(
-                    select(PlaceTranslationsTable).where(
-                        PlaceTranslationsTable.place_id.in_(missing_place_ids),  # type: ignore[attr-defined]
-                        PlaceTranslationsTable.language == fallback_language,
-                    )
-                )
-                for trans in fallback_result.all():
-                    if trans.place_id not in translations_map:
-                        translations_map[trans.place_id] = trans
+        # Fetch translations with fallback logic
+        translations_map = await self._fetch_translations_for_places(place_ids, language, fallback_language)
 
         return [
             PlacesHistoryResult(
@@ -131,5 +142,5 @@ class PlacesHistoryDAL:
                 place=p,
                 translation=translations_map.get(p.id) if p else None,
             )
-            for ph, p in history_results
+            for ph, p in unique_history
         ]
