@@ -7,6 +7,8 @@ from pathlib import Path
 import typer
 from dotenv import load_dotenv
 
+from service.config import JWTConfig
+
 app = typer.Typer(
     name="cli",
     help="Guide Me Service CLI",
@@ -631,7 +633,6 @@ def auth_token(
     _load_env_vars(load_project_env)
 
     # Import here to avoid loading dependencies for other CLI commands
-    from service.config import JWTConfig  # noqa: PLC0415
     from service.logic.auth.jwt_handler import create_jwt_token  # noqa: PLC0415
     from service.models.auth import GoogleUserInfo  # noqa: PLC0415
 
@@ -697,10 +698,14 @@ def seed(  # noqa: PLR0915
     # Import here to avoid loading dependencies for other CLI commands
     import asyncio  # noqa: PLC0415
 
-    from service.config import DBSettings  # noqa: PLC0415
+    from service.config import (  # noqa: PLC0415
+        DBSettings,
+        JWTConfig,
+    )
     from service.db.places_dal import PlacesDAL  # noqa: PLC0415
     from service.db.places_history_dal import PlacesHistoryDAL  # noqa: PLC0415
     from service.db.users_dal import UsersDAL  # noqa: PLC0415
+    from service.logic.auth.jwt_handler import create_jwt_token  # noqa: PLC0415
     from service.models.auth import GoogleUserInfo  # noqa: PLC0415
     from service.models.location import Coordinates, PlaceDetails  # noqa: PLC0415
     from service.utils.init_db import get_async_session  # noqa: PLC0415
@@ -725,7 +730,9 @@ def seed(  # noqa: PLR0915
             )
             test_user = await users_dal.add_user(test_user_info)
             typer.secho(f"  ✓ Created test user: {test_user.email} (ID: {test_user.id})", fg=typer.colors.GREEN)
-
+            jwt_config = JWTConfig(access_token_expiration_minutes=60)
+            token = create_jwt_token(user_info=test_user_info, jwt_config=jwt_config, user_id=test_user.id)
+            typer.secho(f"  ✓ Created test user token: {token}", fg=typer.colors.GREEN)
             # Create additional test users
             additional_users = [
                 GoogleUserInfo(
@@ -818,8 +825,8 @@ def seed(  # noqa: PLR0915
                 )
                 test_places.append(place)
 
-            created_places = await places_dal.add_new_places_bulk(test_places)
-            for place in created_places:
+            created_places = await places_dal.add_new_places_bulk(test_places, "en")
+            for place, _ in created_places:
                 typer.secho(f"  ✓ Created place: {place.name} (ID: {place.id})", fg=typer.colors.GREEN)
 
             typer.secho(f"\n✓ Created {len(created_places)} places\n", fg=typer.colors.GREEN, bold=True)
