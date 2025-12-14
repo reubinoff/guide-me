@@ -1,4 +1,5 @@
 from enum import StrEnum, auto
+from typing import Literal
 
 from pydantic import BaseModel, Field
 from pydantic_extra_types.language_code import LanguageAlpha2
@@ -21,6 +22,18 @@ class PlaceDetailsAiResponse(BaseModel):
         description="Bullet list of concrete reasons someone would visit.",
         min_length=1,
     )
+
+
+class GuideMeEventStreamTextResult(BaseModel):
+    type: Literal["text"] = Field(..., description="The type of the event.")
+    content: str = Field(..., description="The content of the event.")
+
+
+class GuideMeEventStreamResult(BaseModel):
+    data: GuideMeEventStreamTextResult
+
+    def to_sse(self) -> str:
+        return f"data: {self.model_dump_json(exclude_none=True)}\n\n"
 
 
 class Voices(StrEnum):

@@ -1,13 +1,12 @@
 from datetime import datetime, timedelta
-from unittest.mock import MagicMock
 
 from pydantic_extra_types.language_code import LanguageAlpha2
 
 from service.db import PlacesHistoryTable, ServiceDAL, UsersTable
 from service.logic.genai.models import PlaceDetailsAiResponse
 from service.models.location import Coordinates
-from tests.helpers import get_request, get_test_client, get_test_client_by_id, post_request
-from tests.mocks import mock_genai_agent
+from tests.helpers import get_request, get_test_client, get_test_client_by_id, post_request, post_request_streaming
+from tests.mocks import mock_genai_agent_streaming
 
 # Test Classes
 
@@ -36,7 +35,6 @@ class TestFullUserFlow:
         users: list[UsersTable],
         mock_aiohttp,
         sample_ai_response: PlaceDetailsAiResponse,
-        mock_agent_result: MagicMock,
         vienna_coordinates: Coordinates,
         language_en: LanguageAlpha2,
     ):
@@ -80,20 +78,16 @@ class TestFullUserFlow:
         _, translation = place_with_translation
         assert translation.name == place_name
 
-        # Step 2: Request AI-generated place details
-        with mock_genai_agent(mock_agent_result):
-            ai_response = post_request(
+        # Step 2: Request AI-generated place details (now returns streaming plain text)
+        with mock_genai_agent_streaming(sample_ai_response.summary):
+            ai_response = post_request_streaming(
                 "/gen-ai/place-details",
                 test_client,
                 payload={"google_place_id": google_place_id},
             )
 
-        # Validate AI response structure
-        assert "summary" in ai_response
-        assert "highlights" in ai_response
-        assert ai_response["summary"] == sample_ai_response.summary
-        assert ai_response["highlights"] == sample_ai_response.highlights
-        assert len(ai_response["highlights"]) > 0
+        # Validate AI response - now plain text
+        assert ai_response == sample_ai_response.summary
 
         # Verify place was added to user's history
         since = datetime.now() - timedelta(days=1)
@@ -120,7 +114,6 @@ class TestFullUserFlow:
         users: list[UsersTable],
         mock_aiohttp,
         sample_ai_response: PlaceDetailsAiResponse,
-        mock_agent_result: MagicMock,
         vienna_coordinates: Coordinates,
     ):
         """
@@ -145,18 +138,18 @@ class TestFullUserFlow:
         num_places_to_query = min(3, len(places_found))
         queried_place_ids = []
 
-        with mock_genai_agent(mock_agent_result):
+        with mock_genai_agent_streaming(sample_ai_response.summary):
             for i in range(num_places_to_query):
                 place = places_found[i]
                 google_place_id = place["place_id"]
                 queried_place_ids.append(google_place_id)
 
-                ai_response = post_request(
+                ai_response = post_request_streaming(
                     "/gen-ai/place-details",
                     test_client,
                     payload={"google_place_id": google_place_id},
                 )
-                assert ai_response["summary"] == sample_ai_response.summary
+                assert ai_response == sample_ai_response.summary
 
         # Step 3: Verify all places are in history
         history_response = get_request("/places", test_client)

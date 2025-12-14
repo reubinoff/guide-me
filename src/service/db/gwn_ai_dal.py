@@ -11,7 +11,7 @@ from sqlmodel.ext.asyncio.session import AsyncSession
 from service.db.tables.gen_ai_results import GenAiResultsTable
 
 if TYPE_CHECKING:
-    from service.logic.genai.models import PlaceDetailsAiResponse
+    pass
 
 
 class GenAiDAL:
@@ -19,12 +19,11 @@ class GenAiDAL:
         self.session = session
 
     async def add_new_result(
-        self, place_id: int, ai_response: PlaceDetailsAiResponse, language: LanguageAlpha2
+        self, place_id: int, ai_response_summary: str, language: LanguageAlpha2
     ) -> GenAiResultsTable:
         result_db = GenAiResultsTable(
             place_id=place_id,
-            summary=ai_response.summary,
-            highlights=ai_response.highlights,
+            summary=ai_response_summary,
             language=language,
         )
         self.session.add(result_db)

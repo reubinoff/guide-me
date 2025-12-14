@@ -34,13 +34,12 @@ class TestGenAiDALAddNewResult:
         sample_ai_response: PlaceDetailsAiResponse,
     ):
         language: LanguageAlpha2 = LanguageAlpha2("en")
-        result = await gen_ai_dal.add_new_result(persisted_place.id, sample_ai_response, language)
+        result = await gen_ai_dal.add_new_result(persisted_place.id, sample_ai_response.summary, language)
 
         assert result is not None
         assert isinstance(result, GenAiResultsTable)
         assert result.place_id == persisted_place.id
         assert result.summary == sample_ai_response.summary
-        assert result.highlights == sample_ai_response.highlights
         assert result.language == language
         assert result.id is not None
         assert result.deleted_at is None
@@ -52,8 +51,12 @@ class TestGenAiDALAddNewResult:
         sample_ai_response: PlaceDetailsAiResponse,
     ):
         """Test that we can add results for the same place in different languages."""
-        result_en = await gen_ai_dal.add_new_result(persisted_place.id, sample_ai_response, LanguageAlpha2("en"))
-        result_de = await gen_ai_dal.add_new_result(persisted_place.id, sample_ai_response, LanguageAlpha2("de"))
+        result_en = await gen_ai_dal.add_new_result(
+            persisted_place.id, sample_ai_response.summary, LanguageAlpha2("en")
+        )
+        result_de = await gen_ai_dal.add_new_result(
+            persisted_place.id, sample_ai_response.summary, LanguageAlpha2("de")
+        )
 
         assert result_en.id != result_de.id
         assert result_en.language == "en"
@@ -70,7 +73,7 @@ class TestGenAiDALGetResultByPlaceId:
         sample_ai_response: PlaceDetailsAiResponse,
     ):
         language: LanguageAlpha2 = LanguageAlpha2("en")
-        added = await gen_ai_dal.add_new_result(persisted_place.id, sample_ai_response, language)
+        added = await gen_ai_dal.add_new_result(persisted_place.id, sample_ai_response.summary, language)
 
         result = await gen_ai_dal.get_result_by_place_id(persisted_place.id, language)
 
@@ -78,7 +81,6 @@ class TestGenAiDALGetResultByPlaceId:
         assert result.id == added.id
         assert result.place_id == persisted_place.id
         assert result.summary == sample_ai_response.summary
-        assert result.highlights == sample_ai_response.highlights
 
     async def test_get_result_nonexistent_place(self, gen_ai_dal: GenAiDAL):
         result = await gen_ai_dal.get_result_by_place_id(99999, LanguageAlpha2("en"))
@@ -92,7 +94,7 @@ class TestGenAiDALGetResultByPlaceId:
         sample_ai_response: PlaceDetailsAiResponse,
     ):
         """Test that getting result with different language returns None."""
-        await gen_ai_dal.add_new_result(persisted_place.id, sample_ai_response, LanguageAlpha2("en"))
+        await gen_ai_dal.add_new_result(persisted_place.id, sample_ai_response.summary, LanguageAlpha2("en"))
 
         result = await gen_ai_dal.get_result_by_place_id(persisted_place.id, LanguageAlpha2("de"))
 
@@ -105,8 +107,10 @@ class TestGenAiDALGetResultByPlaceId:
         sample_ai_response: PlaceDetailsAiResponse,
     ):
         """Test getting the correct language result when multiple languages exist."""
-        await gen_ai_dal.add_new_result(persisted_place.id, sample_ai_response, LanguageAlpha2("en"))
-        result_de = await gen_ai_dal.add_new_result(persisted_place.id, sample_ai_response, LanguageAlpha2("de"))
+        await gen_ai_dal.add_new_result(persisted_place.id, sample_ai_response.summary, LanguageAlpha2("en"))
+        result_de = await gen_ai_dal.add_new_result(
+            persisted_place.id, sample_ai_response.summary, LanguageAlpha2("de")
+        )
 
         result = await gen_ai_dal.get_result_by_place_id(persisted_place.id, LanguageAlpha2("de"))
 
@@ -126,7 +130,7 @@ class TestGenAiDALInvalidateResultByPlaceId:
     ):
         """Test invalidating a single result."""
         language: LanguageAlpha2 = LanguageAlpha2("en")
-        await gen_ai_dal.add_new_result(persisted_place.id, sample_ai_response, language)
+        await gen_ai_dal.add_new_result(persisted_place.id, sample_ai_response.summary, language)
 
         invalidated_count = await gen_ai_dal.invalidate_result_by_place_id(persisted_place.id)
 
@@ -141,9 +145,9 @@ class TestGenAiDALInvalidateResultByPlaceId:
         sample_ai_response: PlaceDetailsAiResponse,
     ):
         """Test that invalidation affects all languages for a place."""
-        await gen_ai_dal.add_new_result(persisted_place.id, sample_ai_response, LanguageAlpha2("en"))
-        await gen_ai_dal.add_new_result(persisted_place.id, sample_ai_response, LanguageAlpha2("de"))
-        await gen_ai_dal.add_new_result(persisted_place.id, sample_ai_response, LanguageAlpha2("fr"))
+        await gen_ai_dal.add_new_result(persisted_place.id, sample_ai_response.summary, LanguageAlpha2("en"))
+        await gen_ai_dal.add_new_result(persisted_place.id, sample_ai_response.summary, LanguageAlpha2("de"))
+        await gen_ai_dal.add_new_result(persisted_place.id, sample_ai_response.summary, LanguageAlpha2("fr"))
 
         invalidated_count = await gen_ai_dal.invalidate_result_by_place_id(persisted_place.id)
 
@@ -173,8 +177,8 @@ class TestGenAiDALInvalidateResultByPlaceId:
         place2, _ = await places_dal.add_new_place(sample_place_details, language_en)
 
         # Add results for both places
-        await gen_ai_dal.add_new_result(place1.id, sample_ai_response, LanguageAlpha2("en"))
-        await gen_ai_dal.add_new_result(place2.id, sample_ai_response, LanguageAlpha2("en"))
+        await gen_ai_dal.add_new_result(place1.id, sample_ai_response.summary, LanguageAlpha2("en"))
+        await gen_ai_dal.add_new_result(place2.id, sample_ai_response.summary, LanguageAlpha2("en"))
 
         # Invalidate only place1
         await gen_ai_dal.invalidate_result_by_place_id(place1.id)
@@ -192,7 +196,7 @@ class TestGenAiDALInvalidateResultByPlaceId:
         sample_ai_response: PlaceDetailsAiResponse,
     ):
         """Test that invalidating already invalidated results returns 0."""
-        await gen_ai_dal.add_new_result(persisted_place.id, sample_ai_response, LanguageAlpha2("en"))
+        await gen_ai_dal.add_new_result(persisted_place.id, sample_ai_response.summary, LanguageAlpha2("en"))
 
         # First invalidation
         first_count = await gen_ai_dal.invalidate_result_by_place_id(persisted_place.id)

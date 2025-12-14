@@ -3,12 +3,14 @@ from typing import Any
 import aiohttp
 import logfire
 
+from service.config import get_config
 from service.logic.places.models import (
     PlaceDetailsHeaders,
     SearchNearbyHeaders,
     SearchNearbyRequest,
 )
 from service.models.location import Coordinates
+from service.utils.language import language_alpha2_to_google_code
 
 
 class PlacesClient:
@@ -107,12 +109,16 @@ class PlacesClient:
 
     @logfire.instrument("places_api_get_details")  # ignore: misc
     async def get_place_details(
-        self, place_id: str, fields: list[str] | None = None, language_code: str | None = None
+        self,
+        place_id: str,
+        fields: list[str] | None = None,
+        language_code=get_config().google_maps.default_language,
     ) -> dict:
+        google_language = language_alpha2_to_google_code(language_code)
         if fields is None:
             fields = ["id", "displayName", "photos"]
 
-        logfire.info("Getting place details", place_id=place_id, fields=fields, language=language_code)
+        logfire.info("Getting place details", place_id=place_id, fields=fields, language=google_language)
 
         headers = PlaceDetailsHeaders(
             api_key=self.api_key,
@@ -121,8 +127,8 @@ class PlacesClient:
 
         url = f"{self.BASE_URL}/{place_id}"
 
-        if language_code:
-            url = f"{url}?languageCode={language_code}"
+        if google_language:
+            url = f"{url}?languageCode={google_language}"
 
         logfire.debug("Places API Place Details request", place_id=place_id, fields=fields)
 

@@ -1,5 +1,5 @@
 import re
-from unittest.mock import MagicMock
+from unittest.mock import AsyncMock, patch
 
 from aioresponses import aioresponses
 from pydantic_extra_types.language_code import LanguageAlpha2
@@ -7,14 +7,14 @@ from pydantic_extra_types.language_code import LanguageAlpha2
 from service.db import ServiceDAL, UsersTable
 from service.logic.genai.models import PlaceDetailsAiResponse
 from service.models.location import Coordinates, PlaceDetails
-from tests.helpers import get_test_client, post_request
-from tests.mocks import mock_genai_agent
+from tests.helpers import get_test_client, post_request, post_request_streaming
+from tests.mocks import mock_genai_agent_streaming
 
 
 class TestGenAiRouterCache:
     """Tests for GenAI router caching behavior."""
 
-    async def test_returns_cached_result_when_exists(
+    async def test_returns_cached_result_when_exists_and_agent_not_called(
         self,
         async_service_dal: ServiceDAL,
         users: list[UsersTable],
@@ -38,25 +38,33 @@ class TestGenAiRouterCache:
         )
         place, _ = await async_service_dal.places_dal.add_new_place(place_details, language_en)
 
-        # Add a cached result for this place
-        await async_service_dal.gen_ai_dal.add_new_result(place.id, sample_ai_response, test_user.preferred_language)
-
-        # Request place details - should return cached result without calling agent
-        response = post_request(
-            "/gen-ai/place-details",
-            test_client,
-            payload={"google_place_id": place_details.place_id},
+        # Add a cached result for this place (using the summary string)
+        await async_service_dal.gen_ai_dal.add_new_result(
+            place.id, sample_ai_response.summary, test_user.preferred_language
         )
 
-        assert response["summary"] == sample_ai_response.summary
-        assert response["highlights"] == sample_ai_response.highlights
+        # Mock the agent to verify it's NOT called when cache exists
+        with patch("service.logic.genai.genai_agent_guide.agent") as mock_agent:
+            mock_agent.run_stream = AsyncMock()
+
+            # Request place details - should return cached result without calling agent
+            response = post_request_streaming(
+                "/gen-ai/place-details",
+                test_client,
+                payload={"google_place_id": place_details.place_id},
+            )
+
+            # Verify agent.run_stream was NOT called since we have cached result
+            mock_agent.run_stream.assert_not_called()
+
+        # Verify response contains the cached summary
+        assert response == sample_ai_response.summary
 
     async def test_calls_genai_when_no_cache(
         self,
         async_service_dal: ServiceDAL,
         users: list[UsersTable],
         sample_ai_response: PlaceDetailsAiResponse,
-        mock_agent_result: MagicMock,
         language_en: LanguageAlpha2,
     ):
         """Test that GenAI agent is called when no cached result exists."""
@@ -77,22 +85,20 @@ class TestGenAiRouterCache:
         await async_service_dal.places_dal.add_new_place(place_details, language_en)
 
         # Request place details - should call GenAI agent
-        with mock_genai_agent(mock_agent_result):
-            response = post_request(
+        with mock_genai_agent_streaming(sample_ai_response.summary):
+            response = post_request_streaming(
                 "/gen-ai/place-details",
                 test_client,
                 payload={"google_place_id": place_details.place_id},
             )
 
-        assert response["summary"] == sample_ai_response.summary
-        assert response["highlights"] == sample_ai_response.highlights
+        assert response == sample_ai_response.summary
 
     async def test_genai_result_saved_to_cache(
         self,
         async_service_dal: ServiceDAL,
         users: list[UsersTable],
         sample_ai_response: PlaceDetailsAiResponse,
-        mock_agent_result: MagicMock,
         language_en: LanguageAlpha2,
     ):
         """Test that GenAI result is saved to database cache after generation."""
@@ -119,8 +125,8 @@ class TestGenAiRouterCache:
         assert cached_before is None
 
         # Request place details - triggers GenAI and cache save
-        with mock_genai_agent(mock_agent_result):
-            post_request(
+        with mock_genai_agent_streaming(sample_ai_response.summary):
+            post_request_streaming(
                 "/gen-ai/place-details",
                 test_client,
                 payload={"google_place_id": place_details.place_id},
@@ -130,14 +136,12 @@ class TestGenAiRouterCache:
         cached_after = await async_service_dal.gen_ai_dal.get_result_by_place_id(place.id, test_user.preferred_language)
         assert cached_after is not None
         assert cached_after.summary == sample_ai_response.summary
-        assert cached_after.highlights == sample_ai_response.highlights
 
     async def test_cache_is_language_specific(
         self,
         async_service_dal: ServiceDAL,
         users: list[UsersTable],
         sample_ai_response: PlaceDetailsAiResponse,
-        mock_agent_result: MagicMock,
         language_en: LanguageAlpha2,
     ):
         """Test that cache lookup is language-specific."""
@@ -159,17 +163,17 @@ class TestGenAiRouterCache:
 
         # Cache result in a different language than user's preferred language
         different_language = LanguageAlpha2("de") if test_user.preferred_language != "de" else LanguageAlpha2("fr")
-        await async_service_dal.gen_ai_dal.add_new_result(place.id, sample_ai_response, different_language)
+        await async_service_dal.gen_ai_dal.add_new_result(place.id, sample_ai_response.summary, different_language)
 
         # Request place details - should call GenAI since no cache for user's language
-        with mock_genai_agent(mock_agent_result):
-            response = post_request(
+        with mock_genai_agent_streaming(sample_ai_response.summary):
+            response = post_request_streaming(
                 "/gen-ai/place-details",
                 test_client,
                 payload={"google_place_id": place_details.place_id},
             )
 
-        assert response["summary"] == sample_ai_response.summary
+        assert response == sample_ai_response.summary
 
         # Verify result is now cached in user's preferred language
         cached_in_user_lang = await async_service_dal.gen_ai_dal.get_result_by_place_id(
@@ -185,7 +189,6 @@ class TestGenAiRouterMissingTranslation:
         self,
         async_service_dal: ServiceDAL,
         sample_ai_response: PlaceDetailsAiResponse,
-        mock_agent_result: MagicMock,
         language_he: LanguageAlpha2,
         language_en: LanguageAlpha2,
     ):
@@ -234,16 +237,15 @@ class TestGenAiRouterMissingTranslation:
                 status=200,
             )
 
-            with mock_genai_agent(mock_agent_result):
-                response = post_request(
+            with mock_genai_agent_streaming(sample_ai_response.summary):
+                response = post_request_streaming(
                     "/gen-ai/place-details",
                     test_client,
                     payload={"google_place_id": place_details_he.place_id},
                 )
 
         # Verify response is successful
-        assert response["summary"] == sample_ai_response.summary
-        assert response["highlights"] == sample_ai_response.highlights
+        assert response == sample_ai_response.summary
 
         # Verify English translation was created
         english_translation = await async_service_dal.places_dal.get_translation(place.id, language_en)

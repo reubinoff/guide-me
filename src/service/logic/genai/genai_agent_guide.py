@@ -1,6 +1,6 @@
 from __future__ import annotations
 
-import json
+from collections.abc import AsyncGenerator
 
 import azure.cognitiveservices.speech as speechsdk
 import logfire
@@ -12,13 +12,16 @@ from service.config import get_config
 from service.db.service_dal import ServiceDAL
 from service.db.tables import PlacesTable
 from service.db.tables.place_translations import PlaceTranslationsTable
-from service.logic.genai.models import LANGUAGE_VOICES, AgentContext, PlaceDetailsAiResponse, VerboseLevel
+from service.logic.genai.models import (
+    LANGUAGE_VOICES,
+    AgentContext,
+    VerboseLevel,
+)
 from service.logic.genai.templates.template_index import Templates, get_template
 from service.models.exceptions import GenAiServiceError, GenAiSpeechServiceError
 
 from .agent import agent
 
-PLACE_DETAILS_RESPONSE_SCHEMA = json.dumps(PlaceDetailsAiResponse.model_json_schema(), indent=2)
 DEFAULT_VERBOSE_LEVEL = VerboseLevel.DETAILED
 DEFAULT_RECOMMENDED_DURATION_MINUTES = 2
 DEFAULT_AUDIENCE_TYPE = "general tourists of mixed ages and backgrounds"
@@ -37,24 +40,25 @@ class GenAiAgentGuide:
         place: PlacesTable,
         translation: PlaceTranslationsTable,
         preferred_language: LanguageAlpha2,
-    ) -> PlaceDetailsAiResponse:
+    ) -> AsyncGenerator[str]:
         prompt = self._build_prompt(translation, preferred_language)
 
         logfire.info("Requesting GenAI place details", verbosity=DEFAULT_VERBOSE_LEVEL.value)
-
         try:
-            result = await agent.run(
-                deps=AgentContext(place_name=translation.name, language=str(preferred_language)),
+            full_text = ""
+            async with agent.run_stream(  # type: ignore[no-matching-overload]
                 user_prompt=prompt,
+                deps=AgentContext(place_name=translation.name, language=str(preferred_language)),
                 model_settings=self._default_model_settings,
-                output_type=PlaceDetailsAiResponse,
-            )
-            await self.service_dal.gen_ai_dal.add_new_result(place.id, result.output, preferred_language)
+            ) as res:
+                async for message in res.stream_output(debounce_by=0.01):
+                    full_text += message
+                    yield message
+
+            await self.service_dal.gen_ai_dal.add_new_result(place.id, full_text, preferred_language)
         except Exception as exc:
             logfire.exception("Azure GenAI place details request failed")
             raise GenAiServiceError("Failed to generate place details") from exc
-
-        return result.output
 
     @staticmethod
     def _build_prompt(translation: PlaceTranslationsTable, preferred_language: LanguageAlpha2) -> str:
@@ -62,7 +66,6 @@ class GenAiAgentGuide:
             place_name=translation.name,
             place_address=translation.address,
             verbose_level=DEFAULT_VERBOSE_LEVEL,
-            response_schema=PLACE_DETAILS_RESPONSE_SCHEMA,
             preferred_language=preferred_language,
         )
 

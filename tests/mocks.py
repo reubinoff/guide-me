@@ -5,8 +5,8 @@ This module contains all mock objects and mock context managers used across test
 """
 
 import re
-from collections.abc import Generator
-from contextlib import contextmanager
+from collections.abc import AsyncGenerator, Generator
+from contextlib import asynccontextmanager, contextmanager
 from unittest.mock import AsyncMock, MagicMock, patch
 
 import pytest
@@ -78,4 +78,33 @@ def mock_genai_agent(mock_agent_result: MagicMock) -> Generator:
     """
     with patch("service.logic.genai.genai_agent_guide.agent") as mock_agent:
         mock_agent.run = AsyncMock(return_value=mock_agent_result)
+        yield mock_agent
+
+
+class MockStreamResult:
+    """Mock for agent.run_stream() async context manager."""
+
+    def __init__(self, output_text: str) -> None:
+        self.output_text = output_text
+
+    async def stream_output(self, debounce_by: float = 0.01) -> AsyncGenerator[str]:
+        yield self.output_text
+
+
+@contextmanager
+def mock_genai_agent_streaming(output_text: str) -> Generator:
+    """
+    Context manager for mocking the GenAI agent streaming.
+
+    Usage:
+        with mock_genai_agent_streaming("Some summary text"):
+            response = post_request_streaming(...)
+    """
+    with patch("service.logic.genai.genai_agent_guide.agent") as mock_agent:
+
+        @asynccontextmanager
+        async def mock_run_stream(**kwargs):
+            yield MockStreamResult(output_text)
+
+        mock_agent.run_stream = mock_run_stream
         yield mock_agent
