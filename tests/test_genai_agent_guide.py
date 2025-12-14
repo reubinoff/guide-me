@@ -1,6 +1,7 @@
 from __future__ import annotations
 
-from unittest.mock import AsyncMock, MagicMock, patch
+from contextlib import asynccontextmanager
+from unittest.mock import MagicMock, patch
 
 import pytest
 from pydantic_extra_types.language_code import LanguageAlpha2
@@ -9,11 +10,11 @@ from service.db import ServiceDAL
 from service.db.places_dal import PlacesDAL
 from service.db.tables import PlacesTable
 from service.db.tables.place_translations import PlaceTranslationsTable
-from service.logic.genai.genai_agent_guide import PLACE_DETAILS_RESPONSE_SCHEMA, GenAiAgentGuide
+from service.logic.genai.genai_agent_guide import GenAiAgentGuide
 from service.logic.genai.models import PlaceDetailsAiResponse, VerboseLevel
 from service.models.exceptions import GenAiServiceError
 from service.models.location import Coordinates, PlaceDetails
-from tests.mocks import mock_genai_agent
+from tests.mocks import mock_genai_agent_streaming
 
 
 @pytest.fixture
@@ -42,27 +43,22 @@ class TestGenAiAgentGuide:
         self,
         persisted_sample_place_with_translation: tuple[PlacesTable, PlaceTranslationsTable],
         sample_ai_response: PlaceDetailsAiResponse,
-        mock_agent_result: MagicMock,
         async_service_dal: ServiceDAL,
         language_en: LanguageAlpha2,
     ):
-        """Test successful place details generation."""
+        """Test successful place details generation (streaming)."""
         place, translation = persisted_sample_place_with_translation
-        with mock_genai_agent(mock_agent_result) as mock_agent:
+        expected_text = sample_ai_response.summary
+        with mock_genai_agent_streaming(expected_text):
             guide = GenAiAgentGuide(async_service_dal)
-            result = await guide.get_place_details(place, translation, language_en)
+            # Collect all streamed chunks
+            result_chunks = []
+            async for chunk in guide.get_place_details(place, translation, language_en):
+                result_chunks.append(chunk)
 
-            assert result == sample_ai_response
-            assert result.summary == sample_ai_response.summary
-            assert result.highlights == sample_ai_response.highlights
-
-            # Verify agent.run was called with correct parameters
-            mock_agent.run.assert_called_once()
-            call_kwargs = mock_agent.run.call_args.kwargs
-            assert "user_prompt" in call_kwargs
-            assert "model_settings" in call_kwargs
-            assert "output_type" in call_kwargs
-            assert call_kwargs["output_type"] == PlaceDetailsAiResponse
+            # Verify the streamed content
+            full_result = "".join(result_chunks)
+            assert full_result == expected_text
 
     @pytest.mark.asyncio
     async def test_get_place_details_agent_failure(
@@ -74,12 +70,19 @@ class TestGenAiAgentGuide:
         """Test error handling when agent fails."""
         place, translation = persisted_sample_place_with_translation
         with patch("service.logic.genai.genai_agent_guide.agent") as mock_agent:
-            mock_agent.run = AsyncMock(side_effect=Exception("Agent failed"))
+            # Mock run_stream to raise an exception when entering the context
+            @asynccontextmanager
+            async def mock_run_stream_error(**kwargs):
+                raise Exception("Agent failed")
+                yield  # noqa: unreachable - required for generator syntax
+
+            mock_agent.run_stream = mock_run_stream_error
 
             guide = GenAiAgentGuide(async_service_dal)
 
             with pytest.raises(GenAiServiceError) as exc_info:
-                await guide.get_place_details(place, translation, language_en)
+                async for _ in guide.get_place_details(place, translation, language_en):
+                    pass
 
             assert "Failed to generate place details" in str(exc_info.value)
 
@@ -87,27 +90,36 @@ class TestGenAiAgentGuide:
     async def test_model_settings_from_config(
         self,
         persisted_sample_place_with_translation: tuple[PlacesTable, PlaceTranslationsTable],
-        mock_agent_result: MagicMock,
+        sample_ai_response: PlaceDetailsAiResponse,
         async_service_dal: ServiceDAL,
         language_en: LanguageAlpha2,
     ):
         """Test that model settings are properly loaded from config."""
         place, translation = persisted_sample_place_with_translation
-        with (
-            mock_genai_agent(mock_agent_result) as mock_agent,
-            patch("service.logic.genai.genai_agent_guide.get_config") as mock_config,
-        ):
-            mock_cfg = MagicMock()
-            mock_cfg.azure.openai_max_tokens = 1000
-            mock_config.return_value = mock_cfg
+        captured_kwargs: dict = {}
 
-            guide = GenAiAgentGuide(async_service_dal)
-            await guide.get_place_details(place, translation, language_en)
+        with patch("service.logic.genai.genai_agent_guide.agent") as mock_agent:
+            from tests.mocks import MockStreamResult
 
-            # Verify model settings were passed correctly
-            call_kwargs = mock_agent.run.call_args.kwargs
-            model_settings = call_kwargs["model_settings"]
-            assert model_settings["max_tokens"] == 1000
+            @asynccontextmanager
+            async def mock_run_stream_capture(**kwargs):
+                captured_kwargs.update(kwargs)
+                yield MockStreamResult(sample_ai_response.summary)
+
+            mock_agent.run_stream = mock_run_stream_capture
+
+            with patch("service.logic.genai.genai_agent_guide.get_config") as mock_config:
+                mock_cfg = MagicMock()
+                mock_cfg.azure.openai_max_tokens = 1000
+                mock_config.return_value = mock_cfg
+
+                guide = GenAiAgentGuide(async_service_dal)
+                async for _ in guide.get_place_details(place, translation, language_en):
+                    pass
+
+                # Verify model settings were passed correctly
+                model_settings = captured_kwargs["model_settings"]
+                assert model_settings["max_tokens"] == 1000
 
 
 class TestTemplateRendering:
@@ -127,7 +139,6 @@ class TestTemplateRendering:
             place_address="Stephansplatz 3, 1010 Vienna, Austria",
             verbose_level=DEFAULT_VERBOSE_LEVEL,
             recommended_duration_minutes=DEFAULT_RECOMMENDED_DURATION_MINUTES,
-            response_schema=PLACE_DETAILS_RESPONSE_SCHEMA,
             preferred_language="en",
         )
 
@@ -152,7 +163,6 @@ class TestTemplateRendering:
                 place_address="Stephansplatz 3, 1010 Vienna, Austria",
                 verbose_level=verbose_level,
                 recommended_duration_minutes=3,
-                response_schema=PLACE_DETAILS_RESPONSE_SCHEMA,
                 preferred_language="en",
             )
 
@@ -161,9 +171,8 @@ class TestTemplateRendering:
 
     def test_response_schema_is_valid_json(self):
         """Test that the response schema constant is valid JSON."""
-        import json
+        schema = PlaceDetailsAiResponse.model_json_schema()
 
-        schema = json.loads(PLACE_DETAILS_RESPONSE_SCHEMA)
         assert "properties" in schema
         assert "summary" in schema["properties"]
         assert "highlights" in schema["properties"]
@@ -189,19 +198,30 @@ class TestTemplateRendering:
     async def test_prompt_is_built_correctly_in_get_place_details(
         self,
         persisted_sample_place_with_translation: tuple[PlacesTable, PlaceTranslationsTable],
-        mock_agent_result: MagicMock,
+        sample_ai_response: PlaceDetailsAiResponse,
         async_service_dal: ServiceDAL,
         language_en: LanguageAlpha2,
     ):
         """Test that the prompt is built correctly when calling get_place_details."""
         place, translation = persisted_sample_place_with_translation
-        with mock_genai_agent(mock_agent_result) as mock_agent:
-            guide = GenAiAgentGuide(async_service_dal)
-            await guide.get_place_details(place, translation, language_en)
+        captured_kwargs: dict = {}
 
-            # Get the prompt that was passed to agent.run
-            call_kwargs = mock_agent.run.call_args.kwargs
-            prompt = call_kwargs["user_prompt"]
+        with patch("service.logic.genai.genai_agent_guide.agent") as mock_agent:
+            from tests.mocks import MockStreamResult
+
+            @asynccontextmanager
+            async def mock_run_stream_capture(**kwargs):
+                captured_kwargs.update(kwargs)
+                yield MockStreamResult(sample_ai_response.summary)
+
+            mock_agent.run_stream = mock_run_stream_capture
+
+            guide = GenAiAgentGuide(async_service_dal)
+            async for _ in guide.get_place_details(place, translation, language_en):
+                pass
+
+            # Get the prompt that was passed to agent.run_stream
+            prompt = captured_kwargs["user_prompt"]
 
             # Verify the prompt contains expected content
             assert translation.name in prompt
