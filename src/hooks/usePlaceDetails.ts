@@ -44,13 +44,13 @@ export function usePlaceDetails(): UsePlaceDetailsReturn {
           break
         }
 
-        setDetails(prev => ({
-          ...prev,
-          [placeId]: {
-            markdown: prev[placeId].markdown + chunk,
-            isStreaming: true
-          }
-        }))
+      setDetails(prev => ({
+        ...prev,
+        [placeId]: {
+          markdown: chunk,
+          isStreaming: true
+        }
+      }))
       }
 
       // Mark streaming as complete (only if not aborted)
