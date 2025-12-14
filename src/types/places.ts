@@ -26,8 +26,6 @@ export interface PlacesResponse {
 }
 
 export interface PlaceDetails {
-  summary: string
-  highlights: string[]
-  guide: string
-  guide_duration_minutes: number
+  markdown: string
+  isStreaming: boolean
 }

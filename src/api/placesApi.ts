@@ -1,4 +1,4 @@
-import type { Coordinates, PlacesResponse, PlaceDetails } from "../types";
+import type { Coordinates, PlacesResponse } from "../types";
 import { API_CONFIG } from "./config";
 import { getStoredToken } from "./authApi";
 
@@ -97,16 +97,21 @@ export async function fetchPlaces(
 }
 
 /**
- * Fetches AI-generated details for a specific place
+ * Streams AI-generated details for a specific place as markdown chunks.
+ * Uses an AsyncGenerator to yield chunks as they arrive from the server.
  */
-export async function fetchPlaceDetails(
+export async function* streamPlaceDetails(
   params: FetchPlaceDetailsParams,
-): Promise<PlaceDetails> {
+  signal?: AbortSignal,
+): AsyncGenerator<string, void, unknown> {
   const { googlePlaceId } = params;
 
   const response = await fetch(
     `${API_CONFIG.baseUrl}/gen-ai/place-details`,
-    getFetchOptions("POST", { google_place_id: googlePlaceId }),
+    {
+      ...getFetchOptions("POST", { google_place_id: googlePlaceId }),
+      signal,
+    },
   );
 
   if (!response.ok) {
@@ -125,7 +130,22 @@ export async function fetchPlaceDetails(
     throw new Error(`Failed to fetch place details: ${response.statusText}`);
   }
 
-  return response.json() as Promise<PlaceDetails>;
+  const reader = response.body?.getReader();
+  if (!reader) {
+    throw new Error("Response body is not readable");
+  }
+
+  const decoder = new TextDecoder();
+
+  try {
+    while (true) {
+      const { done, value } = await reader.read();
+      if (done) break;
+      yield decoder.decode(value, { stream: true });
+    }
+  } finally {
+    reader.releaseLock();
+  }
 }
 
 /**

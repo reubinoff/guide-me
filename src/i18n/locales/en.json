@@ -18,14 +18,10 @@
         "meters": "m"
     },
     "placeCard": {
-        "generatingInsights": "Generating AI insights...",
-        "summary": "Summary",
-        "highlights": "Highlights",
+        "aiInsights": "AI Insights",
         "collapseDetails": "Collapse details",
         "closeAiDetails": "Close AI details",
         "askAi": "Ask AI about this place",
-        "playGuide": "Play audio guide",
-        "stopGuide": "Stop audio guide",
         "viewOnWikipedia": "View on Wikipedia",
         "openInMaps": "Open in Maps"
     },

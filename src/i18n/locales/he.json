@@ -18,14 +18,10 @@
         "meters": "מ׳"
     },
     "placeCard": {
-        "generatingInsights": "מייצר תובנות AI...",
-        "summary": "תקציר",
-        "highlights": "נקודות עיקריות",
+        "aiInsights": "תובנות AI",
         "collapseDetails": "כווץ פרטים",
         "closeAiDetails": "סגור פרטי AI",
         "askAi": "שאל את ה-AI על מקום זה",
-        "playGuide": "הפעל מדריך קולי",
-        "stopGuide": "עצור מדריך קולי",
         "viewOnWikipedia": "צפה בוויקיפדיה",
         "openInMaps": "פתח במפות"
     },

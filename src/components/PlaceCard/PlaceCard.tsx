@@ -1,8 +1,8 @@
 import { motion, AnimatePresence } from 'framer-motion'
 import { useTranslation } from 'react-i18next'
-import { Navigation, Pin, Sparkles, ChevronUp, Loader2, Play } from 'lucide-react'
+import { Navigation, Pin, Sparkles, ChevronUp } from 'lucide-react'
+import ReactMarkdown from 'react-markdown'
 import type { Place, PlaceDetails } from '../../types'
-import { AudioBar } from '../AudioBar'
 import styles from './PlaceCard.module.css'
 import WikiIcon from '../../assets/wiki.svg'
 import GenAIIcon from '../../assets/genai.svg'
@@ -12,18 +12,11 @@ interface PlaceCardProps {
   index: number
   radiusMeters: number
   onGenAI?: (place: Place) => void
-  onPlayGuide?: (place: Place, guide: string) => void
   onWiki?: (place: Place) => void
   onMaps?: (place: Place) => void
   isExpanded?: boolean
-  isLoadingDetails?: boolean
   placeDetails?: PlaceDetails | null
   onCollapse?: () => void
-  isSpeaking?: boolean
-  isPaused?: boolean
-  onPauseSpeech?: () => void
-  onResumeSpeech?: () => void
-  onStopSpeech?: () => void
 }
 
 export function PlaceCard({
@@ -31,21 +24,17 @@ export function PlaceCard({
   index,
   radiusMeters,
   onGenAI,
-  onPlayGuide,
   onWiki,
   onMaps,
   isExpanded = false,
-  isLoadingDetails = false,
   placeDetails = null,
   onCollapse,
-  isSpeaking = false,
-  isPaused = false,
-  onPauseSpeech,
-  onResumeSpeech,
-  onStopSpeech
 }: PlaceCardProps) {
-  const { t, i18n } = useTranslation()
-  const isRTL = i18n.dir() === 'rtl'
+  const { t } = useTranslation()
+
+  // Determine if we're currently streaming
+  const isStreaming = placeDetails?.isStreaming ?? false
+  const hasContent = placeDetails && placeDetails.markdown.length > 0
 
   // Format distance with appropriate unit
   const formatDistance = (meters: number) => {
@@ -121,13 +110,6 @@ export function PlaceCard({
     onMaps?.(place)
   }
 
-  const handlePlayGuide = (e: React.MouseEvent) => {
-    e.stopPropagation()
-    if (placeDetails?.guide) {
-      onPlayGuide?.(place, placeDetails.guide)
-    }
-  }
-
   const handleCollapse = (e: React.MouseEvent) => {
     e.stopPropagation()
     onCollapse?.()
@@ -199,137 +181,70 @@ export function PlaceCard({
             exit={{ height: 0, opacity: 0 }}
             transition={{ duration: 0.3, ease: 'easeInOut' }}
           >
-            {isLoadingDetails ? (
-              <div className={styles.loadingState}>
-                <motion.div
-                  animate={{ rotate: 360 }}
-                  transition={{ duration: 1, repeat: Infinity, ease: 'linear' }}
-                >
-                  <Loader2 size={24} className={styles.loadingIcon} />
-                </motion.div>
-                <span className={styles.loadingText}>{t('placeCard.generatingInsights')}</span>
+            <div className={styles.detailsContent}>
+              {/* Section Header */}
+              <div className={styles.sectionHeader}>
+                <Sparkles size={14} className={styles.sectionIcon} />
+                <span>{t('placeCard.aiInsights')}</span>
               </div>
-            ) : placeDetails ? (
-              <div className={styles.detailsContent}>
-                {/* Summary */}
-                <div className={styles.summarySection}>
-                  <div className={styles.sectionHeader}>
-                    <Sparkles size={14} className={styles.sectionIcon} />
-                    <span>{t('placeCard.summary')}</span>
-                  </div>
-                  <p className={styles.summaryText}>{placeDetails.summary}</p>
-                </div>
 
-                {/* Highlights */}
-                {placeDetails.highlights.length > 0 && (
-                  <div className={styles.highlightsSection}>
-                    <div className={styles.sectionHeader}>
-                      <Sparkles size={14} className={styles.sectionIcon} />
-                      <span>{t('placeCard.highlights')}</span>
-                    </div>
-                    <ul className={styles.highlightsList}>
-                      {placeDetails.highlights.map((highlight, idx) => (
-                        <motion.li
-                          key={idx}
-                          className={styles.highlightItem}
-                          initial={{ opacity: 0, x: isRTL ? 10 : -10 }}
-                          animate={{ opacity: 1, x: 0 }}
-                          transition={{ delay: idx * 0.1 }}
-                        >
-                          <span className={styles.highlightBullet}>◆</span>
-                          <span className={styles.highlightText}>{highlight}</span>
-                        </motion.li>
-                      ))}
-                    </ul>
-                  </div>
-                )}
+              {/* Markdown Content */}
+              <div className={styles.markdownContent}>
+                {hasContent ? (
+                  <>
+                    <ReactMarkdown>{placeDetails.markdown}</ReactMarkdown>
+                    {isStreaming && <span className={styles.cursor}>|</span>}
+                  </>
+                ) : isStreaming ? (
+                  <span className={styles.cursor}>|</span>
+                ) : null}
               </div>
-            ) : null}
+            </div>
           </motion.div>
         )}
       </AnimatePresence>
 
-      {/* Bottom row: AudioBar when speaking, otherwise rating + icons */}
+      {/* Bottom row: rating + icons */}
       <div className={styles.bottomRow}>
-        <AnimatePresence mode="wait">
-          {isSpeaking ? (
-            <motion.div
-              key="audio-bar"
-              className={styles.audioBarWrapper}
-              initial={{ opacity: 0, y: 10 }}
-              animate={{ opacity: 1, y: 0 }}
-              exit={{ opacity: 0, y: -10 }}
-              transition={{ duration: 0.2 }}
-            >
-              <AudioBar
-                isPaused={isPaused}
-                onPause={onPauseSpeech || (() => {})}
-                onResume={onResumeSpeech || (() => {})}
-                onStop={onStopSpeech || (() => {})}
-              />
-            </motion.div>
-          ) : (
-            <motion.div
-              key="actions"
-              className={styles.actionsRow}
-              initial={{ opacity: 0, y: -10 }}
-              animate={{ opacity: 1, y: 0 }}
-              exit={{ opacity: 0, y: 10 }}
-              transition={{ duration: 0.2 }}
-            >
-              {rating && (
-                <span className={styles.ratingBadge}>
-                  <span className={styles.ratingStar}>★</span>
-                  <span>{rating}</span>
-                </span>
-              )}
-              <div className={styles.actions}>
-                {placeDetails?.guide && (
-                  <motion.button
-                    className={`${styles.iconButton} ${styles.playButton}`}
-                    onClick={handlePlayGuide}
-                    aria-label={t('placeCard.playGuide')}
-                    initial={{ opacity: 0, scale: 0 }}
-                    animate={{ opacity: 1, scale: 1 }}
-                    whileHover={{ scale: 1.15 }}
-                    whileTap={{ scale: 0.9 }}
-                  >
-                    <Play size={20} fill="currentColor" />
-                  </motion.button>
-                )}
-                <motion.button
-                  className={`${styles.iconButton} ${styles.aiButton} ${isExpanded ? styles.active : ''}`}
-                  onClick={handleGenAI}
-                  aria-label={isExpanded ? t('placeCard.closeAiDetails') : t('placeCard.askAi')}
-                  whileHover={{ scale: 1.15 }}
-                  whileTap={{ scale: 0.9 }}
-                >
-                  <img src={GenAIIcon} alt="" className={styles.svgIcon} />
-                </motion.button>
-
-                <motion.button
-                  className={`${styles.iconButton} ${styles.wikiButton}`}
-                  onClick={handleWiki}
-                  aria-label={t('placeCard.viewOnWikipedia')}
-                  whileHover={{ scale: 1.15 }}
-                  whileTap={{ scale: 0.9 }}
-                >
-                  <img src={WikiIcon} alt="" className={styles.svgIcon} />
-                </motion.button>
-
-                <motion.button
-                  className={`${styles.iconButton} ${styles.mapsButton}`}
-                  onClick={handleMaps}
-                  aria-label={t('placeCard.openInMaps')}
-                  whileHover={{ scale: 1.15 }}
-                  whileTap={{ scale: 0.9 }}
-                >
-                  <Navigation size={20} />
-                </motion.button>
-              </div>
-            </motion.div>
+        <div className={styles.actionsRow}>
+          {rating && (
+            <span className={styles.ratingBadge}>
+              <span className={styles.ratingStar}>★</span>
+              <span>{rating}</span>
+            </span>
           )}
-        </AnimatePresence>
+          <div className={styles.actions}>
+            <motion.button
+              className={`${styles.iconButton} ${styles.aiButton} ${isExpanded ? styles.active : ''}`}
+              onClick={handleGenAI}
+              aria-label={isExpanded ? t('placeCard.closeAiDetails') : t('placeCard.askAi')}
+              whileHover={{ scale: 1.15 }}
+              whileTap={{ scale: 0.9 }}
+            >
+              <img src={GenAIIcon} alt="" className={styles.svgIcon} />
+            </motion.button>
+
+            <motion.button
+              className={`${styles.iconButton} ${styles.wikiButton}`}
+              onClick={handleWiki}
+              aria-label={t('placeCard.viewOnWikipedia')}
+              whileHover={{ scale: 1.15 }}
+              whileTap={{ scale: 0.9 }}
+            >
+              <img src={WikiIcon} alt="" className={styles.svgIcon} />
+            </motion.button>
+
+            <motion.button
+              className={`${styles.iconButton} ${styles.mapsButton}`}
+              onClick={handleMaps}
+              aria-label={t('placeCard.openInMaps')}
+              whileHover={{ scale: 1.15 }}
+              whileTap={{ scale: 0.9 }}
+            >
+              <Navigation size={20} />
+            </motion.button>
+          </div>
+        </div>
       </div>
     </motion.li>
   )

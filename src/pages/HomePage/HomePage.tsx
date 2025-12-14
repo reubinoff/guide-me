@@ -1,10 +1,10 @@
-import { useCallback, useEffect, useState } from 'react'
+import { useCallback, useState } from 'react'
 import { useTranslation } from 'react-i18next'
 import { motion } from 'framer-motion'
 import { Alert, BottomSheet, GuideButton, HamburgerButton, MapBackground, MenuSidebar, PlaceCard, RadiusSlider } from '../../components'
-import { useAuth, useLanguage, usePlaces, useSpeech } from '../../hooks'
-import { fetchPlaceDetails, type RecentPlace } from '../../api'
-import type { Place, PlaceDetails, PlacesResponse } from '../../types'
+import { useAuth, useLanguage, usePlaces, usePlaceDetails } from '../../hooks'
+import { type RecentPlace } from '../../api'
+import type { Place, PlacesResponse } from '../../types'
 import styles from './HomePage.module.css'
 
 const DEFAULT_RADIUS = 50
@@ -14,7 +14,7 @@ export function HomePage() {
   const { user, logout } = useAuth()
   const { data, isLoading, error, fetchData, reset } = usePlaces()
   const { currentLanguage, changeLanguage, supportedLanguages } = useLanguage()
-  const { speak, stop, pause, resume, isSpeaking, isPaused } = useSpeech()
+  const { details: placeDetailsMap, fetchDetails, cancelStream, reset: resetDetails } = usePlaceDetails()
 
   // Key to force GuideButton re-mount and replay animation
   const [buttonKey, setButtonKey] = useState(0)
@@ -28,18 +28,6 @@ export function HomePage() {
 
   // GenAI expanded state
   const [expandedPlaceId, setExpandedPlaceId] = useState<string | null>(null)
-  const [isLoadingDetails, setIsLoadingDetails] = useState(false)
-  const [placeDetailsMap, setPlaceDetailsMap] = useState<Record<string, PlaceDetails>>({})
-
-  // Speech state - track which place is currently speaking
-  const [speakingPlaceId, setSpeakingPlaceId] = useState<string | null>(null)
-
-  // Clear speakingPlaceId when speech ends naturally
-  useEffect(() => {
-    if (!isSpeaking && speakingPlaceId) {
-      setSpeakingPlaceId(null)
-    }
-  }, [isSpeaking, speakingPlaceId])
 
   const handleGuideMe = useCallback(() => {
     fetchData(radius)
@@ -49,35 +37,30 @@ export function HomePage() {
     reset()
     // Clear selected recent place
     setSelectedRecentPlace(null)
-    // Stop any ongoing speech
-    stop()
-    setSpeakingPlaceId(null)
     // Reset GenAI state
     setExpandedPlaceId(null)
-    setPlaceDetailsMap({})
+    resetDetails()
     // Increment key to force re-mount and replay entrance animation
     setButtonKey((prev) => prev + 1)
-  }, [reset, stop])
+  }, [reset, resetDetails])
 
   const handleAlertClose = useCallback(() => {
     reset()
     // Clear selected recent place
     setSelectedRecentPlace(null)
-    // Stop any ongoing speech
-    stop()
-    setSpeakingPlaceId(null)
     // Reset GenAI state
     setExpandedPlaceId(null)
-    setPlaceDetailsMap({})
+    resetDetails()
     // Increment key to replay button animation after alert
     setButtonKey((prev) => prev + 1)
-  }, [reset, stop])
+  }, [reset, resetDetails])
 
   const handleGenAI = useCallback(async (place: Place) => {
     const placeId = place.place_id
 
-    // If already expanded with this place, collapse it
+    // If already expanded with this place, collapse it and cancel stream
     if (expandedPlaceId === placeId) {
+      cancelStream(placeId)
       setExpandedPlaceId(null)
       return
     }
@@ -85,33 +68,22 @@ export function HomePage() {
     // Expand this place
     setExpandedPlaceId(placeId)
 
-    // Check in-memory cache first (for current session)
-    if (placeDetailsMap[placeId]) {
-      return
-    }
-
-    // Fetch details from API (service handles caching)
-    setIsLoadingDetails(true)
+    // Start streaming fetch (hook handles caching internally)
     try {
-      const details = await fetchPlaceDetails({
-        googlePlaceId: placeId,
-      })
-      setPlaceDetailsMap((prev) => ({
-        ...prev,
-        [placeId]: details,
-      }))
+      await fetchDetails(placeId)
     } catch (err) {
       console.error('Failed to fetch place details:', err)
-      // Optionally collapse on error
+      // Collapse on error
       setExpandedPlaceId(null)
-    } finally {
-      setIsLoadingDetails(false)
     }
-  }, [expandedPlaceId, placeDetailsMap])
+  }, [expandedPlaceId, fetchDetails, cancelStream])
 
   const handleCollapse = useCallback(() => {
+    if (expandedPlaceId) {
+      cancelStream(expandedPlaceId)
+    }
     setExpandedPlaceId(null)
-  }, [])
+  }, [expandedPlaceId, cancelStream])
 
   const handleWiki = useCallback((place: Place) => {
     console.log('Wiki clicked for:', place.name)
@@ -130,46 +102,16 @@ export function HomePage() {
     )
   }, [])
 
-  const handlePlayGuide = useCallback((place: Place, guide: string) => {
-    // If this place is already speaking, stop it
-    if (speakingPlaceId === place.place_id && isSpeaking) {
-      stop()
-      setSpeakingPlaceId(null)
-      return
-    }
-
-    // Stop any other speech and start this one
-    stop()
-    setSpeakingPlaceId(place.place_id)
-    speak(guide, currentLanguage)
-  }, [speakingPlaceId, isSpeaking, stop, speak, currentLanguage])
-
-  const handlePauseSpeech = useCallback(() => {
-    pause()
-  }, [pause])
-
-  const handleResumeSpeech = useCallback(() => {
-    resume()
-  }, [resume])
-
-  const handleStopSpeech = useCallback(() => {
-    stop()
-    setSpeakingPlaceId(null)
-  }, [stop])
-
   const handleLogout = useCallback(() => {
-    // Stop any ongoing speech
-    stop()
-    setSpeakingPlaceId(null)
     // Reset state
     reset()
     setExpandedPlaceId(null)
-    setPlaceDetailsMap({})
+    resetDetails()
     // Close menu
     setIsMenuOpen(false)
     // Logout
     logout()
-  }, [stop, reset, logout])
+  }, [reset, resetDetails, logout])
 
   const handleMenuToggle = useCallback(() => {
     setIsMenuOpen((prev) => !prev)
@@ -284,18 +226,11 @@ export function HomePage() {
                 index={index}
                 radiusMeters={displayData.radius_meters || 1000}
                 onGenAI={handleGenAI}
-                onPlayGuide={handlePlayGuide}
                 onWiki={handleWiki}
                 onMaps={handleMaps}
                 isExpanded={expandedPlaceId === place.place_id}
-                isLoadingDetails={expandedPlaceId === place.place_id && isLoadingDetails}
                 placeDetails={placeDetailsMap[place.place_id] || null}
                 onCollapse={handleCollapse}
-                isSpeaking={speakingPlaceId === place.place_id && isSpeaking}
-                isPaused={speakingPlaceId === place.place_id && isPaused}
-                onPauseSpeech={handlePauseSpeech}
-                onResumeSpeech={handleResumeSpeech}
-                onStopSpeech={handleStopSpeech}
               />
             ))}
           </ul>
