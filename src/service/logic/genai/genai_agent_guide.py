@@ -66,7 +66,7 @@ class GenAiAgentGuide:
             place_name=translation.name,
             place_address=translation.address,
             verbose_level=DEFAULT_VERBOSE_LEVEL,
-            preferred_language=preferred_language,
+            preferred_language=preferred_language.name,
         )
 
     async def get_guide_speech(

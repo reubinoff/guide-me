@@ -13,21 +13,24 @@ Assume the tourist are standing in the front of the place. So you should describ
 
 Generate a tourist-friendly guide that includes:
 
-1. **Summary**: Write an engaging overview that captures what makes this place special and worth visiting.
+1. **Summary**: 
+   - Write an engaging overview that captures what makes this place special and worth visiting.
+   - title Summary should be translated to language: {{ preferred_language }} if needed
 
 2. **Highlights**: List concrete, specific reasons why a traveler should visit this place. Focus on:
    - Unique features or experiences
    - Historical or cultural significance
    - What visitors can see, do, or experience
    - Notable characteristics that set it apart
+   - title Highlights should be translated to language: {{ preferred_language }} if needed
 
 ## Output Format
 
 Return your response as a valid Markdown matching this exact structure:
 
-# Summary ( Translated to {{ preferred_language }} if needed)
+# (placeholder for summary title in language: {{ preferred_language }})
 placeholder for summary
-# Highlights ( Translated to {{ preferred_language }} if needed)
+# (placeholder for highlights title in language: {{ preferred_language }})
 placeholder for highlights
 
 

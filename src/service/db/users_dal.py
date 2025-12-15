@@ -33,11 +33,17 @@ class UsersDAL:
 
     async def get_user_by_email(self, email: str) -> UsersTable | None:
         result = await self.session.exec(select(UsersTable).where(UsersTable.email == email))
-        return result.first()
+        user = result.first()
+        if user:
+            user.preferred_language = LanguageAlpha2(user.preferred_language)
+        return user
 
     async def get_user_by_id(self, user_id: int) -> UsersTable | None:
         result = await self.session.exec(select(UsersTable).where(UsersTable.id == user_id))
-        return result.first()
+        user = result.first()
+        if user:
+            user.preferred_language = LanguageAlpha2(user.preferred_language)
+        return user
 
     async def update_user_preferred_language(
         self, user_id: int, preferred_language: LanguageAlpha2
