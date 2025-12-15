@@ -442,12 +442,12 @@ class TestOAuthCallbackCookies:
                 access_token_cookie = next((h for h in set_cookie_headers if h.startswith("access_token=")), None)
                 refresh_token_cookie = next((h for h in set_cookie_headers if h.startswith("refresh_token=")), None)
 
-                assert access_token_cookie is not None
-                assert refresh_token_cookie is not None
-                # SameSite is "none" for HTTP (development) to allow cross-origin cookies
-                # SameSite is "lax" for HTTPS (production)
-                assert "samesite=none" in access_token_cookie.lower()
-                assert "samesite=none" in refresh_token_cookie.lower()
+            assert access_token_cookie is not None
+            assert refresh_token_cookie is not None
+            # SameSite is "lax" for all environments since the OAuth callback
+            # redirects through the backend before going to the frontend
+            assert "samesite=lax" in access_token_cookie.lower()
+            assert "samesite=lax" in refresh_token_cookie.lower()
 
     @pytest.mark.asyncio
     async def test_oauth_callback_refresh_token_has_long_expiry(self):
