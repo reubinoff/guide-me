@@ -2,7 +2,7 @@ import { describe, it, expect, beforeEach, vi } from 'vitest'
 import { render, screen, waitFor } from '@testing-library/react'
 import { MemoryRouter, Route, Routes, useLocation } from 'react-router-dom'
 import { CallbackPage } from './CallbackPage'
-import { AuthContext } from '../../contexts/AuthContext'
+import { AuthContext } from '../../contexts/AuthContextValue'
 import type { AuthContextType, User } from '../../types'
 import * as authApi from '../../api/authApi'
 
@@ -197,21 +197,22 @@ describe('CallbackPage', () => {
     })
 
     it('should redirect to login if AuthContext is not available', async () => {
-      render(
-        <MemoryRouter initialEntries={['/callback']}>
-          <Routes>
-            <Route path="/callback" element={<CallbackPage />} />
-            <Route path="/login" element={<div>Login Page</div>} />
-          </Routes>
-          <LocationDisplay />
-        </MemoryRouter>
-      )
+      // Suppress console.error for this test since we're intentionally testing error handling
+      const consoleError = vi.spyOn(console, 'error').mockImplementation(() => {})
 
-      // Should navigate to login
-      await waitFor(() => {
-        const locationDisplay = screen.getByTestId('location')
-        expect(locationDisplay.textContent).toBe('/login')
-      })
+      expect(() => {
+        render(
+          <MemoryRouter initialEntries={['/callback']}>
+            <Routes>
+              <Route path="/callback" element={<CallbackPage />} />
+              <Route path="/login" element={<div>Login Page</div>} />
+            </Routes>
+            <LocationDisplay />
+          </MemoryRouter>
+        )
+      }).toThrow('useAuth must be used within an AuthProvider')
+
+      consoleError.mockRestore()
     })
   })
 

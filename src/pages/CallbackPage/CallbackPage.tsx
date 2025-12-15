@@ -1,22 +1,17 @@
-import { useEffect, useContext } from 'react'
+import { useEffect } from 'react'
 import { useNavigate } from 'react-router-dom'
-import { AuthContext } from '../../contexts/AuthContext'
+import { useAuth } from '../../hooks'
 import { MapBackground } from '../../components'
 import { checkAuthStatus } from '../../api'
 import styles from './CallbackPage.module.css'
 
 export function CallbackPage() {
   const navigate = useNavigate()
-  const authContext = useContext(AuthContext)
+  const { initializeFromCookies } = useAuth()
 
   useEffect(() => {
     const processCallback = async () => {
       console.log('[CallbackPage] Processing callback...')
-      if (!authContext) {
-        console.error('[CallbackPage] Auth context not available')
-        navigate('/login')
-        return
-      }
 
       try {
         // With HTTP-only cookies, tokens are set automatically by the backend.
@@ -27,7 +22,7 @@ export function CallbackPage() {
         if (user) {
           console.log('[CallbackPage] Auth verified, user:', user.email)
           // Update auth context with the user info from cookies
-          await authContext.initializeFromCookies()
+          await initializeFromCookies()
           console.log('[CallbackPage] Auth initialized, navigating to home...')
           // Redirect to home page
           navigate('/', { replace: true })
@@ -42,8 +37,7 @@ export function CallbackPage() {
     }
 
     processCallback()
-    // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [navigate])
+  }, [navigate, initializeFromCookies])
 
   return (
     <div className={styles.container}>

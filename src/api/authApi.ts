@@ -5,6 +5,9 @@ const ACCESS_TOKEN_KEY = 'guide-me-access-token'
 const REFRESH_TOKEN_KEY = 'guide-me-refresh-token'
 // Legacy key for migration
 const LEGACY_TOKEN_KEY = 'guide-me-auth-token'
+// Placeholder value to indicate cookie-based authentication
+// Exported so other modules can check for it
+export const COOKIE_AUTH_PLACEHOLDER = 'cookie-auth'
 
 // Token pair response from backend
 export interface TokenPair {
@@ -264,8 +267,8 @@ export async function logout(
       'Content-Type': 'application/json',
     }
 
-    // Add Authorization header if we have an access token (backward compatibility)
-    if (accessToken) {
+    // Add Authorization header if we have an access token and it's not a placeholder (backward compatibility)
+    if (accessToken && accessToken !== COOKIE_AUTH_PLACEHOLDER) {
       headers['Authorization'] = `Bearer ${accessToken}`
     }
 
@@ -328,8 +331,8 @@ export async function getUserInfo(token?: string): Promise<User> {
     'Content-Type': 'application/json',
   }
 
-  // Add Authorization header if token provided (backward compatibility)
-  if (token) {
+  // Add Authorization header if token provided and not a placeholder (backward compatibility)
+  if (token && token !== COOKIE_AUTH_PLACEHOLDER) {
     headers['Authorization'] = `Bearer ${token}`
   }
 
@@ -363,8 +366,8 @@ export async function updateUserLanguage(token: string | undefined, language: st
     'Content-Type': 'application/json',
   }
 
-  // Add Authorization header if token provided (backward compatibility)
-  if (token) {
+  // Add Authorization header if token provided and not a placeholder (backward compatibility)
+  if (token && token !== COOKIE_AUTH_PLACEHOLDER) {
     headers['Authorization'] = `Bearer ${token}`
   }
 

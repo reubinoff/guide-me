@@ -1,6 +1,6 @@
 import type { Coordinates, PlacesResponse } from "../types";
 import { API_CONFIG } from "./config";
-import { getStoredToken } from "./authApi";
+import { getStoredToken, COOKIE_AUTH_PLACEHOLDER } from "./authApi";
 
 interface FetchPlacesParams {
   coordinates: Coordinates;
@@ -35,9 +35,9 @@ function getAuthHeaders(): HeadersInit {
     "Content-Type": "application/json",
   };
 
-  // Add Bearer token for backward compatibility
+  // Add Bearer token for backward compatibility (but not if it's a placeholder)
   const token = getStoredToken();
-  if (token) {
+  if (token && token !== COOKIE_AUTH_PLACEHOLDER) {
     headers["Authorization"] = `Bearer ${token}`;
   }
 

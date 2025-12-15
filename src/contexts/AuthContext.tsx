@@ -1,6 +1,7 @@
-import { createContext, useState, useEffect, useCallback, useMemo, useRef } from 'react'
+import { useState, useEffect, useCallback, useMemo, useRef } from 'react'
 import type { ReactNode } from 'react'
 import type { AuthContextType, User } from '../types'
+import { AuthContext } from './AuthContextValue'
 import {
   getStoredToken,
   setStoredToken,
@@ -16,8 +17,6 @@ import {
   logout as logoutApi,
   checkAuthStatus,
 } from '../api'
-
-const AuthContext = createContext<AuthContextType | undefined>(undefined)
 
 // Refresh token 5 minutes before expiration
 const REFRESH_BUFFER_SECONDS = 300
@@ -39,6 +38,49 @@ export function AuthProvider({ children }: AuthProviderProps) {
   const isRefreshingRef = useRef<boolean>(false)
   // Track if component is mounted to prevent state updates after unmount
   const isMountedRef = useRef<boolean>(true)
+  // Ref to hold the schedule function to avoid circular dependencies
+  const scheduleTokenRefreshRef = useRef<((accessToken: string, refreshToken: string) => void) | null>(null)
+
+  // Function to perform token refresh
+  const performTokenRefresh = useCallback(async (storedRefreshToken: string) => {
+    // Prevent concurrent refresh attempts
+    if (isRefreshingRef.current) {
+      console.log('[AuthContext] Token refresh already in progress, skipping...')
+      return
+    }
+
+    isRefreshingRef.current = true
+    console.log('[AuthContext] Performing token refresh...')
+
+    try {
+      const tokenPair = await refreshAccessToken(storedRefreshToken)
+      console.log('[AuthContext] Token refreshed successfully')
+
+      // CRITICAL: Store tokens to localStorage IMMEDIATELY and SYNCHRONOUSLY
+      // This ensures tokens are persisted even if the page reloads (e.g., SW update)
+      // before React state updates complete
+      storeTokenPair(tokenPair.access_token, tokenPair.refresh_token)
+      console.log('[AuthContext] New tokens stored to localStorage')
+
+      // Now update React state
+      setTokenState(tokenPair.access_token)
+      setRefreshTokenState(tokenPair.refresh_token)
+
+      // Schedule next refresh using ref to avoid circular dependency
+      if (scheduleTokenRefreshRef.current) {
+        scheduleTokenRefreshRef.current(tokenPair.access_token, tokenPair.refresh_token)
+      }
+    } catch (error) {
+      console.error('[AuthContext] Token refresh failed:', error)
+      // Refresh failed - clear tokens and force re-login
+      setUser(null)
+      setTokenState(null)
+      setRefreshTokenState(null)
+      clearStoredToken()
+    } finally {
+      isRefreshingRef.current = false
+    }
+  }, [])
 
   // Function to schedule token refresh
   const scheduleTokenRefresh = useCallback((accessToken: string, storedRefreshToken: string) => {
@@ -76,46 +118,10 @@ export function AuthProvider({ children }: AuthProviderProps) {
         console.error('[AuthContext] Failed to parse token for refresh scheduling')
       }
     }
-  }, [])
+  }, [performTokenRefresh])
 
-  // Function to perform token refresh
-  const performTokenRefresh = useCallback(async (storedRefreshToken: string) => {
-    // Prevent concurrent refresh attempts
-    if (isRefreshingRef.current) {
-      console.log('[AuthContext] Token refresh already in progress, skipping...')
-      return
-    }
-
-    isRefreshingRef.current = true
-    console.log('[AuthContext] Performing token refresh...')
-
-    try {
-      const tokenPair = await refreshAccessToken(storedRefreshToken)
-      console.log('[AuthContext] Token refreshed successfully')
-
-      // CRITICAL: Store tokens to localStorage IMMEDIATELY and SYNCHRONOUSLY
-      // This ensures tokens are persisted even if the page reloads (e.g., SW update)
-      // before React state updates complete
-      storeTokenPair(tokenPair.access_token, tokenPair.refresh_token)
-      console.log('[AuthContext] New tokens stored to localStorage')
-
-      // Now update React state
-      setTokenState(tokenPair.access_token)
-      setRefreshTokenState(tokenPair.refresh_token)
-
-      // Schedule next refresh
-      scheduleTokenRefresh(tokenPair.access_token, tokenPair.refresh_token)
-    } catch (error) {
-      console.error('[AuthContext] Token refresh failed:', error)
-      // Refresh failed - clear tokens and force re-login
-      setUser(null)
-      setTokenState(null)
-      setRefreshTokenState(null)
-      clearStoredToken()
-    } finally {
-      isRefreshingRef.current = false
-    }
-  }, [scheduleTokenRefresh])
+  // Keep the ref updated
+  scheduleTokenRefreshRef.current = scheduleTokenRefresh
 
   // Restore auth state from localStorage on mount
   useEffect(() => {
@@ -383,5 +389,3 @@ export function AuthProvider({ children }: AuthProviderProps) {
 
   return <AuthContext.Provider value={value}>{children}</AuthContext.Provider>
 }
-
-export { AuthContext }

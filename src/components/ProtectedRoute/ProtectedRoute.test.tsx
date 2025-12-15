@@ -2,7 +2,7 @@ import { describe, it, expect, beforeEach, vi } from 'vitest'
 import { render, screen } from '@testing-library/react'
 import { MemoryRouter, Route, Routes } from 'react-router-dom'
 import { ProtectedRoute } from './ProtectedRoute'
-import { AuthContext } from '../../contexts/AuthContext'
+import { AuthContext } from '../../contexts/AuthContextValue'
 import type { AuthContextType } from '../../types'
 
 // Mock console.log
@@ -104,24 +104,28 @@ describe('ProtectedRoute', () => {
 
   describe('without AuthContext', () => {
     it('should redirect to login if AuthContext is not available', () => {
-      render(
-        <MemoryRouter initialEntries={['/']}>
-          <Routes>
-            <Route
-              path="/"
-              element={
-                <ProtectedRoute>
-                  <div>Protected Content</div>
-                </ProtectedRoute>
-              }
-            />
-            <Route path="/login" element={<div>Login Page</div>} />
-          </Routes>
-        </MemoryRouter>
-      )
+      // Suppress console.error for this test since we're intentionally testing error handling
+      const consoleError = vi.spyOn(console, 'error').mockImplementation(() => {})
 
-      expect(screen.getByText('Login Page')).toBeInTheDocument()
-      expect(screen.queryByText('Protected Content')).not.toBeInTheDocument()
+      expect(() => {
+        render(
+          <MemoryRouter initialEntries={['/']}>
+            <Routes>
+              <Route
+                path="/"
+                element={
+                  <ProtectedRoute>
+                    <div>Protected Content</div>
+                  </ProtectedRoute>
+                }
+              />
+              <Route path="/login" element={<div>Login Page</div>} />
+            </Routes>
+          </MemoryRouter>
+        )
+      }).toThrow('useAuth must be used within an AuthProvider')
+
+      consoleError.mockRestore()
     })
   })
 

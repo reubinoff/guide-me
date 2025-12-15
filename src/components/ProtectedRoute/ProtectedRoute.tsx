@@ -1,6 +1,5 @@
-import { useContext } from 'react'
 import { Navigate } from 'react-router-dom'
-import { AuthContext } from '../../contexts/AuthContext'
+import { useAuth } from '../../hooks'
 import { MapBackground } from '../MapBackground'
 import styles from './ProtectedRoute.module.css'
 
@@ -9,14 +8,7 @@ interface ProtectedRouteProps {
 }
 
 export function ProtectedRoute({ children }: ProtectedRouteProps) {
-  const authContext = useContext(AuthContext)
-
-  if (!authContext) {
-    console.error('[ProtectedRoute] Must be used within AuthProvider')
-    return <Navigate to="/login" replace />
-  }
-
-  const { isAuthenticated, isLoading } = authContext
+  const { isAuthenticated, isLoading } = useAuth()
   // console.log('[ProtectedRoute] Auth state:', { isAuthenticated, isLoading })
 
   // Show loading state while checking authentication

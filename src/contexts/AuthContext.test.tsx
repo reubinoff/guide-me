@@ -1,7 +1,7 @@
 import { describe, it, expect, beforeEach, afterEach, vi } from 'vitest'
 import { renderHook, waitFor, act } from '@testing-library/react'
-import { useContext } from 'react'
-import { AuthProvider, AuthContext } from './AuthContext'
+import { AuthProvider } from './AuthContext'
+import { useAuth } from './AuthContextValue'
 import * as authApi from '../api/authApi'
 import type { ReactNode } from 'react'
 import type { User } from '../types'
@@ -52,11 +52,7 @@ describe('AuthContext', () => {
     it('should complete initialization when no token is stored', async () => {
       vi.mocked(authApi.getStoredToken).mockReturnValue(null)
 
-      const { result } = renderHook(() => {
-        const context = useContext(AuthContext)
-        if (!context) throw new Error('AuthContext not available')
-        return context
-      }, { wrapper })
+      const { result } = renderHook(() => useAuth(), { wrapper })
 
       await waitFor(() => {
         expect(result.current.isLoading).toBe(false)
@@ -79,11 +75,7 @@ describe('AuthContext', () => {
       vi.mocked(authApi.decodeToken).mockReturnValue(decodedUser)
       vi.mocked(authApi.getUserInfo).mockResolvedValue(mockUser)
 
-      const { result } = renderHook(() => {
-        const context = useContext(AuthContext)
-        if (!context) throw new Error('AuthContext not available')
-        return context
-      }, { wrapper })
+      const { result } = renderHook(() => useAuth(), { wrapper })
 
       await waitFor(() => {
         expect(result.current.isLoading).toBe(false)
@@ -98,11 +90,7 @@ describe('AuthContext', () => {
       vi.mocked(authApi.getStoredToken).mockReturnValue(mockToken)
       vi.mocked(authApi.isTokenExpired).mockReturnValue(true)
 
-      const { result } = renderHook(() => {
-        const context = useContext(AuthContext)
-        if (!context) throw new Error('AuthContext not available')
-        return context
-      }, { wrapper })
+      const { result } = renderHook(() => useAuth(), { wrapper })
 
       await waitFor(() => {
         expect(result.current.isLoading).toBe(false)
@@ -118,11 +106,7 @@ describe('AuthContext', () => {
       vi.mocked(authApi.isTokenExpired).mockReturnValue(false)
       vi.mocked(authApi.decodeToken).mockReturnValue(null)
 
-      const { result } = renderHook(() => {
-        const context = useContext(AuthContext)
-        if (!context) throw new Error('AuthContext not available')
-        return context
-      }, { wrapper })
+      const { result } = renderHook(() => useAuth(), { wrapper })
 
       await waitFor(() => {
         expect(result.current.isLoading).toBe(false)
@@ -144,11 +128,7 @@ describe('AuthContext', () => {
       vi.mocked(authApi.decodeToken).mockReturnValue(decodedUser)
       vi.mocked(authApi.getUserInfo).mockRejectedValue(new Error('API error'))
 
-      const { result } = renderHook(() => {
-        const context = useContext(AuthContext)
-        if (!context) throw new Error('AuthContext not available')
-        return context
-      }, { wrapper })
+      const { result } = renderHook(() => useAuth(), { wrapper })
 
       await waitFor(() => {
         expect(result.current.isLoading).toBe(false)
@@ -175,11 +155,7 @@ describe('AuthContext', () => {
         get: () => hrefSpy.mock.calls[hrefSpy.mock.calls.length - 1]?.[0] || '',
       })
 
-      const { result } = renderHook(() => {
-        const context = useContext(AuthContext)
-        if (!context) throw new Error('AuthContext not available')
-        return context
-      }, { wrapper })
+      const { result } = renderHook(() => useAuth(), { wrapper })
 
       act(() => {
         result.current.login()
@@ -202,11 +178,7 @@ describe('AuthContext', () => {
       vi.mocked(authApi.decodeToken).mockReturnValue(decodedUser)
       vi.mocked(authApi.getUserInfo).mockResolvedValue(mockUser)
 
-      const { result } = renderHook(() => {
-        const context = useContext(AuthContext)
-        if (!context) throw new Error('AuthContext not available')
-        return context
-      }, { wrapper })
+      const { result } = renderHook(() => useAuth(), { wrapper })
 
       await waitFor(() => {
         expect(result.current.isLoading).toBe(false)
@@ -238,11 +210,7 @@ describe('AuthContext', () => {
       vi.mocked(authApi.decodeToken).mockReturnValue(decodedUser)
       vi.mocked(authApi.getUserInfo).mockResolvedValue(mockUser)
 
-      const { result } = renderHook(() => {
-        const context = useContext(AuthContext)
-        if (!context) throw new Error('AuthContext not available')
-        return context
-      }, { wrapper })
+      const { result } = renderHook(() => useAuth(), { wrapper })
 
       await waitFor(() => {
         expect(result.current.isLoading).toBe(false)
@@ -266,11 +234,7 @@ describe('AuthContext', () => {
       vi.mocked(authApi.getStoredToken).mockReturnValue(null)
       vi.mocked(authApi.decodeToken).mockReturnValue(null)
 
-      const { result } = renderHook(() => {
-        const context = useContext(AuthContext)
-        if (!context) throw new Error('AuthContext not available')
-        return context
-      }, { wrapper })
+      const { result } = renderHook(() => useAuth(), { wrapper })
 
       await waitFor(() => {
         expect(result.current.isLoading).toBe(false)
@@ -300,11 +264,7 @@ describe('AuthContext', () => {
       vi.mocked(authApi.decodeToken).mockReturnValue(decodedUser)
       vi.mocked(authApi.getUserInfo).mockRejectedValue(new Error('API error'))
 
-      const { result } = renderHook(() => {
-        const context = useContext(AuthContext)
-        if (!context) throw new Error('AuthContext not available')
-        return context
-      }, { wrapper })
+      const { result } = renderHook(() => useAuth(), { wrapper })
 
       await waitFor(() => {
         expect(result.current.isLoading).toBe(false)
@@ -335,11 +295,7 @@ describe('AuthContext', () => {
         () => new Promise(resolve => setTimeout(() => resolve(mockUser), 100))
       )
 
-      const { result } = renderHook(() => {
-        const context = useContext(AuthContext)
-        if (!context) throw new Error('AuthContext not available')
-        return context
-      }, { wrapper })
+      const { result } = renderHook(() => useAuth(), { wrapper })
 
       await waitFor(() => {
         expect(result.current.isLoading).toBe(false)
@@ -368,11 +324,7 @@ describe('AuthContext', () => {
     it('should return false when user or token is missing', async () => {
       vi.mocked(authApi.getStoredToken).mockReturnValue(null)
 
-      const { result } = renderHook(() => {
-        const context = useContext(AuthContext)
-        if (!context) throw new Error('AuthContext not available')
-        return context
-      }, { wrapper })
+      const { result } = renderHook(() => useAuth(), { wrapper })
 
       await waitFor(() => {
         expect(result.current.isLoading).toBe(false)
@@ -393,11 +345,7 @@ describe('AuthContext', () => {
       vi.mocked(authApi.decodeToken).mockReturnValue(decodedUser)
       vi.mocked(authApi.getUserInfo).mockResolvedValue(mockUser)
 
-      const { result } = renderHook(() => {
-        const context = useContext(AuthContext)
-        if (!context) throw new Error('AuthContext not available')
-        return context
-      }, { wrapper })
+      const { result } = renderHook(() => useAuth(), { wrapper })
 
       await waitFor(() => {
         expect(result.current.isLoading).toBe(false)
