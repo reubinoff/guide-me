@@ -3,6 +3,7 @@ import { useTranslation } from 'react-i18next'
 import { Navigation, Pin, Sparkles, ChevronUp } from 'lucide-react'
 import ReactMarkdown from 'react-markdown'
 import type { Place, PlaceDetails } from '../../types'
+import { useTypingEffect } from '../../hooks'
 import styles from './PlaceCard.module.css'
 import WikiIcon from '../../assets/wiki.svg'
 import GenAIIcon from '../../assets/genai.svg'
@@ -35,6 +36,13 @@ export function PlaceCard({
   // Determine if we're currently streaming
   const isStreaming = placeDetails?.isStreaming ?? false
   const hasContent = placeDetails && placeDetails.markdown.length > 0
+
+  // Apply typing effect to the markdown content
+  const { displayedText, isTyping, skip } = useTypingEffect({
+    text: placeDetails?.markdown ?? '',
+    speed: 100, // 100 characters per second
+    enabled: true
+  })
 
   // Format distance with appropriate unit
   const formatDistance = (meters: number) => {
@@ -115,6 +123,13 @@ export function PlaceCard({
     onCollapse?.()
   }
 
+  const handleContentClick = () => {
+    // Skip typing animation when user clicks on the content
+    if (isTyping) {
+      skip()
+    }
+  }
+
   const rating = formatRating(place.rating)
   const distance = formatDistance(place.distance_meters)
   const distanceColor = getDistanceColor(place.distance_meters, radiusMeters)
@@ -189,11 +204,16 @@ export function PlaceCard({
               </div>
 
               {/* Markdown Content */}
-              <div className={styles.markdownContent}>
+              <div
+                className={styles.markdownContent}
+                onClick={handleContentClick}
+                style={{ cursor: isTyping ? 'pointer' : 'default' }}
+                title={isTyping ? t('placeCard.clickToSkip') : undefined}
+              >
                 {hasContent ? (
                   <>
-                    <ReactMarkdown>{placeDetails.markdown}</ReactMarkdown>
-                    {isStreaming && <span className={styles.cursor}>|</span>}
+                    <ReactMarkdown>{displayedText}</ReactMarkdown>
+                    {(isStreaming || isTyping) && <span className={styles.cursor}>|</span>}
                   </>
                 ) : isStreaming ? (
                   <span className={styles.cursor}>|</span>

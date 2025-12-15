@@ -23,7 +23,8 @@
         "closeAiDetails": "סגור פרטי AI",
         "askAi": "שאל את ה-AI על מקום זה",
         "viewOnWikipedia": "צפה בוויקיפדיה",
-        "openInMaps": "פתח במפות"
+        "openInMaps": "פתח במפות",
+        "clickToSkip": "לחץ לדילוג על ההקלדה"
     },
     "distance": {
         "km": "ק״מ",

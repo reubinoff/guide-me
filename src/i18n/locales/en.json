@@ -23,7 +23,8 @@
         "closeAiDetails": "Close AI details",
         "askAi": "Ask AI about this place",
         "viewOnWikipedia": "View on Wikipedia",
-        "openInMaps": "Open in Maps"
+        "openInMaps": "Open in Maps",
+        "clickToSkip": "Click to skip typing"
     },
     "distance": {
         "km": "km",
