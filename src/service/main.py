@@ -3,7 +3,6 @@ from contextlib import asynccontextmanager
 
 from fastapi import FastAPI
 from fastapi.middleware.cors import CORSMiddleware
-from fastapi.middleware.gzip import GZipMiddleware
 
 from service.config import get_config
 from service.middleware.exception_handler import setup_exception_handlers
@@ -50,7 +49,6 @@ app.add_middleware(
     allow_methods=config.cors.allow_methods,
     allow_headers=config.cors.allow_headers,
 )
-app.add_middleware(GZipMiddleware, minimum_size=1000, compresslevel=5)  # type: ignore[invalid-argument-type]
 
 setup_logfire(app)
 setup_exception_handlers(app)

@@ -124,12 +124,10 @@ async def google_callback(
         frontend_url = oauth_config.frontend_redirect_url
 
         # Determine cookie settings based on environment
-        # In production (HTTPS), use secure cookies with SameSite=lax
-        # In development (HTTP localhost), use SameSite=none for cross-origin
+        # Use SameSite=Lax for all environments since the OAuth callback
+        # redirects through the backend before going to the frontend
         use_secure_cookies = frontend_url.startswith("https://")
-        # SameSite=none is needed for cross-origin cookies in development
-        # (frontend on different port than backend)
-        samesite_policy: str = "lax" if use_secure_cookies else "none"
+        samesite_policy: str = "lax"
 
         response = RedirectResponse(url=frontend_url)
 
@@ -204,7 +202,7 @@ async def refresh_tokens(
         # Determine cookie settings based on request origin
         origin = request.headers.get("Origin", request.headers.get("Referer", "https://"))
         use_secure_cookies = origin.startswith("https://")
-        samesite_policy: str = "lax" if use_secure_cookies else "none"
+        samesite_policy: str = "lax"
 
         # Create response with token pair in JSON body
         response = JSONResponse(content=token_pair.model_dump())
@@ -322,7 +320,7 @@ async def logout(
         # Determine cookie settings based on request origin
         origin = request.headers.get("Origin", request.headers.get("Referer", "https://"))
         use_secure_cookies = origin.startswith("https://")
-        samesite_policy: str = "lax" if use_secure_cookies else "none"
+        samesite_policy: str = "lax"
 
         # Clear access token cookie
         response.delete_cookie(

@@ -115,7 +115,14 @@ async def get_place_details(
         async for chunk in _generate_place_details(
             place, translation, user.preferred_language, current_user.email, request.google_place_id, service_dal
         ):
-            yield chunk
+            yield chunk.encode("utf-8")
         await service_dal.places_history_dal.add_new_place(current_user.user_id, place.id)
 
-    return StreamingResponse(stream_messages(), media_type="text/plain")
+    return StreamingResponse(
+        stream_messages(),
+        media_type="text/plain",
+        headers={
+            "Cache-Control": "no-cache",
+            "X-Accel-Buffering": "no",  # Disable nginx buffering
+        },
+    )

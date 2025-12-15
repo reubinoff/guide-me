@@ -73,7 +73,7 @@ def setup_exception_handlers(app: FastAPI) -> None:
         # Determine cookie settings based on request origin
         origin = request.headers.get("Origin", request.headers.get("Referer", "https://"))
         use_secure_cookies = origin.startswith("https://")
-        samesite_policy: str = "lax" if use_secure_cookies else "none"
+        samesite_policy: str = "lax"
 
         response = JSONResponse(
             status_code=status.HTTP_401_UNAUTHORIZED,
