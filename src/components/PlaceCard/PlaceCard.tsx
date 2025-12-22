@@ -328,47 +328,93 @@ export function PlaceCard({
                 <Sparkles size={14} className={styles.sectionIcon} />
                 <span>{t('placeCard.aiInsights')}</span>
 
-                {/* Speech Status Indicator */}
-                <div className={styles.speechControls}>
-                  {speechStatus === 'checking' && (
-                    <div className={styles.loadingDots} title={t('placeCard.preparingAudio')}>
-                      <span className={styles.dot} />
-                      <span className={styles.dot} />
-                      <span className={styles.dot} />
-                    </div>
-                  )}
+                {/* Speech Status Indicator - Loading dots */}
+                {speechStatus === 'checking' && (
+                  <div className={styles.loadingDots} title={t('placeCard.preparingAudio')}>
+                    <span className={styles.dot} />
+                    <span className={styles.dot} />
+                    <span className={styles.dot} />
+                  </div>
+                )}
+              </div>
 
-                  {(speechStatus === 'ready' || speechStatus === 'playing' || speechStatus === 'paused') && (
-                    <div className={styles.audioControls}>
-                      <motion.button
-                        className={styles.playButton}
-                        onClick={handlePlayAudio}
-                        whileHover={{ scale: 1.1 }}
-                        whileTap={{ scale: 0.9 }}
-                        aria-label={speechStatus === 'playing' ? t('placeCard.pauseAudio') : t('placeCard.playAudio')}
-                      >
-                        {speechStatus === 'playing' ? (
-                          <Pause size={14} />
-                        ) : (
-                          <Play size={14} fill="currentColor" />
-                        )}
-                      </motion.button>
+              {/* Mini Audio Player - Shows when speech is ready */}
+              <AnimatePresence>
+                {(speechStatus === 'ready' || speechStatus === 'playing' || speechStatus === 'paused') && (
+                  <motion.div
+                    className={styles.miniPlayer}
+                    initial={{ opacity: 0, height: 0 }}
+                    animate={{ opacity: 1, height: 'auto' }}
+                    exit={{ opacity: 0, height: 0 }}
+                    transition={{ duration: 0.3 }}
+                  >
+                    {/* Glow effect */}
+                    <div className={`${styles.playerGlow} ${speechStatus !== 'playing' ? styles.playerGlowPaused : ''}`} />
 
-                      {(speechStatus === 'playing' || speechStatus === 'paused') && (
+                    {/* Player content */}
+                    <div className={styles.playerContent}>
+                      {/* Equalizer Bars */}
+                      <div className={`${styles.equalizer} ${speechStatus !== 'playing' ? styles.equalizerPaused : ''}`}>
+                        {Array.from({ length: 12 }).map((_, index) => (
+                          <div
+                            key={index}
+                            className={`${styles.eqBar} ${speechStatus !== 'playing' ? styles.eqBarPaused : ''}`}
+                            style={{ animationDelay: `${index * 0.05}s` }}
+                          />
+                        ))}
+                      </div>
+
+                      {/* Controls */}
+                      <div className={styles.playerControls}>
                         <motion.button
-                          className={styles.stopButton}
-                          onClick={handleStopAudio}
+                          className={styles.playerButton}
+                          onClick={handlePlayAudio}
                           whileHover={{ scale: 1.1 }}
                           whileTap={{ scale: 0.9 }}
-                          aria-label={t('placeCard.stopAudio')}
+                          aria-label={speechStatus === 'playing' ? t('placeCard.pauseAudio') : t('placeCard.playAudio')}
                         >
-                          <Square size={12} fill="currentColor" />
+                          <AnimatePresence mode="wait">
+                            {speechStatus !== 'playing' ? (
+                              <motion.div
+                                key="play"
+                                initial={{ opacity: 0, rotate: -90 }}
+                                animate={{ opacity: 1, rotate: 0 }}
+                                exit={{ opacity: 0, rotate: 90 }}
+                              >
+                                <Play size={16} fill="currentColor" />
+                              </motion.div>
+                            ) : (
+                              <motion.div
+                                key="pause"
+                                initial={{ opacity: 0, rotate: 90 }}
+                                animate={{ opacity: 1, rotate: 0 }}
+                                exit={{ opacity: 0, rotate: -90 }}
+                              >
+                                <Pause size={16} />
+                              </motion.div>
+                            )}
+                          </AnimatePresence>
                         </motion.button>
-                      )}
+
+                        {(speechStatus === 'playing' || speechStatus === 'paused') && (
+                          <motion.button
+                            className={styles.stopPlayerButton}
+                            onClick={handleStopAudio}
+                            initial={{ opacity: 0, scale: 0 }}
+                            animate={{ opacity: 1, scale: 1 }}
+                            exit={{ opacity: 0, scale: 0 }}
+                            whileHover={{ scale: 1.1 }}
+                            whileTap={{ scale: 0.9 }}
+                            aria-label={t('placeCard.stopAudio')}
+                          >
+                            <Square size={12} fill="currentColor" />
+                          </motion.button>
+                        )}
+                      </div>
                     </div>
-                  )}
-                </div>
-              </div>
+                  </motion.div>
+                )}
+              </AnimatePresence>
 
               {/* Markdown Content */}
               <div
@@ -395,6 +441,7 @@ export function PlaceCard({
                   <span className={styles.cursor}>|</span>
                 ) : null}
               </div>
+
             </div>
           </motion.div>
         )}

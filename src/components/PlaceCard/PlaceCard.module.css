@@ -263,20 +263,13 @@
   opacity: 0.9;
 }
 
-/* Speech controls container */
-.speechControls {
-  margin-inline-start: auto;
-  display: flex;
-  align-items: center;
-  gap: 8px;
-}
-
 /* Loading dots animation */
 .loadingDots {
   display: flex;
   align-items: center;
   gap: 4px;
   padding: 4px 8px;
+  margin-inline-start: auto;
 }
 
 .dot {
@@ -310,44 +303,182 @@
   }
 }
 
-/* Audio controls */
-.audioControls {
-  display: flex;
-  align-items: center;
-  gap: 6px;
+
+/* Mini Audio Player */
+.miniPlayer {
+  position: relative;
+  margin-top: 16px;
+  border-radius: 12px;
+  overflow: hidden;
+  isolation: isolate;
 }
 
-.playButton,
-.stopButton {
+.playerGlow {
+  position: absolute;
+  inset: -2px;
+  background: linear-gradient(
+    90deg,
+    rgba(155, 93, 229, 0.4) 0%,
+    rgba(192, 132, 252, 0.6) 25%,
+    rgba(155, 93, 229, 0.4) 50%,
+    rgba(192, 132, 252, 0.6) 75%,
+    rgba(155, 93, 229, 0.4) 100%
+  );
+  background-size: 200% 100%;
+  animation: playerGlowPulse 3s ease-in-out infinite;
+  filter: blur(8px);
+  opacity: 0.7;
+  z-index: -1;
+}
+
+.playerGlowPaused {
+  animation-play-state: paused;
+  opacity: 0.3;
+  filter: blur(4px);
+}
+
+@keyframes playerGlowPulse {
+  0%, 100% {
+    background-position: 0% 50%;
+    opacity: 0.5;
+  }
+  50% {
+    background-position: 100% 50%;
+    opacity: 0.8;
+  }
+}
+
+.playerContent {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  padding: 12px 14px;
+  background: linear-gradient(
+    135deg,
+    rgba(155, 93, 229, 0.15) 0%,
+    rgba(22, 27, 34, 0.9) 40%,
+    rgba(22, 27, 34, 0.85) 60%,
+    rgba(155, 93, 229, 0.1) 100%
+  );
+  backdrop-filter: blur(16px);
+  border: 1px solid rgba(155, 93, 229, 0.3);
+  border-radius: 12px;
+}
+
+/* Equalizer visualization */
+.equalizer {
+  flex: 1;
   display: flex;
   align-items: center;
   justify-content: center;
-  width: 26px;
-  height: 26px;
+  gap: 3px;
+  height: 32px;
+  min-width: 0;
+}
+
+.equalizerPaused {
+  opacity: 0.5;
+}
+
+.eqBar {
+  width: 4px;
+  min-height: 4px;
+  border-radius: 2px;
+  background: linear-gradient(
+    to top,
+    #9B5DE5 0%,
+    #C084FC 50%,
+    #E9D5FF 100%
+  );
+  box-shadow:
+    0 0 8px rgba(155, 93, 229, 0.6),
+    0 0 16px rgba(155, 93, 229, 0.3);
+  animation: eqWave 1s ease-in-out infinite;
+  transform-origin: bottom;
+}
+
+/* Create wave pattern with different animation durations */
+.eqBar:nth-child(1) { animation-duration: 0.8s; }
+.eqBar:nth-child(2) { animation-duration: 0.6s; }
+.eqBar:nth-child(3) { animation-duration: 0.9s; }
+.eqBar:nth-child(4) { animation-duration: 0.7s; }
+.eqBar:nth-child(5) { animation-duration: 0.5s; }
+.eqBar:nth-child(6) { animation-duration: 0.85s; }
+.eqBar:nth-child(7) { animation-duration: 0.65s; }
+.eqBar:nth-child(8) { animation-duration: 0.95s; }
+.eqBar:nth-child(9) { animation-duration: 0.75s; }
+.eqBar:nth-child(10) { animation-duration: 0.55s; }
+.eqBar:nth-child(11) { animation-duration: 0.8s; }
+.eqBar:nth-child(12) { animation-duration: 0.6s; }
+
+@keyframes eqWave {
+  0%, 100% {
+    height: 6px;
+    opacity: 0.6;
+  }
+  50% {
+    height: 24px;
+    opacity: 1;
+  }
+}
+
+.eqBarPaused {
+  animation-play-state: paused;
+  height: 12px !important;
+  opacity: 0.4 !important;
+  box-shadow:
+    0 0 4px rgba(155, 93, 229, 0.3),
+    0 0 8px rgba(155, 93, 229, 0.15);
+}
+
+/* Player controls */
+.playerControls {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  flex-shrink: 0;
+}
+
+.playerButton,
+.stopPlayerButton {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  width: 34px;
+  height: 34px;
   padding: 0;
-  border: none;
   border-radius: 50%;
   cursor: pointer;
-  transition: all 0.2s ease;
+  transition: all 0.25s cubic-bezier(0.4, 0, 0.2, 1);
+  backdrop-filter: blur(8px);
 }
 
-.playButton {
-  background: #9B5DE5;
-  color: white;
+.playerButton {
+  background: rgba(155, 93, 229, 0.2);
+  border: 1px solid rgba(192, 132, 252, 0.4);
+  color: #C084FC;
 }
 
-.playButton:hover {
-  background: #8B4DD5;
+.playerButton:hover {
+  background: rgba(155, 93, 229, 0.35);
+  border-color: rgba(192, 132, 252, 0.6);
+  box-shadow:
+    0 0 16px rgba(155, 93, 229, 0.4),
+    inset 0 0 8px rgba(155, 93, 229, 0.1);
 }
 
-.stopButton {
-  background: rgba(255, 255, 255, 0.15);
-  color: var(--color-text-secondary);
+.stopPlayerButton {
+  background: rgba(255, 255, 255, 0.08);
+  border: 1px solid rgba(248, 113, 113, 0.3);
+  color: #F87171;
 }
 
-.stopButton:hover {
-  background: rgba(255, 255, 255, 0.25);
-  color: var(--color-text-primary);
+.stopPlayerButton:hover {
+  background: rgba(239, 68, 68, 0.2);
+  border-color: rgba(248, 113, 113, 0.5);
+  box-shadow:
+    0 0 16px rgba(239, 68, 68, 0.3),
+    inset 0 0 8px rgba(239, 68, 68, 0.1);
 }
 
 /* Markdown content section */
