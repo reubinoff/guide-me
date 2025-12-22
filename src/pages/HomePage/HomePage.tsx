@@ -1,6 +1,6 @@
 import { useCallback, useState } from 'react'
 import { useTranslation } from 'react-i18next'
-import { motion } from 'framer-motion'
+import { motion, AnimatePresence } from 'framer-motion'
 import { Alert, BottomSheet, GuideButton, HamburgerButton, MapBackground, MenuSidebar, PlaceCard, RadiusSlider } from '../../components'
 import { useAuth, useLanguage, usePlaces, usePlaceDetails } from '../../hooks'
 import { type RecentPlace } from '../../api'
@@ -211,31 +211,34 @@ export function HomePage() {
       )}
 
       {/* Bottom Sheet for results */}
-      <BottomSheet
-        isOpen={!!displayData}
-        onClose={handleBack}
-        title={displayData ? (isShowingRecentPlace ? displayData.places[0]?.name : t('home.foundPlaces', { count: displayData.total_found })) : undefined}
-        subtitle={displayData?.query_address}
-      >
+      <AnimatePresence mode="wait">
         {displayData && (
-          <ul className={styles.placesList}>
-            {displayData.places.map((place, index) => (
-              <PlaceCard
-                key={place.place_id}
-                place={place}
-                index={index}
-                radiusMeters={displayData.radius_meters || 1000}
-                onGenAI={handleGenAI}
-                onWiki={handleWiki}
-                onMaps={handleMaps}
-                isExpanded={expandedPlaceId === place.place_id}
-                placeDetails={placeDetailsMap[place.place_id] || null}
-                onCollapse={handleCollapse}
-              />
-            ))}
-          </ul>
+          <BottomSheet
+            key="bottom-sheet"
+            isOpen={!!displayData}
+            onClose={handleBack}
+            title={isShowingRecentPlace ? displayData.places[0]?.name : t('home.foundPlaces', { count: displayData.total_found })}
+            subtitle={displayData.query_address}
+          >
+            <ul className={styles.placesList}>
+              {displayData.places.map((place, index) => (
+                <PlaceCard
+                  key={place.place_id}
+                  place={place}
+                  index={index}
+                  radiusMeters={displayData.radius_meters || 1000}
+                  onGenAI={handleGenAI}
+                  onWiki={handleWiki}
+                  onMaps={handleMaps}
+                  isExpanded={expandedPlaceId === place.place_id}
+                  placeDetails={placeDetailsMap[place.place_id] || null}
+                  onCollapse={handleCollapse}
+                />
+              ))}
+            </ul>
+          </BottomSheet>
         )}
-      </BottomSheet>
+      </AnimatePresence>
 
       {error && (
         <Alert

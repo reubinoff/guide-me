@@ -18,6 +18,9 @@ const SNAP_POINTS = {
   full: 0.90,  // 90% of viewport
 }
 
+// Professional easing curves
+const EASE_OUT_EXPO = [0.16, 1, 0.3, 1] as const
+
 export function BottomSheet({ children, title, subtitle, isOpen, onClose }: BottomSheetProps) {
   const sheetRef = useRef<HTMLDivElement>(null)
   const dragControls = useDragControls()
@@ -82,7 +85,7 @@ export function BottomSheet({ children, title, subtitle, isOpen, onClose }: Bott
       initial={{ opacity: 0 }}
       animate={{ opacity: 1 }}
       exit={{ opacity: 0 }}
-      transition={{ duration: 0.2 }}
+      transition={{ duration: 0.3, ease: 'easeOut' }}
       onClick={handleOverlayClick}
     >
       <motion.div
@@ -91,16 +94,15 @@ export function BottomSheet({ children, title, subtitle, isOpen, onClose }: Bott
         drag="y"
         dragControls={dragControls}
         dragConstraints={{ top: 0, bottom: 0 }}
-        dragElastic={{ top: 0, bottom: 0.2 }}
+        dragElastic={{ top: 0, bottom: 0.15 }}
         onDragEnd={handleDragEnd}
         style={{ y }}
-        initial={{ y: '100%' }}
-        animate={{ y: 0 }}
-        exit={{ y: '100%' }}
+        initial={{ y: '100%', opacity: 0.8 }}
+        animate={{ y: 0, opacity: 1 }}
+        exit={{ y: '100%', opacity: 0.8 }}
         transition={{
-          type: 'spring',
-          damping: 30,
-          stiffness: 300,
+          y: { duration: 0.45, ease: EASE_OUT_EXPO },
+          opacity: { duration: 0.3, ease: 'easeOut' },
         }}
       >
         {/* Drag handle */}
@@ -113,10 +115,15 @@ export function BottomSheet({ children, title, subtitle, isOpen, onClose }: Bott
 
         {/* Header */}
         {(title || subtitle) && (
-          <div className={styles.header}>
+          <motion.div
+            className={styles.header}
+            initial={{ opacity: 0, y: 10 }}
+            animate={{ opacity: 1, y: 0 }}
+            transition={{ duration: 0.35, delay: 0.15, ease: 'easeOut' }}
+          >
             {title && <h2 className={styles.title}>{title}</h2>}
             {subtitle && <p className={styles.subtitle}>{subtitle}</p>}
-          </div>
+          </motion.div>
         )}
 
         {/* Content */}
