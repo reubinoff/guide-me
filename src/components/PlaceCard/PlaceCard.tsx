@@ -37,10 +37,10 @@ export function PlaceCard({
   const isStreaming = placeDetails?.isStreaming ?? false
 
   // Apply Gemini-style fade-in effect to the markdown content
-  const { paragraphs, isTyping, skip } = useTypingEffect({
+  const { paragraphs, isRevealing, skipTransition, skip } = useTypingEffect({
     text: placeDetails?.markdown ?? '',
     paragraphDelay: 400, // Delay between paragraphs
-    fadeDuration: 300,   // Fade-in duration
+    fadeDuration: 500,   // Fade-in duration
     enabled: true
   })
 
@@ -124,8 +124,8 @@ export function PlaceCard({
   }
 
   const handleContentClick = () => {
-    // Skip typing animation when user clicks on the content
-    if (isTyping) {
+    // Skip reveal animation when user clicks on the content
+    if (isRevealing) {
       skip()
     }
   }
@@ -143,7 +143,6 @@ export function PlaceCard({
         duration: 0.3,
         delay: index * 0.06,
       }}
-      layout
     >
       {/* Noise texture overlay */}
       <div className={styles.noiseOverlay} aria-hidden="true" />
@@ -191,10 +190,10 @@ export function PlaceCard({
         {isExpanded && (
           <motion.div
             className={styles.detailsSection}
-            initial={{ height: 0, opacity: 0 }}
-            animate={{ height: 'auto', opacity: 1 }}
-            exit={{ height: 0, opacity: 0 }}
-            transition={{ duration: 0.3, ease: 'easeInOut' }}
+            initial={{ opacity: 0 }}
+            animate={{ opacity: 1 }}
+            exit={{ opacity: 0 }}
+            transition={{ duration: 0.2, ease: 'easeOut' }}
           >
             <div className={styles.detailsContent}>
               {/* Section Header */}
@@ -207,22 +206,22 @@ export function PlaceCard({
               <div
                 className={styles.markdownContent}
                 onClick={handleContentClick}
-                style={{ cursor: isTyping ? 'pointer' : 'default' }}
-                title={isTyping ? t('placeCard.clickToSkip') : undefined}
+                style={{ cursor: isRevealing ? 'pointer' : 'default' }}
+                title={isRevealing ? t('placeCard.clickToSkip') : undefined}
               >
                 {paragraphs.length > 0 ? (
                   <>
-                    {paragraphs.map((paragraph, index) => (
+                    {paragraphs.map((paragraph) => (
                       <div
-                        key={index}
+                        key={paragraph.id}
                         className={`${styles.paragraph} ${
                           paragraph.isVisible ? styles.paragraphVisible : ''
-                        } ${paragraph.isFadingIn ? styles.paragraphFadingIn : ''}`}
+                        } ${skipTransition ? styles.noTransition : ''}`}
                       >
                         <ReactMarkdown>{paragraph.content}</ReactMarkdown>
                       </div>
                     ))}
-                    {(isStreaming || isTyping) && <span className={styles.cursor}>|</span>}
+                    {(isStreaming || isRevealing) && <span className={styles.cursor}>|</span>}
                   </>
                 ) : isStreaming ? (
                   <span className={styles.cursor}>|</span>

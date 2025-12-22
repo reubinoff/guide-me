@@ -379,20 +379,19 @@
   margin: 1em 0;
 }
 
-/* Paragraph fade-in animation */
+/* Paragraph fade-in animation - opacity only to avoid layout shifts */
 .paragraph {
   opacity: 0;
-  transform: translateY(4px);
-  transition: opacity 300ms ease-out, transform 300ms ease-out;
+  transition: opacity 400ms ease-out;
 }
 
 .paragraphVisible {
   opacity: 1;
-  transform: translateY(0);
 }
 
-.paragraphFadingIn {
-  /* Additional class for tracking state, styling handled by paragraphVisible */
+/* Disable transitions for instant skip */
+.noTransition {
+  transition: none !important;
 }
 
 .paragraph:not(:last-child) {

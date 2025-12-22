@@ -39,7 +39,6 @@ export function usePlaceDetails(): UsePlaceDetailsReturn {
         { googlePlaceId: placeId },
         abortController.signal
       )) {
-        console.log('chunk', chunk)
         // Check if aborted
         if (abortController.signal.aborted) {
           break

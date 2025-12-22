@@ -12,193 +12,157 @@ export interface UseTypingEffectOptions {
   paragraphDelay?: number
 
   /**
-   * Fade-in duration for each paragraph in milliseconds (default: 300)
-   */
-  fadeDuration?: number
-
-  /**
    * Whether the typing effect is enabled (default: true)
    */
   enabled?: boolean
 }
 
 export interface ParagraphChunk {
+  id: number
   content: string
   isVisible: boolean
-  isFadingIn: boolean
 }
 
 export interface UseTypingEffectReturn {
-  /**
-   * Array of paragraph chunks with visibility state
-   */
   paragraphs: ParagraphChunk[]
-
-  /**
-   * Whether reveal animation is currently in progress
-   */
-  isTyping: boolean
-
-  /**
-   * Skip to the end and display all text immediately
-   */
+  isRevealing: boolean
+  skipTransition: boolean
   skip: () => void
 }
 
 /**
  * Custom hook that creates a Gemini-style fade-in effect for streaming content.
- * Text appears paragraph by paragraph with smooth fade transitions.
- *
- * @example
- * const { paragraphs, isTyping, skip } = useTypingEffect({
- *   text: fullText,
- *   paragraphDelay: 400,
- *   fadeDuration: 300
- * })
  */
 export function useTypingEffect({
   text,
   paragraphDelay = 400,
-  fadeDuration = 300,
   enabled = true
 }: UseTypingEffectOptions): UseTypingEffectReturn {
   const [paragraphs, setParagraphs] = useState<ParagraphChunk[]>([])
-  const [isTyping, setIsTyping] = useState(false)
+  const [isRevealing, setIsRevealing] = useState(false)
+  const [skipTransition, setSkipTransition] = useState(false)
 
   const timeoutsRef = useRef<NodeJS.Timeout[]>([])
-  const currentIndexRef = useRef(0)
+  const isSkippedRef = useRef(false)
+  const revealedIdsRef = useRef<Set<number>>(new Set())
 
-  // Parse text into paragraphs
-  const parseParagraphs = useCallback((content: string): string[] => {
-    if (!content) return []
-
-    // Split by double newlines (markdown paragraphs) or by single newlines
-    // This handles both markdown and plain text
-    const chunks = content
-      .split(/\n\n+/)
-      .map(chunk => chunk.trim())
-      .filter(chunk => chunk.length > 0)
-
-    return chunks
+  const clearTimeouts = useCallback(() => {
+    timeoutsRef.current.forEach(t => clearTimeout(t))
+    timeoutsRef.current = []
   }, [])
 
+  // Parse text into chunks
+  const parseChunks = useCallback((content: string): string[] => {
+    if (!content) return []
+    return content
+      .split(/\n\n+/)
+      .map(c => c.trim())
+      .filter(c => c.length > 0)
+  }, [])
+
+  // Skip - show all immediately
   const skip = useCallback(() => {
-    // Clear all pending timeouts
-    timeoutsRef.current.forEach(timeout => clearTimeout(timeout))
-    timeoutsRef.current = []
+    clearTimeouts()
+    isSkippedRef.current = true
+    setSkipTransition(true)
+    setIsRevealing(false)
 
-    // Show all paragraphs immediately
-    const allParagraphs = parseParagraphs(text)
-    setParagraphs(
-      allParagraphs.map(content => ({
-        content,
-        isVisible: true,
-        isFadingIn: false
-      }))
-    )
-    setIsTyping(false)
-  }, [text, parseParagraphs])
-
-  useEffect(() => {
-    // Clear any existing timeouts
-    timeoutsRef.current.forEach(timeout => clearTimeout(timeout))
-    timeoutsRef.current = []
-    currentIndexRef.current = 0
-
-    // If disabled, show all text immediately
-    if (!enabled) {
-      const allParagraphs = parseParagraphs(text)
-      Promise.resolve().then(() => {
-        setParagraphs(
-          allParagraphs.map(content => ({
-            content,
-            isVisible: true,
-            isFadingIn: false
-          }))
-        )
-        setIsTyping(false)
-      })
-      return
-    }
-
-    // If text is empty, reset
-    if (text.length === 0) {
-      Promise.resolve().then(() => {
-        setParagraphs([])
-        setIsTyping(false)
-      })
-      return
-    }
-
-    // Parse text into paragraphs
-    const chunks = parseParagraphs(text)
-
-    if (chunks.length === 0) {
-      return
-    }
-
-    // Initialize all paragraphs as hidden
-    const initialParagraphs: ParagraphChunk[] = chunks.map(content => ({
-      content,
-      isVisible: false,
-      isFadingIn: false
-    }))
-
-    // Use microtask to avoid synchronous setState in effect
-    Promise.resolve().then(() => {
-      setParagraphs(initialParagraphs)
-      setIsTyping(true)
+    setParagraphs(prev => {
+      prev.forEach(p => revealedIdsRef.current.add(p.id))
+      return prev.map(p => ({ ...p, isVisible: true }))
     })
 
-    // Reveal paragraphs one by one with fade-in effect
-    const revealParagraph = (index: number) => {
-      if (index >= chunks.length) {
-        setIsTyping(false)
-        return
+    requestAnimationFrame(() => {
+      requestAnimationFrame(() => {
+        setSkipTransition(false)
+      })
+    })
+  }, [clearTimeouts])
+
+  useEffect(() => {
+    const chunks = parseChunks(text)
+
+    // Disabled - show all
+    if (!enabled) {
+      Promise.resolve().then(() => {
+        setParagraphs(chunks.map((content, i) => ({ id: i, content, isVisible: true })))
+        setIsRevealing(false)
+      })
+      chunks.forEach((_, i) => revealedIdsRef.current.add(i))
+      return
+    }
+
+    // Empty - reset
+    if (chunks.length === 0) {
+      revealedIdsRef.current.clear()
+      isSkippedRef.current = false
+      clearTimeouts()
+      Promise.resolve().then(() => {
+        setParagraphs([])
+        setIsRevealing(false)
+      })
+      return
+    }
+
+    // If skipped, show all immediately
+    if (isSkippedRef.current) {
+      chunks.forEach((_, i) => revealedIdsRef.current.add(i))
+      Promise.resolve().then(() => {
+        setParagraphs(chunks.map((content, i) => ({ id: i, content, isVisible: true })))
+      })
+      return
+    }
+
+    // Find new paragraph indices (not yet revealed)
+    const newIndices: number[] = []
+    for (let i = 0; i < chunks.length; i++) {
+      if (!revealedIdsRef.current.has(i)) {
+        newIndices.push(i)
       }
-
-      // Start fade-in
-      setParagraphs(prev =>
-        prev.map((p, i) =>
-          i === index ? { ...p, isVisible: true, isFadingIn: true } : p
-        )
-      )
-
-      // After fade duration, mark as fully visible
-      const fadeTimeout = setTimeout(() => {
-        setParagraphs(prev =>
-          prev.map((p, i) =>
-            i === index ? { ...p, isFadingIn: false } : p
-          )
-        )
-      }, fadeDuration)
-      timeoutsRef.current.push(fadeTimeout)
-
-      // Schedule next paragraph
-      const nextTimeout = setTimeout(() => {
-        currentIndexRef.current = index + 1
-        revealParagraph(index + 1)
-      }, paragraphDelay)
-      timeoutsRef.current.push(nextTimeout)
     }
 
-    // Start revealing from first paragraph
-    const startTimeout = setTimeout(() => {
-      revealParagraph(0)
-    }, 100) // Small delay before starting
-    timeoutsRef.current.push(startTimeout)
+    // Schedule all state updates via setTimeout to avoid ESLint warning
+    // and ensure proper timing for fade animation
+    const initTimeout = setTimeout(() => {
+      // Update paragraphs - new ones start hidden, existing ones keep their state
+      setParagraphs(prev => {
+        return chunks.map((content, i) => {
+          const existing = prev.find(p => p.id === i)
+          if (existing) {
+            return { ...existing, content }
+          }
+          return { id: i, content, isVisible: false }
+        })
+      })
 
-    // Cleanup
-    return () => {
-      timeoutsRef.current.forEach(timeout => clearTimeout(timeout))
-      timeoutsRef.current = []
-    }
-  }, [text, paragraphDelay, fadeDuration, enabled, parseParagraphs])
+      // Schedule fade-in for new paragraphs
+      if (newIndices.length > 0) {
+        setIsRevealing(true)
 
-  return {
-    paragraphs,
-    isTyping,
-    skip
-  }
+        newIndices.forEach((idx, order) => {
+          // Stagger delay to ensure DOM has painted hidden state first
+          const delay = order * paragraphDelay + 200
+
+          const fadeTimeout = setTimeout(() => {
+            revealedIdsRef.current.add(idx)
+            setParagraphs(prev =>
+              prev.map(p => (p.id === idx ? { ...p, isVisible: true } : p))
+            )
+
+            if (idx === newIndices[newIndices.length - 1]) {
+              setTimeout(() => setIsRevealing(false), 500)
+            }
+          }, delay)
+
+          timeoutsRef.current.push(fadeTimeout)
+        })
+      }
+    }, 0)
+
+    timeoutsRef.current.push(initTimeout)
+
+    return () => clearTimeouts()
+  }, [text, enabled, paragraphDelay, parseChunks, clearTimeouts])
+
+  return { paragraphs, isRevealing, skipTransition, skip }
 }
-
