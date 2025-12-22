@@ -24,7 +24,11 @@
         "askAi": "Ask AI about this place",
         "viewOnWikipedia": "View on Wikipedia",
         "openInMaps": "Open in Maps",
-        "clickToSkip": "Click to skip typing"
+        "clickToSkip": "Click to skip typing",
+        "preparingAudio": "Preparing audio...",
+        "playAudio": "Play audio guide",
+        "pauseAudio": "Pause audio",
+        "stopAudio": "Stop audio"
     },
     "distance": {
         "km": "km",

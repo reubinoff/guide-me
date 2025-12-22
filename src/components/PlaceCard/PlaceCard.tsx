@@ -1,9 +1,11 @@
 import { motion, AnimatePresence } from 'framer-motion'
 import { useTranslation } from 'react-i18next'
-import { Navigation, Pin, Sparkles, ChevronUp } from 'lucide-react'
+import { Navigation, Pin, Sparkles, ChevronUp, Play, Pause, Square } from 'lucide-react'
 import ReactMarkdown from 'react-markdown'
+import { useState, useEffect, useRef, useCallback } from 'react'
 import type { Place, PlaceDetails } from '../../types'
 import { useTypingEffect } from '../../hooks'
+import { checkPlaceSpeechReady, getPlaceSpeechAudio } from '../../api'
 import styles from './PlaceCard.module.css'
 import WikiIcon from '../../assets/wiki.svg'
 import GenAIIcon from '../../assets/genai.svg'
@@ -33,6 +35,22 @@ export function PlaceCard({
 }: PlaceCardProps) {
   const { t } = useTranslation()
 
+  // Speech state - derive from isExpanded for display
+  const [speechReady, setSpeechReady] = useState(false)
+  const [audioState, setAudioState] = useState<'idle' | 'playing' | 'paused'>('idle')
+  const [audioUrl, setAudioUrl] = useState<string | null>(null)
+  const audioRef = useRef<HTMLAudioElement | null>(null)
+  const pollingRef = useRef<ReturnType<typeof setInterval> | null>(null)
+
+  // Derive speech status from isExpanded, speechReady, and audioState
+  const speechStatus = !isExpanded
+    ? 'idle'
+    : audioState !== 'idle'
+      ? audioState
+      : speechReady
+        ? 'ready'
+        : 'checking'
+
   // Determine if we're currently streaming
   const isStreaming = placeDetails?.isStreaming ?? false
 
@@ -42,6 +60,115 @@ export function PlaceCard({
     paragraphDelay: 400, // Delay between paragraphs
     enabled: true
   })
+
+  // Handle speech polling and cleanup based on isExpanded
+  useEffect(() => {
+    // Cleanup function
+    const cleanup = () => {
+      if (pollingRef.current) {
+        clearInterval(pollingRef.current)
+        pollingRef.current = null
+      }
+      if (audioRef.current) {
+        audioRef.current.pause()
+        audioRef.current.currentTime = 0
+        audioRef.current = null
+      }
+      setSpeechReady(false)
+      setAudioState('idle')
+    }
+
+    if (!isExpanded) {
+      cleanup()
+      return
+    }
+
+    // Card just expanded - start polling
+    const checkReady = async () => {
+      try {
+        const ready = await checkPlaceSpeechReady({ googlePlaceId: place.place_id })
+        if (ready) {
+          setSpeechReady(true)
+          if (pollingRef.current) {
+            clearInterval(pollingRef.current)
+            pollingRef.current = null
+          }
+        }
+      } catch (error) {
+        console.error('Failed to check speech status:', error)
+      }
+    }
+
+    // Check immediately
+    checkReady()
+
+    // Then poll every 5 seconds
+    pollingRef.current = setInterval(checkReady, 5000)
+
+    // Cleanup on unmount or when isExpanded changes
+    return cleanup
+  }, [isExpanded, place.place_id])
+
+  // Revoke audio URL when it changes or component unmounts
+  useEffect(() => {
+    return () => {
+      if (audioUrl) {
+        URL.revokeObjectURL(audioUrl)
+      }
+    }
+  }, [audioUrl])
+
+  // Handle audio playback
+  const handlePlayAudio = useCallback(async () => {
+    if (audioState === 'playing' && audioRef.current) {
+      audioRef.current.pause()
+      setAudioState('paused')
+      return
+    }
+
+    if (audioState === 'paused' && audioRef.current) {
+      audioRef.current.play()
+      setAudioState('playing')
+      return
+    }
+
+    // Fetch and play audio
+    try {
+      const blob = await getPlaceSpeechAudio({ googlePlaceId: place.place_id })
+      const url = URL.createObjectURL(blob)
+      setAudioUrl(url)
+
+      const audio = new Audio(url)
+      audioRef.current = audio
+
+      audio.onended = () => {
+        setAudioState('idle')
+      }
+
+      audio.onpause = () => {
+        // Only set to paused if not already idle (stopped)
+        setAudioState((current) => current === 'idle' ? 'idle' : 'paused')
+      }
+
+      audio.onplay = () => {
+        setAudioState('playing')
+      }
+
+      await audio.play()
+      setAudioState('playing')
+    } catch (error) {
+      console.error('Failed to play audio:', error)
+      setAudioState('idle')
+    }
+  }, [audioState, place.place_id])
+
+  const handleStopAudio = useCallback(() => {
+    if (audioRef.current) {
+      audioRef.current.pause()
+      audioRef.current.currentTime = 0
+      setAudioState('idle')
+    }
+  }, [])
 
   // Format distance with appropriate unit
   const formatDistance = (meters: number) => {
@@ -200,6 +327,47 @@ export function PlaceCard({
               <div className={styles.sectionHeader}>
                 <Sparkles size={14} className={styles.sectionIcon} />
                 <span>{t('placeCard.aiInsights')}</span>
+
+                {/* Speech Status Indicator */}
+                <div className={styles.speechControls}>
+                  {speechStatus === 'checking' && (
+                    <div className={styles.loadingDots} title={t('placeCard.preparingAudio')}>
+                      <span className={styles.dot} />
+                      <span className={styles.dot} />
+                      <span className={styles.dot} />
+                    </div>
+                  )}
+
+                  {(speechStatus === 'ready' || speechStatus === 'playing' || speechStatus === 'paused') && (
+                    <div className={styles.audioControls}>
+                      <motion.button
+                        className={styles.playButton}
+                        onClick={handlePlayAudio}
+                        whileHover={{ scale: 1.1 }}
+                        whileTap={{ scale: 0.9 }}
+                        aria-label={speechStatus === 'playing' ? t('placeCard.pauseAudio') : t('placeCard.playAudio')}
+                      >
+                        {speechStatus === 'playing' ? (
+                          <Pause size={14} />
+                        ) : (
+                          <Play size={14} fill="currentColor" />
+                        )}
+                      </motion.button>
+
+                      {(speechStatus === 'playing' || speechStatus === 'paused') && (
+                        <motion.button
+                          className={styles.stopButton}
+                          onClick={handleStopAudio}
+                          whileHover={{ scale: 1.1 }}
+                          whileTap={{ scale: 0.9 }}
+                          aria-label={t('placeCard.stopAudio')}
+                        >
+                          <Square size={12} fill="currentColor" />
+                        </motion.button>
+                      )}
+                    </div>
+                  )}
+                </div>
               </div>
 
               {/* Markdown Content */}

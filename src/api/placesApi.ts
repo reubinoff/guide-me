@@ -107,9 +107,9 @@ export async function* streamPlaceDetails(
   const { googlePlaceId } = params;
 
   const response = await fetch(
-    `${API_CONFIG.baseUrl}/gen-ai/place-details`,
+    `${API_CONFIG.baseUrl}/gen-ai/place/${googlePlaceId}/details`,
     {
-      ...getFetchOptions("POST", { google_place_id: googlePlaceId }),
+      ...getFetchOptions("POST"),
       signal,
     },
   );
@@ -182,4 +182,93 @@ export async function fetchRecentPlaces(
   }
 
   return response.json() as Promise<RecentPlace[]>;
+}
+
+interface PlaceSpeechParams {
+  googlePlaceId: string;
+}
+
+/**
+ * Triggers background generation of AI speech for a specific place.
+ * Returns immediately with 204 No Content while generation happens in background.
+ */
+export async function generatePlaceSpeech(
+  params: PlaceSpeechParams,
+): Promise<void> {
+  const { googlePlaceId } = params;
+
+  const response = await fetch(
+    `${API_CONFIG.baseUrl}/gen-ai/place/${googlePlaceId}/speech`,
+    getFetchOptions("POST"),
+  );
+
+  if (!response.ok) {
+    if (response.status === 401 || response.status === 403) {
+      window.location.href = "/login";
+      throw new Error("Authentication required");
+    }
+    if (response.status === 404) {
+      throw new Error("Place not found");
+    }
+    throw new Error(`Failed to generate speech: ${response.statusText}`);
+  }
+}
+
+/**
+ * Fetches the AI-generated speech audio for a specific place.
+ * Returns a Blob containing the MP3 audio data.
+ * Throws if speech hasn't been generated yet (404).
+ */
+export async function getPlaceSpeechAudio(
+  params: PlaceSpeechParams,
+): Promise<Blob> {
+  const { googlePlaceId } = params;
+
+  const response = await fetch(
+    `${API_CONFIG.baseUrl}/gen-ai/place/${googlePlaceId}/speech`,
+    getFetchOptions("GET"),
+  );
+
+  if (!response.ok) {
+    if (response.status === 401 || response.status === 403) {
+      window.location.href = "/login";
+      throw new Error("Authentication required");
+    }
+    if (response.status === 404) {
+      throw new Error("Speech not available. Please generate it first.");
+    }
+    throw new Error(`Failed to fetch speech: ${response.statusText}`);
+  }
+
+  return response.blob();
+}
+
+/**
+ * Checks if AI-generated speech for a specific place is ready.
+ * Returns true if ready (200), false if still generating (404).
+ */
+export async function checkPlaceSpeechReady(
+  params: PlaceSpeechParams,
+): Promise<boolean> {
+  const { googlePlaceId } = params;
+
+  const response = await fetch(
+    `${API_CONFIG.baseUrl}/gen-ai/place/${googlePlaceId}/speech/ready`,
+    getFetchOptions("GET"),
+  );
+
+  if (response.status === 200) {
+    return true;
+  }
+
+  if (response.status === 404) {
+    return false;
+  }
+
+  if (response.status === 401 || response.status === 403) {
+    window.location.href = "/login";
+    throw new Error("Authentication required");
+  }
+
+  throw new Error(`Failed to check speech status: ${response.statusText}`);
 }

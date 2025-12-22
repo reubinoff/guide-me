@@ -1,4 +1,4 @@
-export { fetchPlaces, streamPlaceDetails, fetchRecentPlaces } from './placesApi'
+export { fetchPlaces, streamPlaceDetails, fetchRecentPlaces, generatePlaceSpeech, getPlaceSpeechAudio, checkPlaceSpeechReady } from './placesApi'
 export type { RecentPlace } from './placesApi'
 export { API_CONFIG } from './config'
 export {

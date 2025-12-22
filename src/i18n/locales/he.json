@@ -24,7 +24,11 @@
         "askAi": "שאל את ה-AI על מקום זה",
         "viewOnWikipedia": "צפה בוויקיפדיה",
         "openInMaps": "פתח במפות",
-        "clickToSkip": "לחץ לדילוג על ההקלדה"
+        "clickToSkip": "לחץ לדילוג על ההקלדה",
+        "preparingAudio": "מכין אודיו...",
+        "playAudio": "הפעל מדריך קולי",
+        "pauseAudio": "השהה אודיו",
+        "stopAudio": "עצור אודיו"
     },
     "distance": {
         "km": "ק״מ",

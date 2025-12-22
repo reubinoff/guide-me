@@ -3,7 +3,7 @@ import { useTranslation } from 'react-i18next'
 import { motion, AnimatePresence } from 'framer-motion'
 import { Alert, BottomSheet, GuideButton, HamburgerButton, MapBackground, MenuSidebar, PlaceCard, RadiusSlider } from '../../components'
 import { useAuth, useLanguage, usePlaces, usePlaceDetails } from '../../hooks'
-import { type RecentPlace } from '../../api'
+import { type RecentPlace, generatePlaceSpeech } from '../../api'
 import type { Place, PlacesResponse } from '../../types'
 import styles from './HomePage.module.css'
 
@@ -68,8 +68,11 @@ export function HomePage() {
     // Expand this place
     setExpandedPlaceId(placeId)
 
-    // Start streaming fetch (hook handles caching internally)
     try {
+      // First, trigger speech generation in the background
+      await generatePlaceSpeech({ googlePlaceId: placeId })
+
+      // Then start streaming fetch (hook handles caching internally)
       await fetchDetails(placeId)
     } catch (err) {
       console.error('Failed to fetch place details:', err)

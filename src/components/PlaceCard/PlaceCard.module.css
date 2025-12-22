@@ -263,6 +263,93 @@
   opacity: 0.9;
 }
 
+/* Speech controls container */
+.speechControls {
+  margin-inline-start: auto;
+  display: flex;
+  align-items: center;
+  gap: 8px;
+}
+
+/* Loading dots animation */
+.loadingDots {
+  display: flex;
+  align-items: center;
+  gap: 4px;
+  padding: 4px 8px;
+}
+
+.dot {
+  width: 6px;
+  height: 6px;
+  border-radius: 50%;
+  background: #9B5DE5;
+  animation: bounce 1.4s ease-in-out infinite;
+}
+
+.dot:nth-child(1) {
+  animation-delay: 0s;
+}
+
+.dot:nth-child(2) {
+  animation-delay: 0.2s;
+}
+
+.dot:nth-child(3) {
+  animation-delay: 0.4s;
+}
+
+@keyframes bounce {
+  0%, 80%, 100% {
+    transform: translateY(0);
+    opacity: 0.4;
+  }
+  40% {
+    transform: translateY(-6px);
+    opacity: 1;
+  }
+}
+
+/* Audio controls */
+.audioControls {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+}
+
+.playButton,
+.stopButton {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  width: 26px;
+  height: 26px;
+  padding: 0;
+  border: none;
+  border-radius: 50%;
+  cursor: pointer;
+  transition: all 0.2s ease;
+}
+
+.playButton {
+  background: #9B5DE5;
+  color: white;
+}
+
+.playButton:hover {
+  background: #8B4DD5;
+}
+
+.stopButton {
+  background: rgba(255, 255, 255, 0.15);
+  color: var(--color-text-secondary);
+}
+
+.stopButton:hover {
+  background: rgba(255, 255, 255, 0.25);
+  color: var(--color-text-primary);
+}
+
 /* Markdown content section */
 .markdownContent {
   font-size: var(--text-sm);
