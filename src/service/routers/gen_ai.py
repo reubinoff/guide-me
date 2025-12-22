@@ -151,6 +151,9 @@ async def generate_place_speech(
         user.preferred_language,
         service_dal,
     )
+    result = await service_dal.gen_ai_dal.get_guide_speech_result_by_place_id(place.id, user.preferred_language)
+    if result is not None and result.guide_speech is not None:
+        return Response(status_code=status.HTTP_204_NO_CONTENT)
 
     async def generate_speech():
         guide = GenAiAgentGuide(service_dal)
@@ -162,6 +165,29 @@ async def generate_place_speech(
     background_tasks.add_task(generate_speech)
 
     return Response(status_code=status.HTTP_204_NO_CONTENT)
+
+
+@gen_ai_router.get(
+    "/place/{google_place_id}/speech/ready",
+    description="Checks if AI-generated speech for a specific place is ready.",
+    response_class=StreamingResponse,
+)
+async def is_place_speech_ready(
+    service_dal: service_dal_depends,
+    google_place_id: str = Path(..., description="The Google Maps place ID."),
+    current_user: JWTPayload = Depends(get_current_user),
+) -> Response:
+    logfire.info("Checking if place speech is ready", user_email=current_user.email, google_place_id=google_place_id)
+    user = await service_dal.users_dal.get_or_raise_user_by_id(current_user.user_id)
+    place, _ = await _acquire_place_with_translation(
+        google_place_id,
+        user.preferred_language,
+        service_dal,
+    )
+    result = await service_dal.gen_ai_dal.get_guide_speech_result_by_place_id(place.id, user.preferred_language)
+    if result is not None and result.guide_speech is not None:
+        return Response(status_code=status.HTTP_200_OK)
+    return Response(status_code=status.HTTP_404_NOT_FOUND)
 
 
 @gen_ai_router.get(
