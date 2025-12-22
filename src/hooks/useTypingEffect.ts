@@ -2,14 +2,19 @@ import { useState, useEffect, useRef, useCallback } from 'react'
 
 export interface UseTypingEffectOptions {
   /**
-   * The full text to type out
+   * The full text to reveal
    */
   text: string
 
   /**
-   * Characters per second (default: 40)
+   * Delay between paragraphs in milliseconds (default: 400)
    */
-  speed?: number
+  paragraphDelay?: number
+
+  /**
+   * Fade-in duration for each paragraph in milliseconds (default: 300)
+   */
+  fadeDuration?: number
 
   /**
    * Whether the typing effect is enabled (default: true)
@@ -17,14 +22,20 @@ export interface UseTypingEffectOptions {
   enabled?: boolean
 }
 
+export interface ParagraphChunk {
+  content: string
+  isVisible: boolean
+  isFadingIn: boolean
+}
+
 export interface UseTypingEffectReturn {
   /**
-   * The currently displayed text (progressively typed)
+   * Array of paragraph chunks with visibility state
    */
-  displayedText: string
+  paragraphs: ParagraphChunk[]
 
   /**
-   * Whether typing is currently in progress
+   * Whether reveal animation is currently in progress
    */
   isTyping: boolean
 
@@ -35,118 +46,157 @@ export interface UseTypingEffectReturn {
 }
 
 /**
- * Custom hook that creates a smooth typing effect for streaming content.
- * Uses requestAnimationFrame for 60fps performance.
+ * Custom hook that creates a Gemini-style fade-in effect for streaming content.
+ * Text appears paragraph by paragraph with smooth fade transitions.
  *
  * @example
- * const { displayedText, isTyping, skip } = useTypingEffect({
+ * const { paragraphs, isTyping, skip } = useTypingEffect({
  *   text: fullText,
- *   speed: 100 // characters per second
+ *   paragraphDelay: 400,
+ *   fadeDuration: 300
  * })
  */
 export function useTypingEffect({
   text,
-  speed = 100,
+  paragraphDelay = 400,
+  fadeDuration = 300,
   enabled = true
 }: UseTypingEffectOptions): UseTypingEffectReturn {
-  const [displayedText, setDisplayedText] = useState('')
+  const [paragraphs, setParagraphs] = useState<ParagraphChunk[]>([])
   const [isTyping, setIsTyping] = useState(false)
 
-  const displayIndexRef = useRef(0)
-  const lastUpdateTimeRef = useRef<number>(0)
-  const rafIdRef = useRef<number | null>(null)
-  const targetTextRef = useRef(text)
+  const timeoutsRef = useRef<NodeJS.Timeout[]>([])
+  const currentIndexRef = useRef(0)
 
-  // Update target text when it changes
-  useEffect(() => {
-    targetTextRef.current = text
-  }, [text])
+  // Parse text into paragraphs
+  const parseParagraphs = useCallback((content: string): string[] => {
+    if (!content) return []
 
-  const skip = useCallback(() => {
-    if (rafIdRef.current !== null) {
-      cancelAnimationFrame(rafIdRef.current)
-      rafIdRef.current = null
-    }
-    setDisplayedText(targetTextRef.current)
-    displayIndexRef.current = targetTextRef.current.length
-    setIsTyping(false)
+    // Split by double newlines (markdown paragraphs) or by single newlines
+    // This handles both markdown and plain text
+    const chunks = content
+      .split(/\n\n+/)
+      .map(chunk => chunk.trim())
+      .filter(chunk => chunk.length > 0)
+
+    return chunks
   }, [])
 
+  const skip = useCallback(() => {
+    // Clear all pending timeouts
+    timeoutsRef.current.forEach(timeout => clearTimeout(timeout))
+    timeoutsRef.current = []
+
+    // Show all paragraphs immediately
+    const allParagraphs = parseParagraphs(text)
+    setParagraphs(
+      allParagraphs.map(content => ({
+        content,
+        isVisible: true,
+        isFadingIn: false
+      }))
+    )
+    setIsTyping(false)
+  }, [text, parseParagraphs])
+
   useEffect(() => {
-    // If typing is disabled, show the full text immediately
+    // Clear any existing timeouts
+    timeoutsRef.current.forEach(timeout => clearTimeout(timeout))
+    timeoutsRef.current = []
+    currentIndexRef.current = 0
+
+    // If disabled, show all text immediately
     if (!enabled) {
-      // Use microtask to avoid synchronous setState in effect
+      const allParagraphs = parseParagraphs(text)
       Promise.resolve().then(() => {
-        setDisplayedText(text)
-        setIsTyping(false)
-      })
-      return
-    }
-
-    // If text is empty, reset everything
-    if (text.length === 0) {
-      displayIndexRef.current = 0
-      // Use microtask to avoid synchronous setState in effect
-      Promise.resolve().then(() => {
-        setDisplayedText('')
-        setIsTyping(false)
-      })
-      return
-    }
-
-    // Calculate milliseconds per character
-    const msPerChar = 1000 / speed
-
-    // Start typing animation
-    lastUpdateTimeRef.current = performance.now()
-    let isFirstFrame = true
-
-    const animate = (currentTime: number) => {
-      // Set typing state on first frame (inside RAF to avoid ESLint warning)
-      if (isFirstFrame) {
-        setIsTyping(true)
-        isFirstFrame = false
-      }
-
-      const elapsed = currentTime - lastUpdateTimeRef.current
-      const target = targetTextRef.current
-
-      // Calculate how many characters should be displayed based on elapsed time
-      const charsToAdd = Math.floor(elapsed / msPerChar)
-
-      if (charsToAdd > 0) {
-        lastUpdateTimeRef.current = currentTime
-        displayIndexRef.current = Math.min(
-          displayIndexRef.current + charsToAdd,
-          target.length
+        setParagraphs(
+          allParagraphs.map(content => ({
+            content,
+            isVisible: true,
+            isFadingIn: false
+          }))
         )
-
-        setDisplayedText(target.slice(0, displayIndexRef.current))
-      }
-
-      // Continue animation if we haven't reached the end
-      if (displayIndexRef.current < target.length) {
-        rafIdRef.current = requestAnimationFrame(animate)
-      } else {
         setIsTyping(false)
-        rafIdRef.current = null
-      }
+      })
+      return
     }
 
-    // Start animation
-    rafIdRef.current = requestAnimationFrame(animate)
+    // If text is empty, reset
+    if (text.length === 0) {
+      Promise.resolve().then(() => {
+        setParagraphs([])
+        setIsTyping(false)
+      })
+      return
+    }
 
-    // Cleanup function
+    // Parse text into paragraphs
+    const chunks = parseParagraphs(text)
+
+    if (chunks.length === 0) {
+      return
+    }
+
+    // Initialize all paragraphs as hidden
+    const initialParagraphs: ParagraphChunk[] = chunks.map(content => ({
+      content,
+      isVisible: false,
+      isFadingIn: false
+    }))
+
+    // Use microtask to avoid synchronous setState in effect
+    Promise.resolve().then(() => {
+      setParagraphs(initialParagraphs)
+      setIsTyping(true)
+    })
+
+    // Reveal paragraphs one by one with fade-in effect
+    const revealParagraph = (index: number) => {
+      if (index >= chunks.length) {
+        setIsTyping(false)
+        return
+      }
+
+      // Start fade-in
+      setParagraphs(prev =>
+        prev.map((p, i) =>
+          i === index ? { ...p, isVisible: true, isFadingIn: true } : p
+        )
+      )
+
+      // After fade duration, mark as fully visible
+      const fadeTimeout = setTimeout(() => {
+        setParagraphs(prev =>
+          prev.map((p, i) =>
+            i === index ? { ...p, isFadingIn: false } : p
+          )
+        )
+      }, fadeDuration)
+      timeoutsRef.current.push(fadeTimeout)
+
+      // Schedule next paragraph
+      const nextTimeout = setTimeout(() => {
+        currentIndexRef.current = index + 1
+        revealParagraph(index + 1)
+      }, paragraphDelay)
+      timeoutsRef.current.push(nextTimeout)
+    }
+
+    // Start revealing from first paragraph
+    const startTimeout = setTimeout(() => {
+      revealParagraph(0)
+    }, 100) // Small delay before starting
+    timeoutsRef.current.push(startTimeout)
+
+    // Cleanup
     return () => {
-      if (rafIdRef.current !== null) {
-        cancelAnimationFrame(rafIdRef.current)
-        rafIdRef.current = null
-      }
+      timeoutsRef.current.forEach(timeout => clearTimeout(timeout))
+      timeoutsRef.current = []
     }
-  }, [text, speed, enabled])
+  }, [text, paragraphDelay, fadeDuration, enabled, parseParagraphs])
 
   return {
-    displayedText,
+    paragraphs,
     isTyping,
     skip
   }

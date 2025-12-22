@@ -35,12 +35,12 @@ export function PlaceCard({
 
   // Determine if we're currently streaming
   const isStreaming = placeDetails?.isStreaming ?? false
-  const hasContent = placeDetails && placeDetails.markdown.length > 0
 
-  // Apply typing effect to the markdown content
-  const { displayedText, isTyping, skip } = useTypingEffect({
+  // Apply Gemini-style fade-in effect to the markdown content
+  const { paragraphs, isTyping, skip } = useTypingEffect({
     text: placeDetails?.markdown ?? '',
-    speed: 100, // 100 characters per second
+    paragraphDelay: 400, // Delay between paragraphs
+    fadeDuration: 300,   // Fade-in duration
     enabled: true
   })
 
@@ -210,9 +210,18 @@ export function PlaceCard({
                 style={{ cursor: isTyping ? 'pointer' : 'default' }}
                 title={isTyping ? t('placeCard.clickToSkip') : undefined}
               >
-                {hasContent ? (
+                {paragraphs.length > 0 ? (
                   <>
-                    <ReactMarkdown>{displayedText}</ReactMarkdown>
+                    {paragraphs.map((paragraph, index) => (
+                      <div
+                        key={index}
+                        className={`${styles.paragraph} ${
+                          paragraph.isVisible ? styles.paragraphVisible : ''
+                        } ${paragraph.isFadingIn ? styles.paragraphFadingIn : ''}`}
+                      >
+                        <ReactMarkdown>{paragraph.content}</ReactMarkdown>
+                      </div>
+                    ))}
                     {(isStreaming || isTyping) && <span className={styles.cursor}>|</span>}
                   </>
                 ) : isStreaming ? (

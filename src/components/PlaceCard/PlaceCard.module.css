@@ -379,6 +379,26 @@
   margin: 1em 0;
 }
 
+/* Paragraph fade-in animation */
+.paragraph {
+  opacity: 0;
+  transform: translateY(4px);
+  transition: opacity 300ms ease-out, transform 300ms ease-out;
+}
+
+.paragraphVisible {
+  opacity: 1;
+  transform: translateY(0);
+}
+
+.paragraphFadingIn {
+  /* Additional class for tracking state, styling handled by paragraphVisible */
+}
+
+.paragraph:not(:last-child) {
+  margin-bottom: 1em;
+}
+
 /* Typing cursor animation */
 .cursor {
   display: inline-block;
