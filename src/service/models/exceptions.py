@@ -49,6 +49,16 @@ class UserNotFoundError(BaseNotFoundError):
         return f"User with email {self.email} not found"
 
 
+class GenAiSpeechNotFoundError(BaseNotFoundError):
+    def __init__(self, place_id: int | str):
+        self.place_id = place_id
+        super().__init__(self.msg)
+
+    @property
+    def msg(self) -> str:
+        return f"Guide speech for place with Place ID {self.place_id} not found"
+
+
 class PlaceNotFoundError(BaseNotFoundError):
     def __init__(self, place_id: int | str):
         self.place_id = place_id

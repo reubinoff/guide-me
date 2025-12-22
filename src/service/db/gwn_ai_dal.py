@@ -53,6 +53,19 @@ class GenAiDAL:
         await self.session.refresh(existing_result)
         return existing_result
 
+    async def get_guide_speech_result_by_place_id(
+        self, place_id: int, language: LanguageAlpha2
+    ) -> GenAiResultsTable | None:
+        result = await self.session.exec(
+            select(GenAiResultsTable).where(
+                GenAiResultsTable.place_id == place_id,
+                GenAiResultsTable.language == language,
+                GenAiResultsTable.deleted_at.is_(None),  # type: ignore[union-attr]
+                GenAiResultsTable.guide_speech.is_not(None),  # type: ignore[union-attr]
+            )
+        )
+        return result.first()
+
     async def get_result_by_place_id(self, place_id: int, language: LanguageAlpha2) -> GenAiResultsTable | None:
         logfire.info("Getting GenAI result by place ID and language", place_id=place_id, language=language)
         result = await self.session.exec(

@@ -45,6 +45,12 @@ class UsersDAL:
             user.preferred_language = LanguageAlpha2(user.preferred_language)
         return user
 
+    async def get_or_raise_user_by_id(self, user_id: int) -> UsersTable:
+        user = await self.get_user_by_id(user_id)
+        if not user:
+            raise UserNotFoundError(user_id)
+        return user
+
     async def update_user_preferred_language(
         self, user_id: int, preferred_language: LanguageAlpha2
     ) -> UsersTable | None:

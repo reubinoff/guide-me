@@ -49,7 +49,7 @@ class TestGenAiRouterCache:
 
             # Request place details - should return cached result without calling agent
             response = post_request_streaming(
-                "/gen-ai/place-details",
+                "/gen-ai/place/cached_place_123/details",
                 test_client,
                 payload={"google_place_id": place_details.place_id},
             )
@@ -87,7 +87,7 @@ class TestGenAiRouterCache:
         # Request place details - should call GenAI agent
         with mock_genai_agent_streaming(sample_ai_response.summary):
             response = post_request_streaming(
-                "/gen-ai/place-details",
+                "/gen-ai/place/uncached_place_456/details",
                 test_client,
                 payload={"google_place_id": place_details.place_id},
             )
@@ -127,7 +127,7 @@ class TestGenAiRouterCache:
         # Request place details - triggers GenAI and cache save
         with mock_genai_agent_streaming(sample_ai_response.summary):
             post_request_streaming(
-                "/gen-ai/place-details",
+                "/gen-ai/place/save_cache_place_789/details",
                 test_client,
                 payload={"google_place_id": place_details.place_id},
             )
@@ -168,7 +168,7 @@ class TestGenAiRouterCache:
         # Request place details - should call GenAI since no cache for user's language
         with mock_genai_agent_streaming(sample_ai_response.summary):
             response = post_request_streaming(
-                "/gen-ai/place-details",
+                "/gen-ai/place/lang_specific_place/details",
                 test_client,
                 payload={"google_place_id": place_details.place_id},
             )
@@ -239,7 +239,7 @@ class TestGenAiRouterMissingTranslation:
 
             with mock_genai_agent_streaming(sample_ai_response.summary):
                 response = post_request_streaming(
-                    "/gen-ai/place-details",
+                    "/gen-ai/place/place_with_hebrew_only/details",
                     test_client,
                     payload={"google_place_id": place_details_he.place_id},
                 )
@@ -272,7 +272,7 @@ class TestGenAiRouterMissingTranslation:
 
         # Request a place that doesn't exist
         response = post_request(
-            "/gen-ai/place-details",
+            "/gen-ai/place/nonexistent_place_id/details",
             test_client,
             payload={"google_place_id": "nonexistent_place_id"},
             expected_status=404,

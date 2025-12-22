@@ -75,7 +75,7 @@ class GenAiAgentGuide:
         place: PlacesTable,
         translation: PlaceTranslationsTable,
         preferred_language: LanguageAlpha2,
-    ) -> str:
+    ) -> int:
         logfire.info(
             "Getting guide speech", place=place.id, translation=translation.id, preferred_language=preferred_language
         )
@@ -90,15 +90,16 @@ class GenAiAgentGuide:
             await self.service_dal.gen_ai_dal.add_new_guide_speech_text_result(
                 place.id, preferred_language, text=result.output
             )
-            audio_data, duration_seconds = await self.generate_guide_speech(result.output, preferred_language)
+            audio_data, duration_seconds = await self._generate_guide_speech(result.output, preferred_language)
             await self.service_dal.gen_ai_dal.add_new_guide_speech_text_result(
                 place.id, preferred_language, audio_data=audio_data, duration_seconds=duration_seconds
             )
         except Exception as exc:
             logfire.exception("Azure GenAI place details request failed")
             raise GenAiServiceError("Failed to generate place details") from exc
+        logfire.info("Guide speech generated", duration_seconds=duration_seconds)
 
-        return result.output
+        return duration_seconds
 
     @staticmethod
     def _create_speech_synthesizer(language: LanguageAlpha2) -> speechsdk.SpeechSynthesizer:
@@ -112,7 +113,7 @@ class GenAiAgentGuide:
         return speechsdk.SpeechSynthesizer(speech_config=speech_config)
 
     @asyncify
-    def generate_guide_speech(self, text: str, language: LanguageAlpha2) -> tuple[bytes, float]:
+    def _generate_guide_speech(self, text: str, language: LanguageAlpha2) -> tuple[bytes, float]:
         logfire.info("Generating guide speech", text=text, language=language)
         speech_synthesizer = self._create_speech_synthesizer(language)
 
