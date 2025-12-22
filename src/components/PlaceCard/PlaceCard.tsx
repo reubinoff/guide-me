@@ -40,7 +40,6 @@ export function PlaceCard({
   const { paragraphs, isRevealing, skipTransition, skip } = useTypingEffect({
     text: placeDetails?.markdown ?? '',
     paragraphDelay: 400, // Delay between paragraphs
-    fadeDuration: 500,   // Fade-in duration
     enabled: true
   })
 
