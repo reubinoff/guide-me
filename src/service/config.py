@@ -202,6 +202,7 @@ class ServiceConfig(BaseSettings):
     rate_limit: RateLimitConfig = Field(default_factory=RateLimitConfig, description="Rate limiting configuration")
 
     logfire_token: str | None = Field(None, description="Logfire token for logging")
+    use_logfire: bool = Field(False, description="Use Logfire for logging")
     log_level: str = Field("INFO", description="Logging level")
     service_name: str = Field("guide-me", description="Service name for logging")
     environment: str = Field("development", description="Environment")
