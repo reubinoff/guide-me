@@ -110,7 +110,9 @@ class GenAiAgentGuide:
         speech_config.set_speech_synthesis_output_format(
             speechsdk.SpeechSynthesisOutputFormat.Audio16Khz32KBitRateMonoMp3
         )
-        return speechsdk.SpeechSynthesizer(speech_config=speech_config)
+        # Use audio_config=None to output to memory only (no audio device needed)
+        # This is required for headless environments like Docker containers
+        return speechsdk.SpeechSynthesizer(speech_config=speech_config, audio_config=None)
 
     @asyncify
     def _generate_guide_speech(self, text: str, language: LanguageAlpha2) -> tuple[bytes, float]:
