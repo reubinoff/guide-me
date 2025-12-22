@@ -45,17 +45,18 @@ class GenAiAgentGuide:
 
         logfire.info("Requesting GenAI place details", verbosity=DEFAULT_VERBOSE_LEVEL.value)
         try:
-            full_text = ""
+            final_result = ""
             async with agent.run_stream(  # type: ignore[no-matching-overload]
                 user_prompt=prompt,
                 deps=AgentContext(place_name=translation.name, language=str(preferred_language)),
                 model_settings=self._default_model_settings,
             ) as res:
                 async for message in res.stream_output(debounce_by=0.01):
-                    full_text += message
                     yield message
+                if res.response.finish_reason == "stop":
+                    final_result = res.response.text
 
-            await self.service_dal.gen_ai_dal.add_new_result(place.id, full_text, preferred_language)
+            await self.service_dal.gen_ai_dal.add_new_result(place.id, final_result, preferred_language)
         except Exception as exc:
             logfire.exception("Azure GenAI place details request failed")
             raise GenAiServiceError("Failed to generate place details") from exc
