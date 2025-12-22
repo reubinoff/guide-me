@@ -81,7 +81,7 @@ class TestFullUserFlow:
         # Step 2: Request AI-generated place details (now returns streaming plain text)
         with mock_genai_agent_streaming(sample_ai_response.summary):
             ai_response = post_request_streaming(
-                "/gen-ai/place/cached_place_123/details",
+                f"/gen-ai/place/{google_place_id}/details",
                 test_client,
                 payload={"google_place_id": google_place_id},
             )
@@ -145,7 +145,7 @@ class TestFullUserFlow:
                 queried_place_ids.append(google_place_id)
 
                 ai_response = post_request_streaming(
-                    "/gen-ai/place/cached_place_123/details",
+                    f"/gen-ai/place/{google_place_id}/details",
                     test_client,
                     payload={"google_place_id": google_place_id},
                 )
