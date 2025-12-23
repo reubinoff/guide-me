@@ -56,7 +56,9 @@ class GenAiAgentGuide:
                 if res.response.finish_reason == "stop":
                     final_result = res.response.text
 
-            await self.service_dal.gen_ai_dal.add_new_result(place.id, final_result, preferred_language)
+            await self.service_dal.gen_ai_dal.update_new_ai_result(
+                place.id, language=preferred_language, summary=final_result
+            )
         except Exception as exc:
             logfire.exception("Azure GenAI place details request failed")
             raise GenAiServiceError("Failed to generate place details") from exc
@@ -87,11 +89,9 @@ class GenAiAgentGuide:
                 model_settings=self._default_model_settings,
                 output_type=str,
             )
-            await self.service_dal.gen_ai_dal.add_new_guide_speech_text_result(
-                place.id, preferred_language, text=result.output
-            )
+            await self.service_dal.gen_ai_dal.update_new_ai_result(place.id, preferred_language, text=result.output)
             audio_data, duration_seconds = await self._generate_guide_speech(result.output, preferred_language)
-            await self.service_dal.gen_ai_dal.add_new_guide_speech_text_result(
+            await self.service_dal.gen_ai_dal.update_new_ai_result(
                 place.id, preferred_language, audio_data=audio_data, duration_seconds=duration_seconds
             )
         except Exception as exc:

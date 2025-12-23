@@ -39,8 +39,8 @@ class TestGenAiRouterCache:
         place, _ = await async_service_dal.places_dal.add_new_place(place_details, language_en)
 
         # Add a cached result for this place (using the summary string)
-        await async_service_dal.gen_ai_dal.add_new_result(
-            place.id, sample_ai_response.summary, test_user.preferred_language
+        await async_service_dal.gen_ai_dal.update_new_ai_result(
+            place.id, test_user.preferred_language, summary=sample_ai_response.summary
         )
 
         # Mock the agent to verify it's NOT called when cache exists
@@ -163,7 +163,9 @@ class TestGenAiRouterCache:
 
         # Cache result in a different language than user's preferred language
         different_language = LanguageAlpha2("de") if test_user.preferred_language != "de" else LanguageAlpha2("fr")
-        await async_service_dal.gen_ai_dal.add_new_result(place.id, sample_ai_response.summary, different_language)
+        await async_service_dal.gen_ai_dal.update_new_ai_result(
+            place.id, different_language, summary=sample_ai_response.summary
+        )
 
         # Request place details - should call GenAI since no cache for user's language
         with mock_genai_agent_streaming(sample_ai_response.summary):
