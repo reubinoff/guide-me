@@ -13,6 +13,8 @@ from service.db.tables.places_history import PlacesHistoryTable
 from service.db.tables.users import UsersTable
 from service.models.exceptions import PlaceNotFoundError
 
+MAX_PLACES_HISTORY_COUNT = 20
+
 
 @dataclasses.dataclass
 class PlacesHistoryResult:
@@ -30,6 +32,7 @@ class PlacesHistoryDAL:
         place_ids: list[int],
         language: LanguageAlpha2,
         fallback_language: LanguageAlpha2,
+        limit: int = MAX_PLACES_HISTORY_COUNT,
     ) -> dict[int, PlaceTranslationsTable]:
         translations_map: dict[int, PlaceTranslationsTable] = {}
         if not place_ids:
@@ -37,10 +40,13 @@ class PlacesHistoryDAL:
 
         # Step 1: Fetch translations for preferred language
         translations_result = await self.session.exec(
-            select(PlaceTranslationsTable).where(
+            select(PlaceTranslationsTable)
+            .where(
                 PlaceTranslationsTable.place_id.in_(place_ids),  # type: ignore[attr-defined]
                 PlaceTranslationsTable.language == language,
             )
+            .limit(limit)
+            .order_by(desc(PlaceTranslationsTable.created_at))  # type: ignore[arg-type]
         )
         for trans in translations_result.all():
             translations_map[trans.place_id] = trans
@@ -49,10 +55,13 @@ class PlacesHistoryDAL:
         missing_place_ids = [pid for pid in place_ids if pid not in translations_map]
         if missing_place_ids and language != fallback_language:
             fallback_result = await self.session.exec(
-                select(PlaceTranslationsTable).where(
+                select(PlaceTranslationsTable)
+                .where(
                     PlaceTranslationsTable.place_id.in_(missing_place_ids),  # type: ignore[attr-defined]
                     PlaceTranslationsTable.language == fallback_language,
                 )
+                .limit(limit)
+                .order_by(desc(PlaceTranslationsTable.created_at))  # type: ignore[arg-type]
             )
             for trans in fallback_result.all():
                 if trans.place_id not in translations_map:
@@ -62,9 +71,12 @@ class PlacesHistoryDAL:
         still_missing_place_ids = [pid for pid in place_ids if pid not in translations_map]
         if still_missing_place_ids:
             any_translation_result = await self.session.exec(
-                select(PlaceTranslationsTable).where(
+                select(PlaceTranslationsTable)
+                .where(
                     PlaceTranslationsTable.place_id.in_(still_missing_place_ids),  # type: ignore[attr-defined]
                 )
+                .limit(limit)
+                .order_by(desc(PlaceTranslationsTable.created_at))  # type: ignore[arg-type]
             )
             for trans in any_translation_result.all():
                 if trans.place_id not in translations_map:
