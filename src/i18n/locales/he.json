@@ -12,7 +12,9 @@
         "testMode": "🧪 מצב בדיקה",
         "foundPlaces": "נמצאו {{count}} מקומות",
         "foundPlaces_one": "נמצא מקום {{count}}",
-        "locationRequired": "נדרש מיקום"
+        "locationRequired": "נדרש מיקום",
+        "placeNotFound": "מקום זה לא נמצא. ייתכן שהוא הוסר או שאינו זמין.",
+        "failedToLoadPlace": "נכשל בטעינת המקום המשותף. אנא נסה שוב מאוחר יותר."
     },
     "radius": {
         "meters": "מ׳"

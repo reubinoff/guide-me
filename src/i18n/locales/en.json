@@ -12,7 +12,9 @@
         "testMode": "🧪 Test Mode",
         "foundPlaces": "Found {{count}} places",
         "foundPlaces_one": "Found {{count}} place",
-        "locationRequired": "Location Required"
+        "locationRequired": "Location Required",
+        "placeNotFound": "This place could not be found. It may have been removed or is not available.",
+        "failedToLoadPlace": "Failed to load the shared place. Please try again later."
     },
     "radius": {
         "meters": "m"

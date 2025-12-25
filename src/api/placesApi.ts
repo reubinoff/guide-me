@@ -1,4 +1,4 @@
-import type { Coordinates, PlacesResponse } from "../types";
+import type { Coordinates, Place, PlacesResponse } from "../types";
 import { API_CONFIG } from "./config";
 import { getStoredToken, COOKIE_AUTH_PLACEHOLDER } from "./authApi";
 
@@ -271,4 +271,30 @@ export async function checkPlaceSpeechReady(
   }
 
   throw new Error(`Failed to check speech status: ${response.statusText}`);
+}
+
+/**
+ * Fetches a single place by Google Place ID for deep linking.
+ * Used when users share a direct link to a specific place.
+ */
+export async function getPlaceById(placeId: string): Promise<Place> {
+  const response = await fetch(
+    `${API_CONFIG.baseUrl}/places/${placeId}`,
+    getFetchOptions("GET"),
+  );
+
+  if (!response.ok) {
+    // Handle authentication errors
+    if (response.status === 401 || response.status === 403) {
+      window.location.href = "/login";
+      throw new Error("Authentication required");
+    }
+    // Handle place not found
+    if (response.status === 404) {
+      throw new Error("Place not found");
+    }
+    throw new Error(`Failed to fetch place: ${response.statusText}`);
+  }
+
+  return response.json() as Promise<Place>;
 }

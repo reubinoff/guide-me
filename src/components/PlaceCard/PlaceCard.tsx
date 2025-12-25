@@ -269,10 +269,11 @@ export function PlaceCard({
   const handleShare = async (e: React.MouseEvent) => {
     e.stopPropagation()
 
+    const shareUrl = `https://app.guide-me.reubinoff.com/?placeId=${place.place_id}`
     const shareData = {
-      title: 'Guide Me',
-      text: 'Check my app: https://app.guide-me.reubinoff.com',
-      url: 'https://app.guide-me.reubinoff.com'
+      title: `${place.name} - Guide Me`,
+      text: `Check out ${place.name} on Guide Me!`,
+      url: shareUrl
     }
 
     try {
@@ -280,7 +281,7 @@ export function PlaceCard({
         await navigator.share(shareData)
       } else {
         // Fallback for desktop: copy to clipboard
-        await navigator.clipboard.writeText(shareData.text)
+        await navigator.clipboard.writeText(shareUrl)
         alert(t('placeCard.linkCopied'))
       }
     } catch (error) {

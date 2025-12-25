@@ -1,9 +1,9 @@
-import { useCallback, useState } from 'react'
+import { useCallback, useEffect, useState } from 'react'
 import { useTranslation } from 'react-i18next'
 import { motion, AnimatePresence } from 'framer-motion'
 import { Alert, BottomSheet, GuideButton, HamburgerButton, MapBackground, MenuSidebar, PlaceCard, RadiusSlider } from '../../components'
 import { useAuth, useLanguage, usePlaces, usePlaceDetails } from '../../hooks'
-import { type RecentPlace, generatePlaceSpeech } from '../../api'
+import { type RecentPlace, generatePlaceSpeech, getPlaceById } from '../../api'
 import type { Place, PlacesResponse } from '../../types'
 import styles from './HomePage.module.css'
 
@@ -28,6 +28,70 @@ export function HomePage() {
 
   // GenAI expanded state
   const [expandedPlaceId, setExpandedPlaceId] = useState<string | null>(null)
+
+  // Deep link state
+  const [deepLinkError, setDeepLinkError] = useState<string | null>(null)
+  const [isLoadingDeepLink, setIsLoadingDeepLink] = useState(false)
+
+  // Handle deep linking from URL parameter
+  useEffect(() => {
+    const handleDeepLink = async () => {
+      const params = new URLSearchParams(window.location.search)
+      const placeId = params.get('placeId')
+
+      if (!placeId) {
+        return
+      }
+
+      setIsLoadingDeepLink(true)
+      setDeepLinkError(null)
+
+      try {
+        // Fetch the shared place
+        const place = await getPlaceById(placeId)
+
+        // Create synthetic PlacesResponse with just this place
+        const syntheticResponse: PlacesResponse = {
+          query_location: place.coordinates,
+          query_address: place.address,
+          radius_meters: 0,
+          places: [place],
+          total_found: 1,
+        }
+
+        // Set the selected place to show in BottomSheet
+        setSelectedRecentPlace(syntheticResponse)
+
+        // Auto-expand the place card
+        setExpandedPlaceId(place.place_id)
+
+        // Trigger AI details generation
+        try {
+          await generatePlaceSpeech({ googlePlaceId: place.place_id })
+          await fetchDetails(place.place_id)
+        } catch (err) {
+          console.error('Failed to fetch AI details for shared place:', err)
+          // Don't fail the whole deep link if just AI details fail
+        }
+
+        // Clean up URL parameter
+        window.history.replaceState({}, '', '/')
+      } catch (err) {
+        console.error('Failed to load shared place:', err)
+        setDeepLinkError(
+          err instanceof Error && err.message === 'Place not found'
+            ? t('home.placeNotFound')
+            : t('home.failedToLoadPlace')
+        )
+        // Clean up URL parameter even on error
+        window.history.replaceState({}, '', '/')
+      } finally {
+        setIsLoadingDeepLink(false)
+      }
+    }
+
+    handleDeepLink()
+  }, [fetchDetails, t])
 
   const handleGuideMe = useCallback(() => {
     fetchData(radius)
@@ -168,7 +232,7 @@ export function HomePage() {
       <MapBackground blur={displayData ? 3 : 0} brightness={displayData ? 0.7 : 0.4} />
 
       {/* Hamburger Menu Button */}
-      {!displayData && (
+      {!displayData && !isLoadingDeepLink && (
         <HamburgerButton
           isOpen={isMenuOpen}
           onClick={handleMenuToggle}
@@ -188,7 +252,7 @@ export function HomePage() {
         onRecentPlaceClick={handleRecentPlaceClick}
       />
 
-      {!displayData && (
+      {!displayData && !isLoadingDeepLink && (
         <div className={styles.overlay}>
           <GuideButton
             key={buttonKey}
@@ -199,7 +263,18 @@ export function HomePage() {
         </div>
       )}
 
-      {!isLoading && !displayData && (
+      {isLoadingDeepLink && (
+        <div className={styles.overlay}>
+          <GuideButton
+            key="deep-link-loading"
+            onClick={() => {}}
+            isLoading={true}
+            label={t('common.loading')}
+          />
+        </div>
+      )}
+
+      {!isLoading && !displayData && !isLoadingDeepLink && (
         <motion.div
           className={styles.sliderContainer}
           initial={{ opacity: 0, y: 20 }}
@@ -249,6 +324,15 @@ export function HomePage() {
           message={error}
           buttonText={t('common.gotIt')}
           onClose={handleAlertClose}
+        />
+      )}
+
+      {deepLinkError && (
+        <Alert
+          title={t('common.error')}
+          message={deepLinkError}
+          buttonText={t('common.gotIt')}
+          onClose={() => setDeepLinkError(null)}
         />
       )}
     </div>

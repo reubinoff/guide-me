@@ -1,4 +1,4 @@
-import { Navigate } from 'react-router-dom'
+import { Navigate, useLocation } from 'react-router-dom'
 import { useAuth } from '../../hooks'
 import { MapBackground } from '../MapBackground'
 import styles from './ProtectedRoute.module.css'
@@ -9,6 +9,7 @@ interface ProtectedRouteProps {
 
 export function ProtectedRoute({ children }: ProtectedRouteProps) {
   const { isAuthenticated, isLoading } = useAuth()
+  const location = useLocation()
   // console.log('[ProtectedRoute] Auth state:', { isAuthenticated, isLoading })
 
   // Show loading state while checking authentication
@@ -27,6 +28,13 @@ export function ProtectedRoute({ children }: ProtectedRouteProps) {
   // Redirect to login if not authenticated
   if (!isAuthenticated) {
     console.log('[ProtectedRoute] Not authenticated, redirecting to login')
+
+    // Save the current URL (including query params) to redirect back after login
+    const returnUrl = `${location.pathname}${location.search}`
+    if (returnUrl !== '/') {
+      sessionStorage.setItem('returnUrl', returnUrl)
+    }
+
     return <Navigate to="/login" replace />
   }
 

@@ -24,8 +24,17 @@ export function CallbackPage() {
           // Update auth context with the user info from cookies
           await initializeFromCookies()
           console.log('[CallbackPage] Auth initialized, navigating to home...')
-          // Redirect to home page
-          navigate('/', { replace: true })
+
+          // Check if there's a saved return URL (e.g., from deep linking)
+          const returnUrl = sessionStorage.getItem('returnUrl')
+          if (returnUrl) {
+            console.log('[CallbackPage] Redirecting to saved URL:', returnUrl)
+            sessionStorage.removeItem('returnUrl')
+            navigate(returnUrl, { replace: true })
+          } else {
+            // Redirect to home page
+            navigate('/', { replace: true })
+          }
         } else {
           console.error('[CallbackPage] Auth verification failed - no valid cookies')
           navigate('/login')
