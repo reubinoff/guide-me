@@ -1,7 +1,0 @@
-<?xml version='1.0' encoding='utf-8'?>
-<resources>
-    <string name="app_name">guide-me</string>
-    <string name="title_activity_main">guide-me</string>
-    <string name="package_name">guide_me.reubinoff.com</string>
-    <string name="custom_url_scheme">guide_me.reubinoff.com</string>
-</resources>
