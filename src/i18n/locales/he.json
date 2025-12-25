@@ -28,7 +28,9 @@
         "preparingAudio": "מכין אודיו...",
         "playAudio": "הפעל מדריך קולי",
         "pauseAudio": "השהה אודיו",
-        "stopAudio": "עצור אודיו"
+        "stopAudio": "עצור אודיו",
+        "share": "שתף",
+        "linkCopied": "הקישור הועתק ללוח!"
     },
     "distance": {
         "km": "ק״מ",

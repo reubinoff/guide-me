@@ -1,6 +1,6 @@
 import { motion, AnimatePresence } from 'framer-motion'
 import { useTranslation } from 'react-i18next'
-import { Navigation, Pin, Sparkles, ChevronUp, Play, Pause, Square } from 'lucide-react'
+import { Navigation, Pin, Sparkles, ChevronUp, Play, Pause, Square, Share2 } from 'lucide-react'
 import ReactMarkdown from 'react-markdown'
 import { useState, useEffect, useRef, useCallback } from 'react'
 import type { Place, PlaceDetails } from '../../types'
@@ -39,6 +39,8 @@ export function PlaceCard({
   const [speechReady, setSpeechReady] = useState(false)
   const [audioState, setAudioState] = useState<'idle' | 'playing' | 'paused'>('idle')
   const [audioUrl, setAudioUrl] = useState<string | null>(null)
+  const [currentTime, setCurrentTime] = useState(0)
+  const [duration, setDuration] = useState(0)
   const audioRef = useRef<HTMLAudioElement | null>(null)
   const pollingRef = useRef<ReturnType<typeof setInterval> | null>(null)
 
@@ -76,6 +78,8 @@ export function PlaceCard({
       }
       setSpeechReady(false)
       setAudioState('idle')
+      setCurrentTime(0)
+      setDuration(0)
     }
 
     if (!isExpanded) {
@@ -143,6 +147,7 @@ export function PlaceCard({
 
       audio.onended = () => {
         setAudioState('idle')
+        setCurrentTime(0)
       }
 
       audio.onpause = () => {
@@ -152,6 +157,14 @@ export function PlaceCard({
 
       audio.onplay = () => {
         setAudioState('playing')
+      }
+
+      audio.ontimeupdate = () => {
+        setCurrentTime(audio.currentTime)
+      }
+
+      audio.onloadedmetadata = () => {
+        setDuration(audio.duration)
       }
 
       await audio.play()
@@ -167,8 +180,17 @@ export function PlaceCard({
       audioRef.current.pause()
       audioRef.current.currentTime = 0
       setAudioState('idle')
+      setCurrentTime(0)
     }
   }, [])
+
+  // Format time in MM:SS format
+  const formatTime = (seconds: number) => {
+    if (!isFinite(seconds) || seconds < 0) return '0:00'
+    const mins = Math.floor(seconds / 60)
+    const secs = Math.floor(seconds % 60)
+    return `${mins}:${secs.toString().padStart(2, '0')}`
+  }
 
   // Format distance with appropriate unit
   const formatDistance = (meters: number) => {
@@ -242,6 +264,29 @@ export function PlaceCard({
   const handleMaps = (e: React.MouseEvent) => {
     e.stopPropagation()
     onMaps?.(place)
+  }
+
+  const handleShare = async (e: React.MouseEvent) => {
+    e.stopPropagation()
+
+    const shareData = {
+      title: 'Guide Me',
+      text: 'Check my app: https://app.guide-me.reubinoff.com',
+      url: 'https://app.guide-me.reubinoff.com'
+    }
+
+    try {
+      if (navigator.share) {
+        await navigator.share(shareData)
+      } else {
+        // Fallback for desktop: copy to clipboard
+        await navigator.clipboard.writeText(shareData.text)
+        alert(t('placeCard.linkCopied'))
+      }
+    } catch (error) {
+      // User cancelled share or error occurred
+      console.log('Share cancelled or failed:', error)
+    }
   }
 
   const handleCollapse = (e: React.MouseEvent) => {
@@ -364,6 +409,22 @@ export function PlaceCard({
                         ))}
                       </div>
 
+                      {/* Time display and progress */}
+                      {(speechStatus === 'playing' || speechStatus === 'paused') && duration > 0 && (
+                        <div className={styles.timeDisplay}>
+                          <div className={styles.progressBar}>
+                            <div
+                              className={styles.progressFill}
+                              style={{ width: `${(currentTime / duration) * 100}%` }}
+                            />
+                          </div>
+                          <div className={styles.timeLabels}>
+                            <span className={styles.currentTime}>{formatTime(currentTime)}</span>
+                            <span className={styles.remainingTime}>-{formatTime(duration - currentTime)}</span>
+                          </div>
+                        </div>
+                      )}
+
                       {/* Controls */}
                       <div className={styles.playerControls}>
                         <motion.button
@@ -450,12 +511,23 @@ export function PlaceCard({
       {/* Bottom row: rating + icons */}
       <div className={styles.bottomRow}>
         <div className={styles.actionsRow}>
-          {rating && (
-            <span className={styles.ratingBadge}>
-              <span className={styles.ratingStar}>★</span>
-              <span>{rating}</span>
-            </span>
-          )}
+          <div className={styles.leftActions}>
+            {rating && (
+              <span className={styles.ratingBadge}>
+                <span className={styles.ratingStar}>★</span>
+                <span>{rating}</span>
+              </span>
+            )}
+            <motion.button
+              className={`${styles.iconButton} ${styles.shareButton}`}
+              onClick={handleShare}
+              aria-label={t('placeCard.share')}
+              whileHover={{ scale: 1.15 }}
+              whileTap={{ scale: 0.9 }}
+            >
+              <Share2 size={18} />
+            </motion.button>
+          </div>
           <div className={styles.actions}>
             <motion.button
               className={`${styles.iconButton} ${styles.aiButton} ${isExpanded ? styles.active : ''}`}

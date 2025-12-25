@@ -110,6 +110,12 @@
   width: 100%;
 }
 
+.leftActions {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+}
+
 .ratingBadge {
   display: inline-flex;
   align-items: center;
@@ -188,6 +194,10 @@
 
 .mapsButton:hover {
   color: var(--color-primary);
+}
+
+.shareButton:hover {
+  color: #4CAF50;
 }
 
 /* Expanded state */
@@ -431,6 +441,56 @@
     0 0 8px rgba(155, 93, 229, 0.15);
 }
 
+/* Time display */
+.timeDisplay {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  flex: 1;
+  min-width: 120px;
+  max-width: 200px;
+}
+
+.progressBar {
+  height: 4px;
+  background: rgba(155, 93, 229, 0.2);
+  border-radius: 2px;
+  overflow: hidden;
+  position: relative;
+}
+
+.progressFill {
+  height: 100%;
+  background: linear-gradient(
+    90deg,
+    #9B5DE5 0%,
+    #C084FC 50%,
+    #E9D5FF 100%
+  );
+  border-radius: 2px;
+  transition: width 0.1s linear;
+  box-shadow: 0 0 8px rgba(155, 93, 229, 0.6);
+}
+
+.timeLabels {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  font-size: 0.65rem;
+  font-weight: 500;
+  font-variant-numeric: tabular-nums;
+  color: rgba(192, 132, 252, 0.9);
+}
+
+.currentTime {
+  color: #C084FC;
+}
+
+.remainingTime {
+  color: rgba(192, 132, 252, 0.7);
+  font-size: 0.6rem;
+}
+
 /* Player controls */
 .playerControls {
   display: flex;
@@ -657,6 +717,10 @@
   flex-direction: row-reverse;
 }
 
+:global(html[dir="rtl"]) .leftActions {
+  flex-direction: row-reverse;
+}
+
 :global(html[dir="rtl"]) .ratingBadge {
   order: 2;
 }
@@ -706,4 +770,9 @@
 /* Flip directional icons for RTL */
 :global(html[dir="rtl"]) .mapsButton svg {
   transform: scaleX(-1);
+}
+
+/* Time display RTL support */
+:global(html[dir="rtl"]) .timeLabels {
+  flex-direction: row-reverse;
 }

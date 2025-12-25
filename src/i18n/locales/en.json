@@ -28,7 +28,9 @@
         "preparingAudio": "Preparing audio...",
         "playAudio": "Play audio guide",
         "pauseAudio": "Pause audio",
-        "stopAudio": "Stop audio"
+        "stopAudio": "Stop audio",
+        "share": "Share",
+        "linkCopied": "Link copied to clipboard!"
     },
     "distance": {
         "km": "km",
