@@ -77,7 +77,7 @@ class GenAiAgentGuide:
         place: PlacesTable,
         translation: PlaceTranslationsTable,
         preferred_language: LanguageAlpha2,
-    ) -> int:
+    ) -> float:
         logfire.info(
             "Getting guide speech", place=place.id, translation=translation.id, preferred_language=preferred_language
         )
