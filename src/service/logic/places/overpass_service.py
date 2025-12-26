@@ -69,12 +69,21 @@ class OverpassService(BasePlacesProvider):
             # Sort by distance
             places.sort(key=lambda p: p.distance_meters)
 
+            # Deduplicate by name (keep closest one since list is sorted by distance)
+            seen_names: set[str] = set()
+            unique_places: list[PlaceDetails] = []
+            for place in places:
+                if place.name not in seen_names:
+                    seen_names.add(place.name)
+                    unique_places.append(place)
+
             # Limit results
-            limited = places[: self.cfg.max_results]
+            limited = unique_places[: self.cfg.max_results]
 
             logfire.info(
                 "Overpass search completed",
                 total_found=len(places),
+                unique_places=len(unique_places),
                 returned=len(limited),
             )
 
