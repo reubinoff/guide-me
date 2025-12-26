@@ -254,7 +254,7 @@ class TestOverpassService:
             },
         }
 
-        place = overpass_service._parse_element(element, test_coordinates)
+        place = await overpass_service._parse_element(element, test_coordinates)
 
         assert place is not None
         assert "tourism=museum" in place.types
@@ -277,7 +277,7 @@ class TestOverpassService:
             },
         }
 
-        place = overpass_service._parse_element(element, test_coordinates)
+        place = await overpass_service._parse_element(element, test_coordinates)
 
         assert place is not None
         assert place.coordinates.latitude == 48.210

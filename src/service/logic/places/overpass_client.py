@@ -50,12 +50,12 @@ class OverpassClient:
         union_query = "\n  ".join(type_queries)
 
         query = f"""
-[out:json][timeout:{self.cfg.timeout}];
-(
-  {union_query}
-);
-out center tags {self.cfg.max_results};
-"""
+            [out:json][timeout:{self.cfg.timeout}];
+            (
+            {union_query}
+            );
+            out center tags {self.cfg.max_results};
+            """
         return query.strip()
 
     @logfire.instrument("overpass_api_search_nearby")

@@ -1,3 +1,4 @@
+import asyncio
 from typing import Any
 
 import logfire
@@ -6,15 +7,17 @@ from geopy.distance import geodesic
 from service.config import get_config
 from service.logic.places.base_provider import BasePlacesProvider
 from service.logic.places.overpass_client import OverpassClient
+from service.logic.places.wikimedia_service import WikimediaService, get_wikimedia_service
 from service.models.location import Coordinates, PlaceDetails, PlaceProvider, RadiusType
 
 
 class OverpassService(BasePlacesProvider):
     """Service for fetching places from OpenStreetMap via Overpass API."""
 
-    def __init__(self) -> None:
+    def __init__(self, wikimedia_service: WikimediaService | None = None) -> None:
         self.cfg = get_config().overpass
         self.client = OverpassClient()
+        self.wikimedia_service = wikimedia_service or get_wikimedia_service()
 
         logfire.info(
             "OverpassService initialized",
@@ -60,11 +63,8 @@ class OverpassService(BasePlacesProvider):
         ):
             elements = await self.client.search_nearby(coordinates, radius)
 
-            places: list[PlaceDetails] = []
-            for element in elements:
-                place = self._parse_element(element, coordinates)
-                if place:
-                    places.append(place)
+            parsed_results = await asyncio.gather(*[self._parse_element(element, coordinates) for element in elements])
+            places = [place for place in parsed_results if place]
 
             # Sort by distance
             places.sort(key=lambda p: p.distance_meters)
@@ -80,7 +80,7 @@ class OverpassService(BasePlacesProvider):
 
             return limited
 
-    def _parse_element(
+    async def _parse_element(
         self,
         element: dict[str, Any],
         query_coords: Coordinates,
@@ -131,6 +131,9 @@ class OverpassService(BasePlacesProvider):
         # OSM ID as place_id (prefixed to avoid collision with Google IDs)
         osm_id = f"osm_{element.get('type', 'node')}_{element.get('id', '')}"
 
+        # Try to get thumbnail from OSM tags (wikimedia_commons, wikidata, etc.)
+        thumbnail_url = await self.wikimedia_service.get_thumbnail_from_osm_tags(tags)
+
         return PlaceDetails(
             place_id=osm_id,
             provider=PlaceProvider.OSM,
@@ -143,7 +146,7 @@ class OverpassService(BasePlacesProvider):
             distance_meters=round(distance, 2),
             vicinity=address,
             types=types,
-            thumbnail_url=None,  # OSM doesn't provide images directly
+            thumbnail_url=thumbnail_url,
         )
 
     @staticmethod
