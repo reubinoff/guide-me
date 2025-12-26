@@ -143,6 +143,10 @@ class OverpassService(BasePlacesProvider):
         # Try to get thumbnail from OSM tags (wikimedia_commons, wikidata, etc.)
         thumbnail_url = await self.wikimedia_service.get_thumbnail_from_osm_tags(tags)
 
+        # Fallback: search Wikipedia by place name if no thumbnail found
+        if not thumbnail_url and name:
+            thumbnail_url = await self._search_wikipedia_thumbnail(name)
+
         return PlaceDetails(
             place_id=osm_id,
             provider=PlaceProvider.OSM,
@@ -201,3 +205,10 @@ class OverpassService(BasePlacesProvider):
 
         # Fallback to locality or place name
         return tags.get("addr:full", "")
+
+    async def _search_wikipedia_thumbnail(self, place_name: str, language: str = "en") -> str | None:
+        """Fallback: search Wikipedia by place name and get thumbnail from first result."""
+        titles = await self.wikimedia_service.search_titles(place_name, language)
+        if titles:
+            return await self.wikimedia_service.get_wikipedia_page_thumbnail(titles[0], language)
+        return None
