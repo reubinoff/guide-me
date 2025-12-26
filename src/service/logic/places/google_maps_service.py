@@ -140,14 +140,14 @@ class GoogleMapsService:
         places_data = result.get("places", [])
 
         for place in places_data:
-            if self._should_filtered_new(place):
+            if self._should_filtered(place):
                 continue
             place_details = self._parse_place_new(place, coordinates)
             all_places.append(place_details)
 
         return all_places
 
-    def _should_filtered_new(self, place: dict[str, Any]) -> bool:
+    def _should_filtered(self, place: dict[str, Any]) -> bool:
         user_rating_count = place.get("userRatingCount")
         rating = place.get("rating")
 
@@ -236,3 +236,12 @@ class GoogleMapsService:
                 logfire.debug("Removed duplicate place", place_id=place.place_id, name=place.name)
 
         return unique
+
+
+if __name__ == "__main__":
+    import asyncio
+
+    # 32.500367, 34.891432
+    coords = Coordinates(latitude=32.500367, longitude=34.891432)
+    result = asyncio.run(GoogleMapsService().find_nearby_places(coords, language_code="he", radius=300))
+    print(result)

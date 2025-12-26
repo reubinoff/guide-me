@@ -59,13 +59,7 @@ class GoogleMapsConfig(BaseSettings):
     default_language: LanguageAlpha2 = Field(LanguageAlpha2("en"), description="Default language for results")
 
     default_place_types: list[str] = Field(
-        default=[
-            "tourist_attraction",
-            "historical_landmark",
-            "museum",
-            "art_gallery",
-            "park",
-        ],
+        default=["tourist_attraction", "historical_landmark", "museum", "art_gallery", "park", "amphitheatre"],
         description="Places worth visiting during a tour - each type makes 1 API call",
     )
     excluded_place_types: list[str] = Field(

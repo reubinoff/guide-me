@@ -3,7 +3,7 @@ from pydantic_extra_types.language_code import LanguageAlpha2
 
 from service.config import get_config
 from service.db.service_dal import service_dal_depends
-from service.logic.places.service import GoogleMapsService
+from service.logic.places.google_maps_service import GoogleMapsService
 from service.middleware.auth_middleware import get_current_user
 from service.models import Coordinates, GeocodingResult, NearbySearchResult
 from service.models.auth import JWTPayload
