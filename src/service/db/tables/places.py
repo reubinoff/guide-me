@@ -1,5 +1,6 @@
 from typing import TYPE_CHECKING
 
+from sqlalchemy import String
 from sqlmodel import Field, Relationship, UniqueConstraint
 
 from service.models.location import LatitudeType, LongitudeType, PlaceProvider
@@ -22,6 +23,7 @@ class PlacesTable(AuditHistoryBaseTable, table=True):
     )
     provider: PlaceProvider = Field(
         default=PlaceProvider.GOOGLE,
+        sa_type=String,
         description="Place data provider (google or osm)",
     )
     latitude: LatitudeType = Field(nullable=False, description="Latitude")
