@@ -6,6 +6,7 @@ from geopy.distance import geodesic
 
 from service.config import get_config
 from service.logic.places.base_provider import BasePlacesProvider
+from service.logic.places.nominatim_service import NominatimService, get_nominatim_service
 from service.logic.places.overpass_client import OverpassClient
 from service.logic.places.wikimedia_service import WikimediaService, get_wikimedia_service
 from service.models.location import Coordinates, PlaceDetails, PlaceProvider, RadiusType
@@ -14,10 +15,15 @@ from service.models.location import Coordinates, PlaceDetails, PlaceProvider, Ra
 class OverpassService(BasePlacesProvider):
     """Service for fetching places from OpenStreetMap via Overpass API."""
 
-    def __init__(self, wikimedia_service: WikimediaService | None = None) -> None:
+    def __init__(
+        self,
+        wikimedia_service: WikimediaService | None = None,
+        nominatim_service: NominatimService | None = None,
+    ) -> None:
         self.cfg = get_config().overpass
         self.client = OverpassClient()
         self.wikimedia_service = wikimedia_service or get_wikimedia_service()
+        self.nominatim_service = nominatim_service or get_nominatim_service()
 
         logfire.info(
             "OverpassService initialized",
@@ -134,8 +140,12 @@ class OverpassService(BasePlacesProvider):
         # Build types list from relevant tags
         types = self._extract_types(tags)
 
-        # Build address
+        # Build address from OSM tags
         address = self._build_address(tags)
+
+        # Fallback: reverse geocode if no address found
+        if not address:
+            address = await self.nominatim_service.reverse_geocode(lat, lon) or ""
 
         # OSM ID as place_id (prefixed to avoid collision with Google IDs)
         osm_id = f"osm_{element.get('type', 'node')}_{element.get('id', '')}"
