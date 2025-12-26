@@ -28,7 +28,7 @@ async def _acquire_place_with_translation(
     provider_id: str,
     language: LanguageAlpha2,
     service_dal: ServiceDAL,
-    provider: str = PlaceProvider.GOOGLE.value,
+    provider: PlaceProvider = PlaceProvider.GOOGLE,
 ) -> tuple[PlacesTable, PlaceTranslationsTable]:
     place_with_translation = await service_dal.places_dal.get_place_with_translation(
         provider_id,
@@ -44,7 +44,7 @@ async def _acquire_place_with_translation(
         raise PlaceNotFoundError(provider_id)
 
     # For Google places, fetch translation from Google API
-    if provider == PlaceProvider.GOOGLE.value:
+    if provider == PlaceProvider.GOOGLE:
         logfire.info(
             "Place exists but translation missing, fetching from Google API",
             provider_id=provider_id,
@@ -118,7 +118,7 @@ async def get_place_details(
     service_dal: service_dal_depends,
     provider_id: str = Path(..., description="The provider-specific place ID."),
     current_user: JWTPayload = Depends(get_current_user),
-    provider: str = Query(default="google", description="Place provider (google or osm)"),
+    provider: PlaceProvider = Query(default=PlaceProvider.GOOGLE, description="Place provider (google or osm)"),
 ) -> StreamingResponse:
     logfire.info("Getting place details", user_email=current_user.email, provider_id=provider_id, provider=provider)
 
@@ -158,7 +158,7 @@ async def generate_place_speech(
     background_tasks: BackgroundTasks,
     provider_id: str = Path(..., description="The provider-specific place ID."),
     current_user: JWTPayload = Depends(get_current_user),
-    provider: str = Query(default="google", description="Place provider (google or osm)"),
+    provider: PlaceProvider = Query(default=PlaceProvider.GOOGLE, description="Place provider (google or osm)"),
 ) -> Response:
     logfire.info("generating place speech", user_email=current_user.email, provider_id=provider_id, provider=provider)
 
@@ -193,7 +193,7 @@ async def is_place_speech_ready(
     service_dal: service_dal_depends,
     provider_id: str = Path(..., description="The provider-specific place ID."),
     current_user: JWTPayload = Depends(get_current_user),
-    provider: str = Query(default="google", description="Place provider (google or osm)"),
+    provider: PlaceProvider = Query(default=PlaceProvider.GOOGLE, description="Place provider (google or osm)"),
 ) -> Response:
     logfire.info("Checking if place speech is ready", user_email=current_user.email, provider_id=provider_id)
     user = await service_dal.users_dal.get_or_raise_user_by_id(current_user.user_id)
@@ -218,7 +218,7 @@ async def get_place_speech_file(
     service_dal: service_dal_depends,
     provider_id: str = Path(..., description="The provider-specific place ID."),
     current_user: JWTPayload = Depends(get_current_user),
-    provider: str = Query(default="google", description="Place provider (google or osm)"),
+    provider: PlaceProvider = Query(default=PlaceProvider.GOOGLE, description="Place provider (google or osm)"),
 ) -> StreamingResponse:
     logfire.info("Getting place speech file", user_email=current_user.email, provider_id=provider_id)
 

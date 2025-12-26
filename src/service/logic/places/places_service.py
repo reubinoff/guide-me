@@ -90,6 +90,9 @@ class PlacesService:
                 max_results = self.cfg.google_maps.max_results_per_location
                 limited_places = merged_places[:max_results]
 
+                # Calculate provider stats from the final limited results
+                provider_stats = self._calculate_provider_stats(limited_places)
+
                 result = NearbySearchResult(
                     query_location=coordinates,
                     query_address=geocoding.address.formatted_address,
@@ -97,6 +100,7 @@ class PlacesService:
                     places=limited_places,
                     total_found=len(limited_places),
                     language=LanguageAlpha2(language_code),
+                    provider_stats=provider_stats,
                 )
 
                 logfire.info(
@@ -130,8 +134,20 @@ class PlacesService:
         radius: RadiusType,
         language_code: str | None,
     ) -> list[PlaceDetails]:
-        """Fetch places from Overpass API."""
+        """Fetch places from Overpass API (if enabled)."""
+        if not self.cfg.overpass.enabled:
+            logfire.debug("Overpass API is disabled in PlacesService, skipping")
+            return []
         return await self.overpass_service.search_nearby(coordinates, radius, language_code)
+
+    @staticmethod
+    def _calculate_provider_stats(places: list[PlaceDetails]) -> dict[str, int]:
+        """Calculate the count of places from each provider."""
+        stats: dict[str, int] = {}
+        for place in places:
+            provider = place.provider
+            stats[provider] = stats.get(provider, 0) + 1
+        return stats
 
     def _merge_and_deduplicate(
         self,

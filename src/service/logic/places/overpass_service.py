@@ -35,8 +35,18 @@ class OverpassService(BasePlacesProvider):
         """
         Search for nearby places using Overpass API.
 
-        Note: Overpass/OSM doesn't support language filtering natively.
-        Names are returned in their original language from the database.
+        WARNING: OSM/Overpass does not support runtime language filtering.
+        Place names are returned in their native language from the OSM database.
+        This differs from Google Places which returns translated names.
+        The language_code parameter is accepted for interface compatibility but ignored.
+
+        Args:
+            coordinates: The center point for the search
+            radius: Search radius in meters
+            language_code: Ignored for OSM. Kept for interface compatibility.
+
+        Returns:
+            List of PlaceDetails with names in their original language.
         """
         if not self.cfg.enabled:
             logfire.debug("Overpass API is disabled, returning empty results")
@@ -123,7 +133,7 @@ class OverpassService(BasePlacesProvider):
 
         return PlaceDetails(
             place_id=osm_id,
-            provider=PlaceProvider.OSM.value,
+            provider=PlaceProvider.OSM,
             name=name,
             category=category,
             coordinates=place_coords,

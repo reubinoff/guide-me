@@ -20,9 +20,8 @@ class PlacesTable(AuditHistoryBaseTable, table=True):
         description="Provider-specific place ID (Google place ID or OSM node/way ID)",
         index=True,
     )
-    provider: str = Field(
-        default=PlaceProvider.GOOGLE.value,
-        nullable=False,
+    provider: PlaceProvider = Field(
+        default=PlaceProvider.GOOGLE,
         description="Place data provider (google or osm)",
     )
     latitude: LatitudeType = Field(nullable=False, description="Latitude")

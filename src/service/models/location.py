@@ -45,7 +45,7 @@ class Address(BaseModel):
 
 class PlaceDetails(BaseModel):
     place_id: str
-    provider: str = "google"  # "google" or "osm"
+    provider: PlaceProvider  # Required: GOOGLE or OSM
     name: str
     category: str
     coordinates: Coordinates
@@ -73,4 +73,8 @@ class NearbySearchResult(BaseModel):
     language: LanguageAlpha2 = Field(
         default=get_config().google_maps.default_language,
         description="Language used for results",
+    )
+    provider_stats: dict[str, int] = Field(
+        default_factory=dict,
+        description="Number of results from each provider (e.g., {'google': 8, 'osm': 2})",
     )

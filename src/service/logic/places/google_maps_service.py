@@ -235,7 +235,7 @@ class GoogleMapsService(BasePlacesProvider):
 
         return PlaceDetails(
             place_id=place_id,
-            provider=PlaceProvider.GOOGLE.value,
+            provider=PlaceProvider.GOOGLE,
             name=name,
             category=category,
             coordinates=place_coords,

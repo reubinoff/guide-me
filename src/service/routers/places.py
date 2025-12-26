@@ -7,6 +7,7 @@ from service.config import get_config
 from service.db.service_dal import service_dal_depends
 from service.middleware.auth_middleware import get_current_user
 from service.models.auth import JWTPayload
+from service.models.location import PlaceProvider
 from service.models.places import Coordinates, PlaceResponse, SinglePlaceResponse
 
 DEFAULT_COUNT = 10
@@ -54,7 +55,7 @@ async def get_place_by_id(
     provider_id: str,
     service_dal: service_dal_depends,
     current_user: JWTPayload = Depends(get_current_user),
-    provider: str = Query(default="google", description="Place provider (google or osm)"),
+    provider: PlaceProvider = Query(default=PlaceProvider.GOOGLE, description="Place provider (google or osm)"),
 ) -> SinglePlaceResponse:
     """Get a single place by provider ID for deep linking."""
     logfire.info(

@@ -3,7 +3,7 @@ from pydantic_extra_types.language_code import LanguageAlpha2
 from service.db.places_dal import PlacesDAL
 from service.db.tables.place_translations import PlaceTranslationsTable
 from service.db.tables.places import PlacesTable
-from service.models.location import Coordinates, PlaceDetails
+from service.models.location import Coordinates, PlaceDetails, PlaceProvider
 
 
 class TestPlacesDALAddNewPlace:
@@ -161,6 +161,7 @@ class TestPlacesDALBulkOperations:
         places = [
             PlaceDetails(
                 place_id=f"bulk_place_{i}",
+                provider=PlaceProvider.GOOGLE,
                 name=f"Bulk Place {i}",
                 address=f"Address {i}",
                 coordinates=Coordinates(latitude=48.0 + i * 0.01, longitude=16.0),
@@ -193,6 +194,7 @@ class TestPlacesDALBulkOperations:
             sample_place_details_en,  # Already exists with translation
             PlaceDetails(
                 place_id="new_place_1",
+                provider=PlaceProvider.GOOGLE,
                 name="New Place 1",
                 address="New Address 1",
                 coordinates=Coordinates(latitude=48.1, longitude=16.1),

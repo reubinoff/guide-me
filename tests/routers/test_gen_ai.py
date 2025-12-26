@@ -6,7 +6,7 @@ from pydantic_extra_types.language_code import LanguageAlpha2
 
 from service.db import ServiceDAL, UsersTable
 from service.logic.genai.models import PlaceDetailsAiResponse
-from service.models.location import Coordinates, PlaceDetails
+from service.models.location import Coordinates, PlaceDetails, PlaceProvider
 from tests.helpers import get_test_client, post_request, post_request_streaming
 from tests.mocks import mock_genai_agent_streaming
 
@@ -28,6 +28,7 @@ class TestGenAiRouterCache:
         # Create a place in the database
         place_details = PlaceDetails(
             place_id="cached_place_123",
+            provider=PlaceProvider.GOOGLE,
             name="Cached Test Place",
             address="123 Cache Street",
             coordinates=Coordinates(latitude=48.208493, longitude=16.373077),
@@ -74,6 +75,7 @@ class TestGenAiRouterCache:
         # Create a place in the database (without cached result)
         place_details = PlaceDetails(
             place_id="uncached_place_456",
+            provider=PlaceProvider.GOOGLE,
             name="Uncached Test Place",
             address="456 Fresh Street",
             coordinates=Coordinates(latitude=48.208493, longitude=16.373077),
@@ -108,6 +110,7 @@ class TestGenAiRouterCache:
         # Create a place in the database (without cached result)
         place_details = PlaceDetails(
             place_id="save_cache_place_789",
+            provider=PlaceProvider.GOOGLE,
             name="Save Cache Test Place",
             address="789 Save Street",
             coordinates=Coordinates(latitude=48.208493, longitude=16.373077),
@@ -151,6 +154,7 @@ class TestGenAiRouterCache:
         # Create a place in the database
         place_details = PlaceDetails(
             place_id="lang_specific_place",
+            provider=PlaceProvider.GOOGLE,
             name="Language Specific Place",
             address="123 Lang Street",
             coordinates=Coordinates(latitude=48.208493, longitude=16.373077),
@@ -209,6 +213,7 @@ class TestGenAiRouterMissingTranslation:
         # Create a place with Hebrew translation only
         place_details_he = PlaceDetails(
             place_id="place_with_hebrew_only",
+            provider=PlaceProvider.GOOGLE,
             name="מסעדה ישראלית",
             address="רחוב הרצל 123, תל אביב",
             coordinates=Coordinates(latitude=32.0853, longitude=34.7818),

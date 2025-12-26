@@ -101,7 +101,7 @@ class PlacesHistoryDAL:
         self,
         provider_id: str,
         count: int,
-        provider: str = PlaceProvider.GOOGLE.value,
+        provider: PlaceProvider = PlaceProvider.GOOGLE,
     ) -> Sequence[UsersTable]:
         """Get users who have visited a place by provider ID."""
         query = (
@@ -121,7 +121,7 @@ class PlacesHistoryDAL:
     # Backward compatibility alias
     async def get_users_by_google_place_id(self, google_place_id: str, count: int) -> Sequence[UsersTable]:
         """Get users by Google Place ID (backward compatibility)."""
-        return await self.get_users_by_provider_id(google_place_id, count, PlaceProvider.GOOGLE.value)
+        return await self.get_users_by_provider_id(google_place_id, count, PlaceProvider.GOOGLE)
 
     async def get_places_by_user(
         self,

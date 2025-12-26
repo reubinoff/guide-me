@@ -176,8 +176,8 @@ class TestPlacesService:
 
         providers = {p.provider for p in result.places}
         # Should have places from both providers
-        assert PlaceProvider.GOOGLE.value in providers
-        assert PlaceProvider.OSM.value in providers
+        assert PlaceProvider.GOOGLE in providers
+        assert PlaceProvider.OSM in providers
 
     @pytest.mark.asyncio
     async def test_find_nearby_places_deduplicates(
@@ -234,7 +234,7 @@ class TestPlacesService:
             if "Stephen" in place.name or "Stephansdom" in place.name:
                 # The one we keep should be from Google (has rating)
                 if place.rating is not None:
-                    assert place.provider == PlaceProvider.GOOGLE.value
+                    assert place.provider == PlaceProvider.GOOGLE
 
     @pytest.mark.asyncio
     async def test_handles_google_failure_gracefully(
@@ -309,7 +309,7 @@ class TestPlacesService:
             assert len(result.places) > 0
             # All places should be from Google
             for place in result.places:
-                assert place.provider == PlaceProvider.GOOGLE.value
+                assert place.provider == PlaceProvider.GOOGLE
 
 
 class TestDeduplicationLogic:
@@ -322,7 +322,7 @@ class TestDeduplicationLogic:
         # Place very close (within 50m)
         nearby_place = PlaceDetails(
             place_id="test_nearby",
-            provider="osm",
+            provider=PlaceProvider.OSM,
             name="Nearby Place",
             category="attraction",
             coordinates=Coordinates(latitude=48.208610, longitude=16.373210),
@@ -339,7 +339,7 @@ class TestDeduplicationLogic:
         # Place far away (more than 50m)
         far_place = PlaceDetails(
             place_id="test_far",
-            provider="osm",
+            provider=PlaceProvider.OSM,
             name="Far Place",
             category="attraction",
             coordinates=Coordinates(latitude=48.210000, longitude=16.380000),
@@ -354,7 +354,7 @@ class TestDeduplicationLogic:
         google_places = [
             PlaceDetails(
                 place_id="google_1",
-                provider="google",
+                provider=PlaceProvider.GOOGLE,
                 name="Google Place",
                 category="attraction",
                 coordinates=Coordinates(latitude=48.208600, longitude=16.373200),
@@ -368,7 +368,7 @@ class TestDeduplicationLogic:
             # Duplicate of Google place
             PlaceDetails(
                 place_id="osm_1",
-                provider="osm",
+                provider=PlaceProvider.OSM,
                 name="OSM Duplicate",
                 category="attraction",
                 coordinates=Coordinates(latitude=48.208610, longitude=16.373210),
@@ -378,7 +378,7 @@ class TestDeduplicationLogic:
             # Unique OSM place
             PlaceDetails(
                 place_id="osm_2",
-                provider="osm",
+                provider=PlaceProvider.OSM,
                 name="OSM Unique",
                 category="park",
                 coordinates=Coordinates(latitude=48.215000, longitude=16.385000),
@@ -393,7 +393,7 @@ class TestDeduplicationLogic:
         assert len(merged) == 2
 
         # First should be Google
-        assert merged[0].provider == "google"
+        assert merged[0].provider == PlaceProvider.GOOGLE
 
         # Should not contain OSM duplicate
         place_ids = [p.place_id for p in merged]

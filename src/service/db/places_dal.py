@@ -22,8 +22,7 @@ class PlacesDAL:
         language: LanguageAlpha2,
     ) -> tuple[PlacesTable, PlaceTranslationsTable]:
         # Check if place exists (by provider_id and provider)
-        provider = place.provider or PlaceProvider.GOOGLE.value
-        existing_place = await self.get_place_by_provider_id(place.place_id, provider)
+        existing_place = await self.get_place_by_provider_id(place.place_id, place.provider)
 
         if existing_place:
             # Place exists, check if translation exists
@@ -39,7 +38,7 @@ class PlacesDAL:
         # Create new place
         place_db = PlacesTable(
             provider_id=place.place_id,
-            provider=provider,
+            provider=place.provider,
             latitude=place.coordinates.latitude,
             longitude=place.coordinates.longitude,
             thumbnail_url=place.thumbnail_url,
@@ -92,8 +91,7 @@ class PlacesDAL:
         results: list[tuple[PlacesTable, PlaceTranslationsTable]] = []
 
         for place in places:
-            provider = place.provider or PlaceProvider.GOOGLE.value
-            existing_place = existing_place_map.get((place.place_id, provider))
+            existing_place = existing_place_map.get((place.place_id, place.provider))
 
             if existing_place:
                 # Place exists
@@ -113,7 +111,7 @@ class PlacesDAL:
                 # Create new place
                 place_db = PlacesTable(
                     provider_id=place.place_id,
-                    provider=provider,
+                    provider=place.provider,
                     latitude=place.coordinates.latitude,
                     longitude=place.coordinates.longitude,
                     thumbnail_url=place.thumbnail_url,
@@ -132,7 +130,7 @@ class PlacesDAL:
                 results.append((place_db, translation))
 
                 # Update map for subsequent iterations
-                existing_place_map[(place.place_id, provider)] = place_db
+                existing_place_map[(place.place_id, place.provider)] = place_db
 
         await self.session.commit()
         return results
@@ -142,7 +140,7 @@ class PlacesDAL:
     async def get_place_by_provider_id(
         self,
         provider_id: str,
-        provider: str = PlaceProvider.GOOGLE.value,
+        provider: PlaceProvider = PlaceProvider.GOOGLE,
     ) -> PlacesTable | None:
         """Get place by provider ID and provider type."""
         result = await self.session.exec(
@@ -157,7 +155,7 @@ class PlacesDAL:
         self,
         provider_id: str,
         language: LanguageAlpha2,
-        provider: str = PlaceProvider.GOOGLE.value,
+        provider: PlaceProvider = PlaceProvider.GOOGLE,
         fallback_language: LanguageAlpha2 = get_config().google_maps.default_language,
     ) -> tuple[PlacesTable, PlaceTranslationsTable] | None:
         # First, try to get with preferred language
@@ -176,7 +174,7 @@ class PlacesDAL:
         self,
         provider_id: str,
         language: LanguageAlpha2,
-        provider: str = PlaceProvider.GOOGLE.value,
+        provider: PlaceProvider = PlaceProvider.GOOGLE,
     ) -> tuple[PlacesTable, PlaceTranslationsTable] | None:
         """Get place with translation in specific language."""
         statement = (
@@ -242,7 +240,7 @@ class PlacesDAL:
         self,
         provider_id: str,
         language: LanguageAlpha2,
-        provider: str = PlaceProvider.GOOGLE.value,
+        provider: PlaceProvider = PlaceProvider.GOOGLE,
     ) -> bool:
         """Check if a place has a translation in the specified language."""
         result = await self._get_place_with_specific_language(provider_id, language, provider)
@@ -252,7 +250,7 @@ class PlacesDAL:
         self,
         provider_ids: list[str],
         language: LanguageAlpha2,
-        provider: str = PlaceProvider.GOOGLE.value,
+        provider: PlaceProvider = PlaceProvider.GOOGLE,
     ) -> list[str]:
         """
         Get provider IDs that don't have translations in the specified language.
@@ -287,7 +285,7 @@ class PlacesDAL:
         google_place_id: str,
     ) -> PlacesTable | None:
         """Get place by Google Place ID (backward compatibility)."""
-        return await self.get_place_by_provider_id(google_place_id, PlaceProvider.GOOGLE.value)
+        return await self.get_place_by_provider_id(google_place_id, PlaceProvider.GOOGLE)
 
     async def get_places_by_google_place_ids(
         self,
@@ -299,7 +297,7 @@ class PlacesDAL:
         result = await self.session.exec(
             select(PlacesTable).where(
                 col(PlacesTable.provider_id).in_(google_place_ids),
-                PlacesTable.provider == PlaceProvider.GOOGLE.value,
+                PlacesTable.provider == PlaceProvider.GOOGLE,
             )
         )
         return result.all()

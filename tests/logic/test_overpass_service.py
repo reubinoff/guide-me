@@ -166,7 +166,7 @@ class TestOverpassService:
 
         # Check first place
         first_place = places[0]
-        assert first_place.provider == PlaceProvider.OSM.value
+        assert first_place.provider == PlaceProvider.OSM
         assert first_place.place_id.startswith("osm_")
         assert first_place.name is not None
         assert first_place.coordinates is not None
