@@ -12,6 +12,7 @@ from service.db.tables.place_translations import PlaceTranslationsTable
 from service.db.tables.places_history import PlacesHistoryTable
 from service.db.tables.users import UsersTable
 from service.models.exceptions import PlaceNotFoundError
+from service.models.location import PlaceProvider
 
 MAX_PLACES_HISTORY_COUNT = 20
 
@@ -96,17 +97,31 @@ class PlacesHistoryDAL:
         await self.session.commit()
         return place_history
 
-    async def get_users_by_google_place_id(self, google_place_id: str, count: int) -> Sequence[UsersTable]:
+    async def get_users_by_provider_id(
+        self,
+        provider_id: str,
+        count: int,
+        provider: str = PlaceProvider.GOOGLE.value,
+    ) -> Sequence[UsersTable]:
+        """Get users who have visited a place by provider ID."""
         query = (
             select(UsersTable)
             .join(PlacesHistoryTable)
             .join(PlacesTable)
-            .where(PlacesTable.google_place_id == google_place_id)
+            .where(
+                PlacesTable.provider_id == provider_id,
+                PlacesTable.provider == provider,
+            )
             .order_by(desc(PlacesHistoryTable.created_at))  # type: ignore[arg-type]
             .limit(count)
         )
         result = await self.session.exec(query)
         return result.all()
+
+    # Backward compatibility alias
+    async def get_users_by_google_place_id(self, google_place_id: str, count: int) -> Sequence[UsersTable]:
+        """Get users by Google Place ID (backward compatibility)."""
+        return await self.get_users_by_provider_id(google_place_id, count, PlaceProvider.GOOGLE.value)
 
     async def get_places_by_user(
         self,

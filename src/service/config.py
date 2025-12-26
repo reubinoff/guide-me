@@ -180,9 +180,47 @@ class CORSConfig(BaseSettings):
     )
 
 
+class OverpassConfig(BaseSettings):
+    endpoint: str = Field(
+        default="https://overpass-api.de/api/interpreter",
+        description="Overpass API endpoint",
+    )
+    timeout: int = Field(30, description="Request timeout in seconds")
+    enabled: bool = Field(True, description="Enable Overpass API integration")
+    max_results: int = Field(20, description="Maximum results to fetch")
+    duplicate_distance_meters: float = Field(
+        50.0,
+        description="Distance threshold in meters to consider places as duplicates",
+    )
+
+    # OSM types to query - mapped to tourist/historic places
+    included_types: list[str] = Field(
+        default=[
+            "tourism=attraction",
+            "tourism=museum",
+            "tourism=artwork",
+            "tourism=viewpoint",
+            "historic=monument",
+            "historic=memorial",
+            "historic=castle",
+            "historic=ruins",
+            "historic=archaeological_site",
+            "amenity=place_of_worship",
+            "amenity=fountain",
+            "leisure=park",
+        ],
+        description="OSM tag queries for POI types",
+    )
+
+    model_config = SettingsConfigDict(
+        env_prefix="OVERPASS_",
+    )
+
+
 class ServiceConfig(BaseSettings):
     # cloud
     google_maps: GoogleMapsConfig = Field(default_factory=GoogleMapsConfig, description="Google Maps configuration")
+    overpass: OverpassConfig = Field(default_factory=OverpassConfig, description="Overpass API configuration")
     azure: AzureConfig = Field(default_factory=AzureConfig, description="Azure OpenAI configuration")
 
     # authentication

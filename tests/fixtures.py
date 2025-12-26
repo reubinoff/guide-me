@@ -190,7 +190,8 @@ def sample_place() -> PlacesTable:
     """Create sample place for testing (without name/address - use translation)."""
     return PlacesTable(
         id=1,
-        google_place_id="ChIJ9wQBJOQHbUcRoW8D2tDapRw",
+        provider_id="ChIJ9wQBJOQHbUcRoW8D2tDapRw",
+        provider="google",
         latitude=48.208493,
         longitude=16.373077,
         thumbnail_url="https://example.com/stephansdom.jpg",

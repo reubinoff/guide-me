@@ -36,7 +36,8 @@ async def get_places_history(
     return [
         PlaceResponse(
             place_id=result.places_history.place_id,
-            google_place_id=result.place.google_place_id,
+            provider_id=result.place.provider_id,
+            provider=result.place.provider,
             place_name=result.translation.name if result.translation else "",
             address=result.translation.address if result.translation else "",
             latitude=result.place.latitude,
@@ -48,17 +49,19 @@ async def get_places_history(
     ]
 
 
-@places_router.get("/{google_place_id}", response_model=SinglePlaceResponse)
+@places_router.get("/{provider_id}", response_model=SinglePlaceResponse)
 async def get_place_by_id(
-    google_place_id: str,
+    provider_id: str,
     service_dal: service_dal_depends,
     current_user: JWTPayload = Depends(get_current_user),
+    provider: str = Query(default="google", description="Place provider (google or osm)"),
 ) -> SinglePlaceResponse:
-    """Get a single place by Google Place ID for deep linking."""
+    """Get a single place by provider ID for deep linking."""
     logfire.info(
-        "Getting place by google_place_id",
+        "Getting place by provider_id",
         user_email=current_user.email,
-        google_place_id=google_place_id,
+        provider_id=provider_id,
+        provider=provider,
     )
 
     # Get user's preferred language
@@ -66,15 +69,16 @@ async def get_place_by_id(
     user_language = user.preferred_language if user else get_config().google_maps.default_language
 
     # Get place with translation
-    result = await service_dal.places_dal.get_place_with_translation(google_place_id, user_language)
+    result = await service_dal.places_dal.get_place_with_translation(provider_id, user_language, provider)
 
     if not result:
-        raise HTTPException(status_code=404, detail=f"Place not found: {google_place_id}")
+        raise HTTPException(status_code=404, detail=f"Place not found: {provider_id}")
 
     place, translation = result
 
     return SinglePlaceResponse(
-        place_id=place.google_place_id,
+        place_id=place.provider_id,
+        provider=place.provider,
         name=translation.name,
         category="",  # Not stored in DB, can be populated if needed
         coordinates=Coordinates(latitude=place.latitude, longitude=place.longitude),

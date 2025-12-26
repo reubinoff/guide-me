@@ -20,7 +20,7 @@ class TestPlacesDALAddNewPlace:
 
         assert place is not None
         assert isinstance(place, PlacesTable)
-        assert place.google_place_id == sample_place_details_en.place_id
+        assert place.provider_id == sample_place_details_en.place_id
         assert place.latitude == sample_place_details_en.coordinates.latitude
         assert place.longitude == sample_place_details_en.coordinates.longitude
         assert place.thumbnail_url == sample_place_details_en.thumbnail_url
@@ -49,7 +49,7 @@ class TestPlacesDALAddNewPlace:
 
         # Should be the same place record
         assert place_en.id == place_he.id
-        assert place_en.google_place_id == place_he.google_place_id
+        assert place_en.provider_id == place_he.provider_id
 
         # But different translations
         assert trans_en.id != trans_he.id
@@ -94,7 +94,7 @@ class TestPlacesDALGetPlaceWithTranslation:
 
         assert result is not None
         place, translation = result
-        assert place.google_place_id == sample_place_details_en.place_id
+        assert place.provider_id == sample_place_details_en.place_id
         assert translation.name == sample_place_details_en.name
         assert translation.language == language_en
 
@@ -207,7 +207,7 @@ class TestPlacesDALBulkOperations:
 
         # Should only add the new place
         assert len(results) == 1
-        assert results[0][0].google_place_id == "new_place_1"
+        assert results[0][0].provider_id == "new_place_1"
 
     async def test_add_new_places_bulk_new_language_for_existing(
         self,
@@ -315,15 +315,15 @@ class TestPlacesDALGetPlaceByGooglePlaceId:
         added, _ = await places_dal.add_new_place(sample_place_details_en, language_en)
 
         # Retrieve it
-        result = await places_dal.get_place_by_google_place_id(added.google_place_id)
+        result = await places_dal.get_place_by_provider_id(added.provider_id)
 
         assert result is not None
         assert result.id == added.id
-        assert result.google_place_id == added.google_place_id
+        assert result.provider_id == added.provider_id
 
     async def test_get_nonexistent_place(self, places_dal: PlacesDAL):
         """Test getting a non-existent place."""
-        result = await places_dal.get_place_by_google_place_id("nonexistent_place_id")
+        result = await places_dal.get_place_by_provider_id("nonexistent_place_id")
         assert result is None
 
 
@@ -345,7 +345,7 @@ class TestPlacesDALGetPlaceById:
 
         assert result is not None
         assert result.id == added.id
-        assert result.google_place_id == added.google_place_id
+        assert result.provider_id == added.provider_id
 
     async def test_get_nonexistent_place_by_id(self, places_dal: PlacesDAL):
         """Test getting a non-existent place by ID."""

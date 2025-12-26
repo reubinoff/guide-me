@@ -51,7 +51,7 @@ class TestGenAiRouterCache:
             response = post_request_streaming(
                 "/gen-ai/place/cached_place_123/details",
                 test_client,
-                payload={"google_place_id": place_details.place_id},
+                payload={"provider_id": place_details.place_id},
             )
 
             # Verify agent.run_stream was NOT called since we have cached result
@@ -89,7 +89,7 @@ class TestGenAiRouterCache:
             response = post_request_streaming(
                 "/gen-ai/place/uncached_place_456/details",
                 test_client,
-                payload={"google_place_id": place_details.place_id},
+                payload={"provider_id": place_details.place_id},
             )
 
         assert response == sample_ai_response.summary
@@ -129,7 +129,7 @@ class TestGenAiRouterCache:
             post_request_streaming(
                 "/gen-ai/place/save_cache_place_789/details",
                 test_client,
-                payload={"google_place_id": place_details.place_id},
+                payload={"provider_id": place_details.place_id},
             )
 
         # Verify result is now cached
@@ -172,7 +172,7 @@ class TestGenAiRouterCache:
             response = post_request_streaming(
                 "/gen-ai/place/lang_specific_place/details",
                 test_client,
-                payload={"google_place_id": place_details.place_id},
+                payload={"provider_id": place_details.place_id},
             )
 
         assert response == sample_ai_response.summary
@@ -221,7 +221,7 @@ class TestGenAiRouterMissingTranslation:
         place, _ = await async_service_dal.places_dal.add_new_place(place_details_he, language_he)
 
         # Verify place exists but no English translation
-        place_in_db = await async_service_dal.places_dal.get_place_by_google_place_id(place_details_he.place_id)
+        place_in_db = await async_service_dal.places_dal.get_place_by_provider_id(place_details_he.place_id)
         assert place_in_db is not None
 
         english_translation = await async_service_dal.places_dal.get_translation(place.id, language_en)
@@ -243,7 +243,7 @@ class TestGenAiRouterMissingTranslation:
                 response = post_request_streaming(
                     "/gen-ai/place/place_with_hebrew_only/details",
                     test_client,
-                    payload={"google_place_id": place_details_he.place_id},
+                    payload={"provider_id": place_details_he.place_id},
                 )
 
         # Verify response is successful
@@ -276,7 +276,7 @@ class TestGenAiRouterMissingTranslation:
         response = post_request(
             "/gen-ai/place/nonexistent_place_id/details",
             test_client,
-            payload={"google_place_id": "nonexistent_place_id"},
+            payload={"provider_id": "nonexistent_place_id"},
             expected_status=404,
         )
 

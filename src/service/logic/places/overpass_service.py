@@ -1,0 +1,181 @@
+from typing import Any
+
+import logfire
+from geopy.distance import geodesic
+
+from service.config import get_config
+from service.logic.places.base_provider import BasePlacesProvider
+from service.logic.places.overpass_client import OverpassClient
+from service.models.location import Coordinates, PlaceDetails, PlaceProvider, RadiusType
+
+
+class OverpassService(BasePlacesProvider):
+    """Service for fetching places from OpenStreetMap via Overpass API."""
+
+    def __init__(self) -> None:
+        self.cfg = get_config().overpass
+        self.client = OverpassClient()
+
+        logfire.info(
+            "OverpassService initialized",
+            enabled=self.cfg.enabled,
+            max_results=self.cfg.max_results,
+        )
+
+    @property
+    def provider_name(self) -> str:
+        return PlaceProvider.OSM.value
+
+    async def search_nearby(
+        self,
+        coordinates: Coordinates,
+        radius: RadiusType,
+        language_code: str | None = None,
+    ) -> list[PlaceDetails]:
+        """
+        Search for nearby places using Overpass API.
+
+        Note: Overpass/OSM doesn't support language filtering natively.
+        Names are returned in their original language from the database.
+        """
+        if not self.cfg.enabled:
+            logfire.debug("Overpass API is disabled, returning empty results")
+            return []
+
+        with logfire.span(
+            "overpass_search_nearby",
+            latitude=coordinates.latitude,
+            longitude=coordinates.longitude,
+            radius=radius,
+        ):
+            elements = await self.client.search_nearby(coordinates, radius)
+
+            places: list[PlaceDetails] = []
+            for element in elements:
+                place = self._parse_element(element, coordinates)
+                if place:
+                    places.append(place)
+
+            # Sort by distance
+            places.sort(key=lambda p: p.distance_meters)
+
+            # Limit results
+            limited = places[: self.cfg.max_results]
+
+            logfire.info(
+                "Overpass search completed",
+                total_found=len(places),
+                returned=len(limited),
+            )
+
+            return limited
+
+    def _parse_element(
+        self,
+        element: dict[str, Any],
+        query_coords: Coordinates,
+    ) -> PlaceDetails | None:
+        """Parse an OSM element into PlaceDetails."""
+        tags = element.get("tags", {})
+
+        # Get name - required field
+        name = tags.get("name")
+        if not name:
+            # Try alternative name fields
+            name = tags.get("name:en") or tags.get("alt_name")
+            if not name:
+                return None
+
+        # Get coordinates
+        # For nodes, lat/lon are direct attributes
+        # For ways, we use the 'center' from the query output
+        if element.get("type") == "node":
+            lat = element.get("lat")
+            lon = element.get("lon")
+        else:
+            # Way/relation - use center
+            center = element.get("center", {})
+            lat = center.get("lat") or element.get("lat")
+            lon = center.get("lon") or element.get("lon")
+
+        if lat is None or lon is None:
+            return None
+
+        place_coords = Coordinates(latitude=lat, longitude=lon)
+
+        # Calculate distance
+        distance = geodesic(
+            (query_coords.latitude, query_coords.longitude),
+            (place_coords.latitude, place_coords.longitude),
+        ).meters
+
+        # Determine category from tags
+        category = self._determine_category(tags)
+
+        # Build types list from relevant tags
+        types = self._extract_types(tags)
+
+        # Build address
+        address = self._build_address(tags)
+
+        # OSM ID as place_id (prefixed to avoid collision with Google IDs)
+        osm_id = f"osm_{element.get('type', 'node')}_{element.get('id', '')}"
+
+        return PlaceDetails(
+            place_id=osm_id,
+            provider=PlaceProvider.OSM.value,
+            name=name,
+            category=category,
+            coordinates=place_coords,
+            address=address,
+            rating=None,  # OSM doesn't have ratings
+            user_ratings_total=None,
+            distance_meters=round(distance, 2),
+            vicinity=address,
+            types=types,
+            thumbnail_url=None,  # OSM doesn't provide images directly
+        )
+
+    @staticmethod
+    def _determine_category(tags: dict[str, Any]) -> str:
+        """Determine the primary category from OSM tags."""
+        # Priority order for categories
+        category_keys = ["tourism", "historic", "amenity", "leisure", "building"]
+
+        for key in category_keys:
+            if key in tags:
+                return f"{key}:{tags[key]}"
+
+        return "place"
+
+    @staticmethod
+    def _extract_types(tags: dict[str, Any]) -> list[str]:
+        """Extract relevant type tags for the place."""
+        relevant_keys = ["tourism", "historic", "amenity", "leisure", "building", "heritage"]
+        return [f"{key}={tags[key]}" for key in relevant_keys if key in tags]
+
+    @staticmethod
+    def _build_address(tags: dict[str, Any]) -> str:
+        """Build a formatted address from OSM address tags."""
+        parts = []
+
+        # OSM address tags
+        if tags.get("addr:housenumber") and tags.get("addr:street"):
+            parts.append(f"{tags['addr:housenumber']} {tags['addr:street']}")
+        elif tags.get("addr:street"):
+            parts.append(tags["addr:street"])
+
+        if tags.get("addr:city"):
+            parts.append(tags["addr:city"])
+
+        if tags.get("addr:postcode"):
+            parts.append(tags["addr:postcode"])
+
+        if tags.get("addr:country"):
+            parts.append(tags["addr:country"])
+
+        if parts:
+            return ", ".join(parts)
+
+        # Fallback to locality or place name
+        return tags.get("addr:full", "")

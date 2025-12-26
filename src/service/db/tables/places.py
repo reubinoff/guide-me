@@ -1,8 +1,8 @@
 from typing import TYPE_CHECKING
 
-from sqlmodel import Field, Relationship
+from sqlmodel import Field, Relationship, UniqueConstraint
 
-from service.models.location import LatitudeType, LongitudeType
+from service.models.location import LatitudeType, LongitudeType, PlaceProvider
 
 from .base_table import AuditHistoryBaseTable
 
@@ -12,13 +12,18 @@ if TYPE_CHECKING:
 
 class PlacesTable(AuditHistoryBaseTable, table=True):
     __tablename__ = "places"
+    __table_args__ = (UniqueConstraint("provider_id", "provider", name="uq_places_provider_id_provider"),)
 
     id: int = Field(primary_key=True)
-    google_place_id: str = Field(
+    provider_id: str = Field(
         nullable=False,
-        description="Google Maps place ID",
-        unique=True,
+        description="Provider-specific place ID (Google place ID or OSM node/way ID)",
         index=True,
+    )
+    provider: str = Field(
+        default=PlaceProvider.GOOGLE.value,
+        nullable=False,
+        description="Place data provider (google or osm)",
     )
     latitude: LatitudeType = Field(nullable=False, description="Latitude")
     longitude: LongitudeType = Field(nullable=False, description="Longitude")

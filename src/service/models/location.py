@@ -1,9 +1,18 @@
+from enum import Enum
 from typing import Annotated
 
 from pydantic import BaseModel, Field
 from pydantic_extra_types.language_code import LanguageAlpha2
 
 from service.config import get_config
+
+
+class PlaceProvider(str, Enum):
+    """Enum for place data providers."""
+
+    GOOGLE = "google"
+    OSM = "osm"
+
 
 LatitudeType = Annotated[
     float,
@@ -36,6 +45,7 @@ class Address(BaseModel):
 
 class PlaceDetails(BaseModel):
     place_id: str
+    provider: str = "google"  # "google" or "osm"
     name: str
     category: str
     coordinates: Coordinates

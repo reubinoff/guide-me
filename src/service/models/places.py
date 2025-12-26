@@ -3,7 +3,8 @@ from pydantic import BaseModel, Field
 
 class PlaceResponse(BaseModel):
     place_id: int
-    google_place_id: str = Field(description="Google Maps place ID")
+    provider_id: str = Field(description="Provider-specific place ID")
+    provider: str = Field(default="google", description="Place data provider (google or osm)")
     place_name: str
     address: str = Field(description="Place address")
     latitude: float = Field(description="Latitude coordinate")
@@ -19,7 +20,8 @@ class Coordinates(BaseModel):
 class SinglePlaceResponse(BaseModel):
     """Response model for a single place that matches frontend Place interface."""
 
-    place_id: str = Field(description="Google Maps place ID")
+    place_id: str = Field(description="Provider-specific place ID")
+    provider: str = Field(default="google", description="Place data provider")
     name: str
     category: str
     coordinates: Coordinates

@@ -5,6 +5,7 @@ from geopy.distance import geodesic
 from pydantic_extra_types.language_code import LanguageAlpha2
 
 from service.config import get_config
+from service.logic.places.base_provider import BasePlacesProvider
 from service.logic.places.places_client import PlacesClient
 from service.models.exceptions import GeocodingError, PlacesSearchError
 from service.models.location import (
@@ -13,11 +14,12 @@ from service.models.location import (
     GeocodingResult,
     NearbySearchResult,
     PlaceDetails,
+    PlaceProvider,
     RadiusType,
 )
 
 
-class GoogleMapsService:
+class GoogleMapsService(BasePlacesProvider):
     def __init__(self) -> None:
         self.cfg = get_config().google_maps
         self.api_key = self.cfg.maps_api_key
@@ -28,6 +30,28 @@ class GoogleMapsService:
             radius_meters=self.cfg.radius_in_meters,
             max_results=self.cfg.max_results_per_location,
         )
+
+    @property
+    def provider_name(self) -> str:
+        return PlaceProvider.GOOGLE.value
+
+    async def search_nearby(
+        self,
+        coordinates: Coordinates,
+        radius: RadiusType,
+        language_code: str | None = None,
+    ) -> list[PlaceDetails]:
+        """
+        Search for nearby places using Google Places API.
+
+        This method implements the BasePlacesProvider interface.
+        """
+        lang = language_code or str(self.cfg.default_language)
+        all_places = await self._search_all_place_types(coordinates, radius, lang)
+        filtered_places = self._filter_excluded_types(all_places)
+        unique_places = self._deduplicate_places(filtered_places)
+        unique_places.sort(key=lambda p: p.distance_meters)
+        return unique_places[: self.cfg.max_results_per_location]
 
     async def reverse_geocode(self, coordinates: Coordinates, language_code: str | None = None) -> GeocodingResult:
         with logfire.span(
@@ -211,6 +235,7 @@ class GoogleMapsService:
 
         return PlaceDetails(
             place_id=place_id,
+            provider=PlaceProvider.GOOGLE.value,
             name=name,
             category=category,
             coordinates=place_coords,
