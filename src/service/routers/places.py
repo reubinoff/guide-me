@@ -36,7 +36,8 @@ async def get_places_history(
     return [
         PlaceResponse(
             place_id=result.places_history.place_id,
-            google_place_id=result.place.google_place_id,
+            provider_id=result.place.provider_id,
+            provider=result.place.provider,
             place_name=result.translation.name if result.translation else "",
             address=result.translation.address if result.translation else "",
             latitude=result.place.latitude,
@@ -48,33 +49,35 @@ async def get_places_history(
     ]
 
 
-@places_router.get("/{google_place_id}", response_model=SinglePlaceResponse)
+@places_router.get("/{place_id}", response_model=SinglePlaceResponse)
 async def get_place_by_id(
-    google_place_id: str,
+    place_id: int,
     service_dal: service_dal_depends,
     current_user: JWTPayload = Depends(get_current_user),
 ) -> SinglePlaceResponse:
-    """Get a single place by Google Place ID for deep linking."""
+    """Get a single place by internal database ID."""
     logfire.info(
-        "Getting place by google_place_id",
+        "Getting place by place_id",
         user_email=current_user.email,
-        google_place_id=google_place_id,
+        place_id=place_id,
     )
 
     # Get user's preferred language
     user = await service_dal.users_dal.get_user_by_id(current_user.user_id)
     user_language = user.preferred_language if user else get_config().google_maps.default_language
 
-    # Get place with translation
-    result = await service_dal.places_dal.get_place_with_translation(google_place_id, user_language)
+    # Get place with translation by internal ID
+    result = await service_dal.places_dal.get_place_with_translation_by_id(place_id, user_language)
 
     if not result:
-        raise HTTPException(status_code=404, detail=f"Place not found: {google_place_id}")
+        raise HTTPException(status_code=404, detail=f"Place not found: {place_id}")
 
     place, translation = result
 
     return SinglePlaceResponse(
-        place_id=place.google_place_id,
+        place_id=place.id,
+        provider_id=place.provider_id,
+        provider=place.provider,
         name=translation.name,
         category="",  # Not stored in DB, can be populated if needed
         coordinates=Coordinates(latitude=place.latitude, longitude=place.longitude),

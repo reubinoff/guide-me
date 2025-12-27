@@ -13,7 +13,7 @@ from service.db.tables.place_translations import PlaceTranslationsTable
 from service.logic.genai.genai_agent_guide import GenAiAgentGuide
 from service.logic.genai.models import PlaceDetailsAiResponse, VerboseLevel
 from service.models.exceptions import GenAiServiceError
-from service.models.location import Coordinates, PlaceDetails
+from service.models.location import Coordinates, PlaceDetails, PlaceProvider
 from tests.mocks import mock_genai_agent_streaming
 
 
@@ -24,6 +24,7 @@ async def persisted_sample_place_with_translation(
     """Create a place with translation persisted in the database for testing GenAI guide."""
     place_details = PlaceDetails(
         place_id="ChIJ9wQBJOQHbUcRoW8D2tDapRw",
+        provider=PlaceProvider.GOOGLE,
         name="Stephansdom",
         address="Stephansplatz 3, 1010 Vienna, Austria",
         coordinates=Coordinates(latitude=48.208493, longitude=16.373077),

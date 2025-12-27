@@ -62,28 +62,30 @@ class TestFullUserFlow:
 
         # Select first place from nearby results
         selected_place = places_found[0]
-        google_place_id = selected_place["place_id"]
+        internal_place_id = selected_place["id"]  # Internal database ID
+        provider_id = selected_place["place_id"]  # Provider-specific ID
         place_name = selected_place["name"]
 
+        # Verify internal ID is populated
+        assert internal_place_id is not None
+
         # Verify place was saved to database
-        saved_place = await async_service_dal.places_dal.get_place_by_google_place_id(google_place_id)
+        saved_place = await async_service_dal.places_dal.get_place_by_provider_id(provider_id)
         assert saved_place is not None
-        assert saved_place.google_place_id == google_place_id
+        assert saved_place.provider_id == provider_id
+        assert saved_place.id == internal_place_id
 
         # Verify translation was saved
-        place_with_translation = await async_service_dal.places_dal.get_place_with_translation(
-            google_place_id, language_en
-        )
+        place_with_translation = await async_service_dal.places_dal.get_place_with_translation(provider_id, language_en)
         assert place_with_translation is not None
         _, translation = place_with_translation
         assert translation.name == place_name
 
-        # Step 2: Request AI-generated place details (now returns streaming plain text)
+        # Step 2: Request AI-generated place details using internal place_id
         with mock_genai_agent_streaming(sample_ai_response.summary):
             ai_response = post_request_streaming(
-                f"/gen-ai/place/{google_place_id}/details",
+                f"/gen-ai/place/{internal_place_id}/details",
                 test_client,
-                payload={"google_place_id": google_place_id},
             )
 
         # Validate AI response - now plain text
@@ -95,7 +97,7 @@ class TestFullUserFlow:
             test_user.id, since, 100, language_en
         )
         assert len(history_entries) == 1
-        assert history_entries[0].place.google_place_id == google_place_id
+        assert history_entries[0].place.provider_id == provider_id
 
         # Step 3: Retrieve user's places history
         history_response = get_request("/places", test_client)
@@ -136,18 +138,17 @@ class TestFullUserFlow:
 
         # Step 2: Request AI details for first 3 places (or all if less than 3)
         num_places_to_query = min(3, len(places_found))
-        queried_place_ids = []
+        queried_internal_ids = []
 
         with mock_genai_agent_streaming(sample_ai_response.summary):
             for i in range(num_places_to_query):
                 place = places_found[i]
-                google_place_id = place["place_id"]
-                queried_place_ids.append(google_place_id)
+                internal_place_id = place["id"]  # Use internal ID
+                queried_internal_ids.append(internal_place_id)
 
                 ai_response = post_request_streaming(
-                    f"/gen-ai/place/{google_place_id}/details",
+                    f"/gen-ai/place/{internal_place_id}/details",
                     test_client,
-                    payload={"google_place_id": google_place_id},
                 )
                 assert ai_response == sample_ai_response.summary
 
@@ -157,11 +158,8 @@ class TestFullUserFlow:
 
         # Verify each queried place appears in history
         history_place_ids = {item["place_id"] for item in history_response}
-        for place_id in queried_place_ids:
-            # Get the internal ID from the database
-            place_record = await async_service_dal.places_dal.get_place_by_google_place_id(place_id)
-            assert place_record is not None
-            assert place_record.id in history_place_ids
+        for internal_id in queried_internal_ids:
+            assert internal_id in history_place_ids
 
     async def test_place_not_found_error(
         self,
@@ -172,12 +170,11 @@ class TestFullUserFlow:
         test_user = users[0]
         test_client = await get_test_client(test_user)
 
-        # Try to get AI details for a place that doesn't exist in DB
-        non_existent_place_id = "ChIJNonExistentPlaceId123456"
+        # Try to get AI details for a place that doesn't exist in DB (using non-existent internal ID)
+        non_existent_place_id = 99999
         response = post_request(
-            "/gen-ai/place/nonexistent_place_id/details",
+            f"/gen-ai/place/{non_existent_place_id}/details",
             test_client,
-            payload={"google_place_id": non_existent_place_id},
             expected_status=404,
         )
 

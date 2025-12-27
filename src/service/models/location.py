@@ -1,9 +1,18 @@
+from enum import Enum
 from typing import Annotated
 
 from pydantic import BaseModel, Field
 from pydantic_extra_types.language_code import LanguageAlpha2
 
 from service.config import get_config
+
+
+class PlaceProvider(str, Enum):
+    """Enum for place data providers."""
+
+    GOOGLE = "google"
+    OSM = "osm"
+
 
 LatitudeType = Annotated[
     float,
@@ -35,7 +44,9 @@ class Address(BaseModel):
 
 
 class PlaceDetails(BaseModel):
-    place_id: str
+    id: int | None = Field(default=None, description="Internal database ID (populated after DB insert)")
+    place_id: str = Field(description="Provider-specific place ID")
+    provider: PlaceProvider  # Required: GOOGLE or OSM
     name: str
     category: str
     coordinates: Coordinates
@@ -63,4 +74,8 @@ class NearbySearchResult(BaseModel):
     language: LanguageAlpha2 = Field(
         default=get_config().google_maps.default_language,
         description="Language used for results",
+    )
+    provider_stats: dict[str, int] = Field(
+        default_factory=dict,
+        description="Number of results from each provider (e.g., {'google': 8, 'osm': 2})",
     )

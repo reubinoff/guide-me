@@ -119,7 +119,7 @@ class TestPlacesHistoryDALGetUsersByPlaceId:
     ):
         await places_history_dal.add_new_place(sample_user.id, places[0].id)
 
-        fetched_users = await places_history_dal.get_users_by_google_place_id(places[0].google_place_id, count=10)
+        fetched_users = await places_history_dal.get_users_by_provider_id(places[0].provider_id, count=10)
 
         assert len(fetched_users) == 1
         assert isinstance(fetched_users[0], UsersTable)
@@ -140,7 +140,7 @@ class TestPlacesHistoryDALGetUsersByPlaceId:
             await places_history_dal.add_new_place(user.id, places[0].id)
 
         # Get only 3 users
-        users = await places_history_dal.get_users_by_google_place_id(places[0].google_place_id, count=3)
+        users = await places_history_dal.get_users_by_provider_id(places[0].provider_id, count=3)
 
         assert len(users) == 3
 
@@ -160,7 +160,7 @@ class TestPlacesHistoryDALGetUsersByPlaceId:
             await places_history_dal.add_new_place(user.id, places[0].id)
             user_emails.append(user_info.email)
 
-        users = await places_history_dal.get_users_by_google_place_id(places[0].google_place_id, count=10)
+        users = await places_history_dal.get_users_by_provider_id(places[0].provider_id, count=10)
 
         # Most recent should be first (last added)
         assert users[0].email == user_emails[2]
@@ -184,7 +184,7 @@ class TestPlacesHistoryDALGetUsersByPlaceId:
             await places_history_dal.add_new_place(user.id, places[0].id)
             user_infos.append(user_info)
 
-        users = await places_history_dal.get_users_by_google_place_id(places[0].google_place_id, count=10)
+        users = await places_history_dal.get_users_by_provider_id(places[0].provider_id, count=10)
 
         assert len(users) == 3
         user_emails = {u.email for u in users}

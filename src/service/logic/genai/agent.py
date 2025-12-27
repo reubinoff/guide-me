@@ -8,7 +8,7 @@ from pydantic_ai.providers.azure import AzureProvider
 from service.config import get_config
 from service.logic.genai.models import AgentContext
 from service.logic.genai.templates.template_index import Templates, get_template
-from service.logic.genai.wikipedia_tool import WikipediaTool
+from service.logic.places.wikimedia_service import WikimediaService
 
 provider = AzureProvider(
     azure_endpoint=get_config().azure.openai_endpoint,
@@ -41,7 +41,7 @@ async def wikipedia_tool(ctx: RunContext[AgentContext]) -> str:
 
     logfire.info("Searching Wikipedia for place", context=ctx.deps)
     try:
-        content = await WikipediaTool().get_page_content_feeling_lucky(ctx.deps.place_name, ctx.deps.language)
+        content = await WikimediaService().get_page_content_feeling_lucky(ctx.deps.place_name, ctx.deps.language)
         if not content:
             return NOT_INFO_FOUND_RESPONSE
         return content

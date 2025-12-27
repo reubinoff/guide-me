@@ -20,7 +20,7 @@ from service.db.tables import PlacesTable
 from service.db.tables.place_translations import PlaceTranslationsTable
 from service.logic import GoogleMapsService
 from service.logic.genai.models import PlaceDetailsAiResponse
-from service.models.location import Coordinates, PlaceDetails
+from service.models.location import Coordinates, PlaceDetails, PlaceProvider
 
 # Test data directory
 RESOURCES_DIR = Path(__file__).parent / "resources"
@@ -119,6 +119,7 @@ async def places(async_service_dal: ServiceDAL, language_en: LanguageAlpha2) -> 
     for i in range(random.randint(3, 10)):
         place = PlaceDetails(
             place_id=f"place_{i}",
+            provider=PlaceProvider.GOOGLE,
             name=f"Place {i}",
             address=f"Address {i}",
             coordinates=Coordinates(
@@ -190,7 +191,8 @@ def sample_place() -> PlacesTable:
     """Create sample place for testing (without name/address - use translation)."""
     return PlacesTable(
         id=1,
-        google_place_id="ChIJ9wQBJOQHbUcRoW8D2tDapRw",
+        provider_id="ChIJ9wQBJOQHbUcRoW8D2tDapRw",
+        provider="google",
         latitude=48.208493,
         longitude=16.373077,
         thumbnail_url="https://example.com/stephansdom.jpg",
@@ -215,6 +217,7 @@ def sample_place_details() -> PlaceDetails:
     unique_id = str(uuid.uuid4())[:8]
     return PlaceDetails(
         place_id=f"google_place_{unique_id}",
+        provider=PlaceProvider.GOOGLE.value,
         name=f"Test Place {unique_id}",
         address=f"123 Test St, Test City {unique_id}",
         coordinates=Coordinates(latitude=48.208493, longitude=16.373077),
@@ -233,6 +236,7 @@ def sample_place_details_en() -> PlaceDetails:
     """Sample place details in English."""
     return PlaceDetails(
         place_id="ChIJ_test_place_123",
+        provider=PlaceProvider.GOOGLE.value,
         name="Test Restaurant",
         address="123 Test Street, Vienna, Austria",
         coordinates=Coordinates(latitude=48.208493, longitude=16.373077),
@@ -249,6 +253,7 @@ def sample_place_details_he() -> PlaceDetails:
     """Same place details in Hebrew."""
     return PlaceDetails(
         place_id="ChIJ_test_place_123",  # Same place ID
+        provider=PlaceProvider.GOOGLE.value,
         name="מסעדת בדיקה",
         address="רחוב בדיקה 123, וינה, אוסטריה",
         coordinates=Coordinates(latitude=48.208493, longitude=16.373077),

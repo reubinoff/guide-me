@@ -19,5 +19,5 @@ coverage.xml
 htmlcov/
 
 .vscode/
-CODE_REVIEW.md
+CODE_REVIEW*.md
 SECURITY_REPORT*.md

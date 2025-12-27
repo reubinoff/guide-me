@@ -11,11 +11,10 @@ from service.db.service_dal import ServiceDAL, service_dal_depends
 from service.db.tables.place_translations import PlaceTranslationsTable
 from service.db.tables.places import PlacesTable
 from service.logic.genai.genai_agent_guide import GenAiAgentGuide
-from service.logic.places.places_client import PlacesClient
 from service.middleware.auth_middleware import get_current_user
 from service.models.auth import JWTPayload
 from service.models.exceptions import GenAiSpeechNotFoundError, PlaceNotFoundError
-from service.models.location import Coordinates, PlaceDetails
+from service.models.places import SpeechReadiness
 
 gen_ai_router = APIRouter(
     prefix="/gen-ai",
@@ -24,51 +23,64 @@ gen_ai_router = APIRouter(
 )
 
 
-async def _acquire_place_with_translation(
-    google_place_id: str,
+async def _get_place_with_translation(
+    place_id: int,
     language: LanguageAlpha2,
     service_dal: ServiceDAL,
 ) -> tuple[PlacesTable, PlaceTranslationsTable]:
-    place_with_translation = await service_dal.places_dal.get_place_with_translation(
-        google_place_id,
+    """
+    Get place with translation by internal ID.
+
+    Implements fallback chain:
+    1. Try requested language
+    2. Try English as universal fallback
+    3. Try default configured language
+    """
+    # The DAL method already tries requested language then default language
+    place_with_translation = await service_dal.places_dal.get_place_with_translation_by_id(
+        place_id,
         language,
     )
 
     if place_with_translation is not None:
         return place_with_translation
 
-    place = await service_dal.places_dal.get_place_by_google_place_id(google_place_id)
+    # Check if place exists at all
+    place = await service_dal.places_dal.get_place_by_id(place_id)
     if place is None:
-        raise PlaceNotFoundError(google_place_id)
+        raise PlaceNotFoundError(str(place_id))
 
-    logfire.info(
-        "Place exists but translation missing, fetching from Google API",
-        google_place_id=google_place_id,
-        language=str(language),
+    # Place exists but no translation for requested language or default
+    # Try English as a universal fallback (if not already tried)
+    english_lang = LanguageAlpha2("en")
+    default_lang = get_config().google_maps.default_language
+
+    if english_lang not in (language, default_lang):
+        logfire.info(
+            "Trying English fallback for translation",
+            place_id=place_id,
+            requested_language=str(language),
+        )
+        result = await service_dal.places_dal.get_place_with_translation_by_id(
+            place_id,
+            english_lang,
+            fallback_language=english_lang,  # Don't cascade to default again
+        )
+        if result is not None:
+            logfire.info(
+                "Using English fallback translation",
+                place_id=place_id,
+                requested_language=str(language),
+            )
+            return result
+
+    # No translation available in any fallback language
+    logfire.warn(
+        "Place exists but no translation found in any fallback language",
+        place_id=place_id,
+        requested_language=str(language),
     )
-    places_client = PlacesClient(api_key=get_config().google_maps.maps_api_key)
-
-    google_place_data = await places_client.get_place_details(
-        place_id=f"places/{google_place_id}",
-        fields=["id", "displayName", "formattedAddress"],
-        language_code=language,
-    )
-
-    display_name = google_place_data.get("displayName", {})
-    name = display_name.get("text", "Unknown") if isinstance(display_name, dict) else "Unknown"
-    address = google_place_data.get("formattedAddress", "")
-
-    place_details = PlaceDetails(
-        place_id=google_place_id,
-        name=name,
-        category="",
-        coordinates=Coordinates(latitude=place.latitude, longitude=place.longitude),
-        address=address,
-        distance_meters=0,
-        thumbnail_url=place.thumbnail_url,
-    )
-
-    return await service_dal.places_dal.add_new_place(place_details, language)
+    raise PlaceNotFoundError(str(place_id))
 
 
 async def _generate_place_details(
@@ -76,7 +88,7 @@ async def _generate_place_details(
     translation: PlaceTranslationsTable,
     language: LanguageAlpha2,
     user_email: str,
-    google_place_id: str,
+    place_id: int,
     service_dal: ServiceDAL,
 ) -> AsyncGenerator[str]:
     result = await service_dal.gen_ai_dal.get_result_by_place_id(place.id, language)
@@ -84,39 +96,39 @@ async def _generate_place_details(
         logfire.info(
             "Returning cached place details",
             user_email=user_email,
-            google_place_id=google_place_id,
+            place_id=place_id,
         )
         yield result.summary
         return
 
-    logfire.info("Generating new place details", user_email=user_email, google_place_id=google_place_id)
+    logfire.info("Generating new place details", user_email=user_email, place_id=place_id)
     async for chunk in GenAiAgentGuide(service_dal).get_place_details(place, translation, language):
         yield chunk
 
 
 @gen_ai_router.post(
-    "/place/{google_place_id}/details",
+    "/place/{place_id}/details",
     description="Streams AI-generated details for a specific place as markdown chunks.",
     responses={200: {"content": {"text/plain": {}}}},
 )
 async def get_place_details(
     service_dal: service_dal_depends,
-    google_place_id: str = Path(..., description="The Google Maps place ID."),
+    place_id: int = Path(..., description="The internal place ID from the database."),
     current_user: JWTPayload = Depends(get_current_user),
 ) -> StreamingResponse:
-    logfire.info("Getting place details", user_email=current_user.email, google_place_id=google_place_id)
+    logfire.info("Getting place details", user_email=current_user.email, place_id=place_id)
 
     user = await service_dal.users_dal.get_or_raise_user_by_id(current_user.user_id)
 
-    place, translation = await _acquire_place_with_translation(
-        google_place_id,
+    place, translation = await _get_place_with_translation(
+        place_id,
         user.preferred_language,
         service_dal,
     )
 
     async def stream_messages():
         async for chunk in _generate_place_details(
-            place, translation, user.preferred_language, current_user.email, google_place_id, service_dal
+            place, translation, user.preferred_language, current_user.email, place_id, service_dal
         ):
             yield chunk.encode("utf-8")
         await service_dal.places_history_dal.add_new_place(current_user.user_id, place.id)
@@ -132,22 +144,22 @@ async def get_place_details(
 
 
 @gen_ai_router.post(
-    "/place/{google_place_id}/speech",
+    "/place/{place_id}/speech",
     description="Generates AI-generated speech for a specific place.",
     status_code=status.HTTP_204_NO_CONTENT,
 )
 async def generate_place_speech(
     service_dal: service_dal_depends,
     background_tasks: BackgroundTasks,
-    google_place_id: str = Path(..., description="The Google Maps place ID."),
+    place_id: int = Path(..., description="The internal place ID from the database."),
     current_user: JWTPayload = Depends(get_current_user),
 ) -> Response:
-    logfire.info("generating place speech", user_email=current_user.email, google_place_id=google_place_id)
+    logfire.info("generating place speech", user_email=current_user.email, place_id=place_id)
 
     user = await service_dal.users_dal.get_or_raise_user_by_id(current_user.user_id)
 
-    place, translation = await _acquire_place_with_translation(
-        google_place_id,
+    place, translation = await _get_place_with_translation(
+        place_id,
         user.preferred_language,
         service_dal,
     )
@@ -159,57 +171,54 @@ async def generate_place_speech(
         guide = GenAiAgentGuide(service_dal)
         _ = await guide.get_guide_speech(place, translation, user.preferred_language)
 
-    logfire.info(
-        "Adding background task to generate speech", user_email=current_user.email, google_place_id=google_place_id
-    )
+    logfire.info("Adding background task to generate speech", user_email=current_user.email, place_id=place_id)
     background_tasks.add_task(generate_speech)
 
     return Response(status_code=status.HTTP_204_NO_CONTENT)
 
 
 @gen_ai_router.get(
-    "/place/{google_place_id}/speech/ready",
+    "/place/{place_id}/speech/ready",
     description="Checks if AI-generated speech for a specific place is ready.",
-    response_class=StreamingResponse,
+    response_model=SpeechReadiness,
 )
 async def is_place_speech_ready(
     service_dal: service_dal_depends,
-    google_place_id: str = Path(..., description="The Google Maps place ID."),
+    place_id: int = Path(..., description="The internal place ID from the database."),
     current_user: JWTPayload = Depends(get_current_user),
-) -> Response:
-    logfire.info("Checking if place speech is ready", user_email=current_user.email, google_place_id=google_place_id)
+) -> SpeechReadiness:
+    logfire.info("Checking if place speech is ready", user_email=current_user.email, place_id=place_id)
     user = await service_dal.users_dal.get_or_raise_user_by_id(current_user.user_id)
-    place, _ = await _acquire_place_with_translation(
-        google_place_id,
+    place, _ = await _get_place_with_translation(
+        place_id,
         user.preferred_language,
         service_dal,
     )
     result = await service_dal.gen_ai_dal.get_guide_speech_result_by_place_id(place.id, user.preferred_language)
-    if result is not None and result.guide_speech is not None:
-        return Response(status_code=status.HTTP_200_OK)
-    return Response(status_code=status.HTTP_404_NOT_FOUND)
+    ready = result is not None and result.guide_speech is not None
+    return SpeechReadiness(ready=ready)
 
 
 @gen_ai_router.get(
-    "/place/{google_place_id}/speech",
+    "/place/{place_id}/speech",
     description="Gets AI-generated speech for a specific place (Audio16Khz32KBitRateMonoMp3 format).",
     response_class=StreamingResponse,
 )
 async def get_place_speech_file(
     service_dal: service_dal_depends,
-    google_place_id: str = Path(..., description="The Google Maps place ID."),
+    place_id: int = Path(..., description="The internal place ID from the database."),
     current_user: JWTPayload = Depends(get_current_user),
 ) -> StreamingResponse:
-    logfire.info("Getting place speech file", user_email=current_user.email, google_place_id=google_place_id)
+    logfire.info("Getting place speech file", user_email=current_user.email, place_id=place_id)
 
     user = await service_dal.users_dal.get_or_raise_user_by_id(current_user.user_id)
-    place, _ = await _acquire_place_with_translation(
-        google_place_id,
+    place, _ = await _get_place_with_translation(
+        place_id,
         user.preferred_language,
         service_dal,
     )
 
     result = await service_dal.gen_ai_dal.get_guide_speech_result_by_place_id(place.id, user.preferred_language)
     if result is None or result.guide_speech is None:
-        raise GenAiSpeechNotFoundError(google_place_id)
+        raise GenAiSpeechNotFoundError(str(place_id))
     return StreamingResponse(BytesIO(result.guide_speech), media_type="audio/mpeg")
