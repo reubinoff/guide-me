@@ -17,6 +17,7 @@ from service.models.location import (
     PlaceProvider,
     RadiusType,
 )
+from service.utils import language_alpha2_to_google_code
 
 
 class GoogleMapsService(BasePlacesProvider):
@@ -39,15 +40,14 @@ class GoogleMapsService(BasePlacesProvider):
         self,
         coordinates: Coordinates,
         radius: RadiusType,
-        language_code: str | None = None,
+        language: LanguageAlpha2,
     ) -> list[PlaceDetails]:
         """
         Search for nearby places using Google Places API.
 
-        This method implements the BasePlacesProvider interface.
         """
-        lang = language_code or str(self.cfg.default_language)
-        all_places = await self._search_all_place_types(coordinates, radius, lang)
+        google_language = language_alpha2_to_google_code(language)
+        all_places = await self._search_all_place_types(coordinates, radius, google_language)
         filtered_places = self._filter_excluded_types(all_places)
         unique_places = self._deduplicate_places(filtered_places)
         unique_places.sort(key=lambda p: p.distance_meters)

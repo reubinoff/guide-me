@@ -34,43 +34,31 @@ class PlacesService:
     async def find_nearby_places(
         self,
         coordinates: Coordinates,
+        language: LanguageAlpha2,
         radius: RadiusType | None = None,
-        language_code: str | None = None,
     ) -> NearbySearchResult:
         """
         Find nearby places from all configured providers.
 
-        Places are fetched in parallel from Google Maps and Overpass APIs,
-        then merged and deduplicated. Google places take priority.
-
-        Args:
-            coordinates: The center point for the search
-            radius: Search radius in meters (defaults to config value)
-            language_code: Language code for results (defaults to config value)
-
-        Returns:
-            NearbySearchResult containing merged places from all providers
         """
         if radius is None:
             radius = self.cfg.google_maps.radius_in_meters
-        if language_code is None:
-            language_code = str(self.cfg.google_maps.default_language)
 
         with logfire.span(
             "places_service_find_nearby",
             latitude=coordinates.latitude,
             longitude=coordinates.longitude,
             radius=radius,
-            language=language_code,
+            language=language,
         ):
             try:
                 # Get geocoding result for the query address
-                geocoding = await self.google_service.reverse_geocode(coordinates, language_code)
+                geocoding = await self.google_service.reverse_geocode(coordinates, language)
 
                 # Fetch from both providers in parallel
                 google_places, overpass_places = await asyncio.gather(
-                    self._fetch_google_places(coordinates, radius, language_code),
-                    self._fetch_overpass_places(coordinates, radius, language_code),
+                    self._fetch_google_places(coordinates, radius, language),
+                    self._fetch_overpass_places(coordinates, radius, language),
                     return_exceptions=True,
                 )
 
@@ -99,7 +87,7 @@ class PlacesService:
                     radius_meters=radius,
                     places=limited_places,
                     total_found=len(limited_places),
-                    language=LanguageAlpha2(language_code),
+                    language=language,
                     provider_stats=provider_stats,
                 )
 
@@ -123,22 +111,22 @@ class PlacesService:
         self,
         coordinates: Coordinates,
         radius: RadiusType,
-        language_code: str,
+        language: LanguageAlpha2,
     ) -> list[PlaceDetails]:
         """Fetch places from Google Maps API."""
-        return await self.google_service.search_nearby(coordinates, radius, language_code)
+        return await self.google_service.search_nearby(coordinates, radius, language)
 
     async def _fetch_overpass_places(
         self,
         coordinates: Coordinates,
         radius: RadiusType,
-        language_code: str | None,
+        language: LanguageAlpha2,
     ) -> list[PlaceDetails]:
         """Fetch places from Overpass API (if enabled)."""
         if not self.cfg.overpass.enabled:
             logfire.debug("Overpass API is disabled in PlacesService, skipping")
             return []
-        return await self.overpass_service.search_nearby(coordinates, radius, language_code)
+        return await self.overpass_service.search_nearby(coordinates, radius, language)
 
     @staticmethod
     def _calculate_provider_stats(places: list[PlaceDetails]) -> dict[str, int]:
@@ -157,9 +145,6 @@ class PlacesService:
         """
         Merge places from both providers, removing duplicates.
 
-        Google places are added first (they have priority).
-        Overpass places that are within the duplicate threshold distance
-        of any Google place are considered duplicates and skipped.
         """
         # Add all Google places first (they have priority)
         merged: list[PlaceDetails] = list(google_places)
@@ -215,5 +200,5 @@ if __name__ == "__main__":
     import asyncio
 
     coords = Coordinates(latitude=32.500367, longitude=34.891432)
-    result = asyncio.run(PlacesService().find_nearby_places(coords, language_code="he", radius=300))
+    result = asyncio.run(PlacesService().find_nearby_places(coords, language=LanguageAlpha2("he"), radius=300))
     print(result)

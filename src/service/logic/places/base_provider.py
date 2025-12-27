@@ -1,5 +1,7 @@
 from abc import ABC, abstractmethod
 
+from pydantic_extra_types.language_code import LanguageAlpha2
+
 from service.models.location import Coordinates, PlaceDetails, RadiusType
 
 
@@ -17,17 +19,9 @@ class BasePlacesProvider(ABC):
         self,
         coordinates: Coordinates,
         radius: RadiusType,
-        language_code: str | None = None,
+        language: LanguageAlpha2,
     ) -> list[PlaceDetails]:
         """
         Search for places near the given coordinates.
-
-        Args:
-            coordinates: The center point for the search
-            radius: Search radius in meters
-            language_code: Optional language code for results
-
-        Returns:
-            List of PlaceDetails found by this provider
         """
         ...

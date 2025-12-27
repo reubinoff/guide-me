@@ -3,6 +3,7 @@ from typing import Any
 
 import logfire
 from geopy.distance import geodesic
+from pydantic_extra_types.language_code import LanguageAlpha2
 
 from service.config import get_config
 from service.logic.places.base_provider import BasePlacesProvider
@@ -36,26 +37,11 @@ class OverpassService(BasePlacesProvider):
         return PlaceProvider.OSM.value
 
     async def search_nearby(
-        self,
-        coordinates: Coordinates,
-        radius: RadiusType,
-        language_code: str | None = None,
+        self, coordinates: Coordinates, radius: RadiusType, language: LanguageAlpha2
     ) -> list[PlaceDetails]:
         """
         Search for nearby places using Overpass API.
 
-        WARNING: OSM/Overpass does not support runtime language filtering.
-        Place names are returned in their native language from the OSM database.
-        This differs from Google Places which returns translated names.
-        The language_code parameter is accepted for interface compatibility but ignored.
-
-        Args:
-            coordinates: The center point for the search
-            radius: Search radius in meters
-            language_code: Ignored for OSM. Kept for interface compatibility.
-
-        Returns:
-            List of PlaceDetails with names in their original language.
         """
         if not self.cfg.enabled:
             logfire.debug("Overpass API is disabled, returning empty results")
@@ -69,7 +55,9 @@ class OverpassService(BasePlacesProvider):
         ):
             elements = await self.client.search_nearby(coordinates, radius)
 
-            parsed_results = await asyncio.gather(*[self._parse_element(element, coordinates) for element in elements])
+            parsed_results = await asyncio.gather(
+                *[self._parse_element(element, coordinates, language) for element in elements]
+            )
             places = [place for place in parsed_results if place]
 
             # Sort by distance
@@ -96,9 +84,7 @@ class OverpassService(BasePlacesProvider):
             return limited
 
     async def _parse_element(
-        self,
-        element: dict[str, Any],
-        query_coords: Coordinates,
+        self, element: dict[str, Any], query_coords: Coordinates, language: LanguageAlpha2
     ) -> PlaceDetails | None:
         """Parse an OSM element into PlaceDetails."""
         tags = element.get("tags", {})
@@ -155,7 +141,11 @@ class OverpassService(BasePlacesProvider):
 
         # Fallback: search Wikipedia by place name if no thumbnail found
         if not thumbnail_url and name:
-            thumbnail_url = await self._search_wikipedia_thumbnail(name)
+            thumbnail_url = await self._search_wikipedia_thumbnail(name, language)
+
+        if not thumbnail_url:
+            # image not found so also wikipedia DATA won't be useful
+            return None
 
         return PlaceDetails(
             place_id=osm_id,
@@ -216,7 +206,7 @@ class OverpassService(BasePlacesProvider):
         # Fallback to locality or place name
         return tags.get("addr:full", "")
 
-    async def _search_wikipedia_thumbnail(self, place_name: str, language: str = "en") -> str | None:
+    async def _search_wikipedia_thumbnail(self, place_name: str, language) -> str | None:
         """Fallback: search Wikipedia by place name and get thumbnail from first result."""
         titles = await self.wikimedia_service.search_titles(place_name, language)
         if titles:

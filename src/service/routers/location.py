@@ -53,12 +53,11 @@ async def get_nearby_places(
 ) -> NearbySearchResult:
     # Get user's preferred language
     user_language = await get_user_language(service_dal, current_user)
-    google_language = language_alpha2_to_google_code(user_language)
 
     coordinates = Coordinates(latitude=latitude, longitude=longitude)
 
     # Search for nearby places from all providers (Google + OSM)
-    nearby_search_result = await places_service.find_nearby_places(coordinates, radius, google_language)
+    nearby_search_result = await places_service.find_nearby_places(coordinates, user_language, radius)
 
     # Cache places with their translations and get internal IDs
     saved_places = await service_dal.places_dal.add_new_places_bulk(

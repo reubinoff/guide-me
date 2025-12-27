@@ -4,6 +4,7 @@ import aiohttp
 import logfire
 from pydantic_extra_types.language_code import LanguageAlpha2
 
+from service.config import get_config
 from service.utils.cache import alru_cache
 
 # Wikimedia user agent policy requires identifying the application
@@ -31,6 +32,7 @@ class WikimediaService:
         self,
         tags: dict[str, Any],
         width: int = DEFAULT_THUMBNAIL_WIDTH,
+        language: LanguageAlpha2 = get_config().google_maps.default_language,
     ) -> str | None:
         """
         Try to get a thumbnail URL from OSM tags.
@@ -77,6 +79,9 @@ class WikimediaService:
                 if url:
                     return url
 
+        fetched_titles = await self.search_titles(tags.get("name"), language)
+        if fetched_titles:
+            return await self.get_wikipedia_page_thumbnail(fetched_titles[0], language=language, width=width)
         return None
 
     @alru_cache(ttl=CACHE_TTL, maxsize=200)
@@ -295,13 +300,6 @@ class WikimediaService:
     async def search_titles(self, query: str, language: LanguageAlpha2) -> list[str]:
         """
         Search Wikipedia for page titles matching a query.
-
-        Args:
-            query: Search query string
-            language: Wikipedia language code (e.g., "en", "de", "he")
-
-        Returns:
-            List of matching page titles
         """
         logfire.info("Searching Wikipedia titles", query=query, language=language)
         url = WIKIPEDIA_API_URL.format(language=language)

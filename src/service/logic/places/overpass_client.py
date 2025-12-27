@@ -93,16 +93,6 @@ class OverpassClient:
         """
         Search for nearby places using Overpass API.
 
-        Uses retry logic with exponential backoff and fallback endpoints
-        to handle the frequent 504 Gateway Timeout errors from public mirrors.
-
-        Args:
-            coordinates: Center point for the search
-            radius: Search radius in meters
-            types: Optional list of OSM tag queries, defaults to config
-
-        Returns:
-            List of OSM elements with their tags and locations
         """
         if types is None:
             types = self.cfg.included_types
