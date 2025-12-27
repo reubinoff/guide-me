@@ -192,7 +192,7 @@ def sample_place() -> PlacesTable:
     return PlacesTable(
         id=1,
         provider_id="ChIJ9wQBJOQHbUcRoW8D2tDapRw",
-        provider="google",
+        provider=PlaceProvider.GOOGLE,
         latitude=48.208493,
         longitude=16.373077,
         thumbnail_url="https://example.com/stephansdom.jpg",

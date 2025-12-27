@@ -255,27 +255,74 @@ def db_create_db(
             bold=True,
         )
         sys.exit(1)
+    names = [name, f"{name}-test"]
+    for n in names:
+        # First, check if database exists and create it if it doesn't
+        check_result = subprocess.run(
+            [  # noqa: S607
+                "docker",
+                "exec",
+                CONTAINER_NAME,
+                "psql",
+                "-U",
+                username,
+                "-d",
+                "postgres",
+                "-p",
+                str(port),
+                "-tAc",
+                f"SELECT 1 FROM pg_database WHERE datname='{n}';",  # noqa: S608
+            ],
+            capture_output=True,
+            text=True,
+            check=False,
+        )
 
-    result = _run_command(
-        [
-            "docker",
-            "exec",
-            CONTAINER_NAME,
-            "psql",
-            "-U",
-            username,
-            "-d",
-            name,
-            "-p",
-            str(port),
-            "-c",
-            "SELECT 1;",  # Placeholder - replace with actual schema creation
-        ],
-        "create database schema",
-    )
-    if not result:
-        sys.exit(1)
-    typer.secho("Database schema created! 🎉", fg=typer.colors.GREEN, bold=True)
+        if not check_result.stdout.strip():
+            # Database doesn't exist, create it
+            result = _run_command(
+                [
+                    "docker",
+                    "exec",
+                    CONTAINER_NAME,
+                    "psql",
+                    "-U",
+                    username,
+                    "-d",
+                    "postgres",
+                    "-p",
+                    str(port),
+                    "-c",
+                    f'CREATE DATABASE "{n}";',
+                ],
+                f"create database {n}",
+            )
+            if not result:
+                sys.exit(1)
+        else:
+            typer.secho(f"Database '{n}' already exists, skipping creation.", fg=typer.colors.YELLOW)
+
+        # Then create the schema in the database
+        result = _run_command(
+            [
+                "docker",
+                "exec",
+                CONTAINER_NAME,
+                "psql",
+                "-U",
+                username,
+                "-d",
+                n,
+                "-p",
+                str(port),
+                "-c",
+                "SELECT 1;",  # Placeholder - replace with actual schema creation
+            ],
+            "create database schema",
+        )
+        if not result:
+            sys.exit(1)
+        typer.secho(f"Database '{n}' schema created! 🎉", fg=typer.colors.GREEN, bold=True)
 
 
 @app.command(
