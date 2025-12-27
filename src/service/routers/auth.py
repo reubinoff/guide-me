@@ -47,7 +47,7 @@ async def login(config: ServiceConfig = Depends(get_config)) -> RedirectResponse
         client_id=oauth_config.google_client_id,
         redirect_uri=oauth_config.google_redirect_uri,
         response_type="code",
-        scope="openid email profile",
+        scope="openid email profile https://www.googleapis.com/auth/user.phonenumbers.read",
         access_type="offline",
     )
 
