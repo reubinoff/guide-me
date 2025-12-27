@@ -1,9 +1,31 @@
 import '@testing-library/jest-dom/vitest'
 import { cleanup } from '@testing-library/react'
-import { afterEach, vi } from 'vitest'
+import { afterEach, vi, beforeAll } from 'vitest'
 
 // Initialize i18n for tests
 import '../i18n'
+
+// Suppress act warnings in tests - these are expected for async state updates
+beforeAll(() => {
+  const originalError = console.error
+  const originalWarn = console.warn
+
+  console.error = (...args: unknown[]) => {
+    const message = typeof args[0] === 'string' ? args[0] : ''
+    if (message.includes('not wrapped in act(...)')) {
+      return
+    }
+    originalError.call(console, ...args)
+  }
+
+  console.warn = (...args: unknown[]) => {
+    const message = typeof args[0] === 'string' ? args[0] : ''
+    if (message.includes('not wrapped in act(...)')) {
+      return
+    }
+    originalWarn.call(console, ...args)
+  }
+})
 
 // Cleanup after each test
 afterEach(() => {
