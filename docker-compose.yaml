@@ -4,11 +4,11 @@ services:
     environment:
       POSTGRES_PASSWORD: guideme
       POSTGRES_USER: guideme
-      POSTGRES_DB: guide-me
+      POSTGRES_DB: guide-me-test
     ports:
       - "5555:5432"
     healthcheck:
-      test: ["CMD", "pg_isready", "-U", "guideme", "-d", "guide-me"]
+      test: ["CMD", "pg_isready", "-U", "guideme", "-d", "guide-me-test"]
       interval: 5s
       timeout: 5s
       retries: 5
@@ -27,6 +27,7 @@ services:
       # - DB_hostname=host.docker.internal
       - db_hostname=postgres
       - db_port=5432
+      - db_name=guide-me-test
     extra_hosts:
       - "host.docker.internal:host-gateway"
 
