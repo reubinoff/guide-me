@@ -5,7 +5,9 @@ import { PlaceCard } from './PlaceCard'
 import type { Place } from '../../types'
 
 const mockPlace: Place = {
-  place_id: '123',
+  id: 1,  // Internal database ID
+  place_id: '123',  // Provider-specific ID
+  provider: 'google',
   name: 'Test Place',
   category: 'restaurant',
   coordinates: {

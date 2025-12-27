@@ -21,7 +21,8 @@ describe('RecentPlaces', () => {
   const mockRecentPlaces: RecentPlace[] = [
     {
       place_id: 1,
-      google_place_id: 'google-place-1',
+      provider_id: 'google-place-1',
+      provider: 'google',
       place_name: 'Eiffel Tower',
       address: 'Paris, France',
       latitude: 48.8584,
@@ -29,7 +30,8 @@ describe('RecentPlaces', () => {
     },
     {
       place_id: 2,
-      google_place_id: 'google-place-2',
+      provider_id: 'google-place-2',
+      provider: 'google',
       place_name: 'Louvre Museum',
       address: 'Paris, France',
       latitude: 48.8606,
@@ -37,7 +39,8 @@ describe('RecentPlaces', () => {
     },
     {
       place_id: 3,
-      google_place_id: 'google-place-3',
+      provider_id: 'google-place-3',
+      provider: 'google',
       place_name: 'Arc de Triomphe',
       address: 'Paris, France',
       latitude: 48.8738,

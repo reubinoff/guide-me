@@ -87,10 +87,10 @@ export function PlaceCard({
       return
     }
 
-    // Card just expanded - start polling
+    // Card just expanded - start polling using internal ID
     const checkReady = async () => {
       try {
-        const ready = await checkPlaceSpeechReady({ googlePlaceId: place.place_id })
+        const ready = await checkPlaceSpeechReady({ placeId: place.id })
         if (ready) {
           setSpeechReady(true)
           if (pollingRef.current) {
@@ -111,7 +111,7 @@ export function PlaceCard({
 
     // Cleanup on unmount or when isExpanded changes
     return cleanup
-  }, [isExpanded, place.place_id])
+  }, [isExpanded, place.id])
 
   // Revoke audio URL when it changes or component unmounts
   useEffect(() => {
@@ -136,9 +136,9 @@ export function PlaceCard({
       return
     }
 
-    // Fetch and play audio
+    // Fetch and play audio using internal ID
     try {
-      const blob = await getPlaceSpeechAudio({ googlePlaceId: place.place_id })
+      const blob = await getPlaceSpeechAudio({ placeId: place.id })
       const url = URL.createObjectURL(blob)
       setAudioUrl(url)
 
@@ -173,7 +173,7 @@ export function PlaceCard({
       console.error('Failed to play audio:', error)
       setAudioState('idle')
     }
-  }, [audioState, place.place_id])
+  }, [audioState, place.id])
 
   const handleStopAudio = useCallback(() => {
     if (audioRef.current) {
@@ -269,7 +269,8 @@ export function PlaceCard({
   const handleShare = async (e: React.MouseEvent) => {
     e.stopPropagation()
 
-    const shareUrl = `https://app.guide-me.reubinoff.com/?placeId=${place.place_id}`
+    // Use internal database ID for deep linking
+    const shareUrl = `https://app.guide-me.reubinoff.com/?placeId=${place.id}`
     const shareData = {
       title: `${place.name} - Guide Me`,
       text: `Check out ${place.name} on Guide Me!`,

@@ -7,7 +7,8 @@ describe('useRecentPlaces', () => {
   const mockRecentPlaces: RecentPlace[] = [
     {
       place_id: 1,
-      google_place_id: 'google-place-1',
+      provider_id: 'google-place-1',
+      provider: 'google',
       place_name: 'Place 1',
       address: 'Address 1',
       latitude: 48.8584,
@@ -15,7 +16,8 @@ describe('useRecentPlaces', () => {
     },
     {
       place_id: 2,
-      google_place_id: 'google-place-2',
+      provider_id: 'google-place-2',
+      provider: 'google',
       place_name: 'Place 2',
       address: 'Address 2',
       latitude: 48.8606,
@@ -23,7 +25,8 @@ describe('useRecentPlaces', () => {
     },
     {
       place_id: 3,
-      google_place_id: 'google-place-3',
+      provider_id: 'google-place-3',
+      provider: 'google',
       place_name: 'Place 3',
       address: 'Address 3',
       latitude: 48.8738,

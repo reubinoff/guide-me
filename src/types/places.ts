@@ -4,7 +4,9 @@ export interface Coordinates {
 }
 
 export interface Place {
-  place_id: string
+  id: number  // Internal database ID - use this for API calls
+  place_id: string  // Provider-specific ID (Google/OSM) - use for Google Maps links
+  provider?: string  // Place data provider (google or osm)
   name: string
   category: string
   coordinates: Coordinates
@@ -28,4 +30,8 @@ export interface PlacesResponse {
 export interface PlaceDetails {
   markdown: string
   isStreaming: boolean
+}
+
+export interface SpeechReadiness {
+  ready: boolean
 }

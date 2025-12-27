@@ -26,8 +26,8 @@ export function HomePage() {
   // Selected recent place state (when user clicks on a recent place from the menu)
   const [selectedRecentPlace, setSelectedRecentPlace] = useState<PlacesResponse | null>(null)
 
-  // GenAI expanded state
-  const [expandedPlaceId, setExpandedPlaceId] = useState<string | null>(null)
+  // GenAI expanded state - now uses internal database ID (number)
+  const [expandedPlaceId, setExpandedPlaceId] = useState<number | null>(null)
 
   // Deep link state
   const [deepLinkError, setDeepLinkError] = useState<string | null>(null)
@@ -37,9 +37,17 @@ export function HomePage() {
   useEffect(() => {
     const handleDeepLink = async () => {
       const params = new URLSearchParams(window.location.search)
-      const placeId = params.get('placeId')
+      const placeIdParam = params.get('placeId')
 
-      if (!placeId) {
+      if (!placeIdParam) {
+        return
+      }
+
+      // Parse placeId as number (internal database ID)
+      const placeId = parseInt(placeIdParam, 10)
+      if (isNaN(placeId)) {
+        setDeepLinkError(t('home.invalidPlaceId'))
+        window.history.replaceState({}, '', '/')
         return
       }
 
@@ -62,13 +70,13 @@ export function HomePage() {
         // Set the selected place to show in BottomSheet
         setSelectedRecentPlace(syntheticResponse)
 
-        // Auto-expand the place card
-        setExpandedPlaceId(place.place_id)
+        // Auto-expand the place card using internal ID
+        setExpandedPlaceId(place.id)
 
         // Trigger AI details generation
         try {
-          await generatePlaceSpeech({ googlePlaceId: place.place_id })
-          await fetchDetails(place.place_id)
+          await generatePlaceSpeech({ placeId: place.id })
+          await fetchDetails(place.id)
         } catch (err) {
           console.error('Failed to fetch AI details for shared place:', err)
           // Don't fail the whole deep link if just AI details fail
@@ -120,7 +128,7 @@ export function HomePage() {
   }, [reset, resetDetails])
 
   const handleGenAI = useCallback(async (place: Place) => {
-    const placeId = place.place_id
+    const placeId = place.id  // Use internal database ID
 
     // If already expanded with this place, collapse it and cancel stream
     if (expandedPlaceId === placeId) {
@@ -134,7 +142,7 @@ export function HomePage() {
 
     try {
       // First, trigger speech generation in the background
-      await generatePlaceSpeech({ googlePlaceId: placeId })
+      await generatePlaceSpeech({ placeId })
 
       // Then start streaming fetch (hook handles caching internally)
       await fetchDetails(placeId)
@@ -161,7 +169,7 @@ export function HomePage() {
 
   const handleMaps = useCallback((place: Place) => {
     console.log('Maps clicked for:', place.name)
-    // Open in Google Maps
+    // Open in Google Maps - use provider_id (place_id) for Google Maps links
     const { latitude, longitude } = place.coordinates
     window.open(
       `https://www.google.com/maps/search/?api=1&query=${latitude},${longitude}&query_place_id=${place.place_id}`,
@@ -187,7 +195,9 @@ export function HomePage() {
   const handleRecentPlaceClick = useCallback((recentPlace: RecentPlace) => {
     // Convert RecentPlace to Place format
     const place: Place = {
-      place_id: recentPlace.google_place_id,
+      id: recentPlace.place_id,  // Internal database ID
+      place_id: recentPlace.provider_id,  // Provider-specific ID for Google Maps
+      provider: recentPlace.provider,
       name: recentPlace.place_name,
       category: '',
       coordinates: {
@@ -301,15 +311,15 @@ export function HomePage() {
             <ul className={styles.placesList}>
               {displayData.places.map((place, index) => (
                 <PlaceCard
-                  key={place.place_id}
+                  key={place.id}
                   place={place}
                   index={index}
                   radiusMeters={displayData.radius_meters || 1000}
                   onGenAI={handleGenAI}
                   onWiki={handleWiki}
                   onMaps={handleMaps}
-                  isExpanded={expandedPlaceId === place.place_id}
-                  placeDetails={placeDetailsMap[place.place_id] || null}
+                  isExpanded={expandedPlaceId === place.id}
+                  placeDetails={placeDetailsMap[String(place.id)] || null}
                   onCollapse={handleCollapse}
                 />
               ))}

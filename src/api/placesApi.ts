@@ -1,4 +1,4 @@
-import type { Coordinates, Place, PlacesResponse } from "../types";
+import type { Coordinates, Place, PlacesResponse, SpeechReadiness } from "../types";
 import { API_CONFIG } from "./config";
 import { getStoredToken, COOKIE_AUTH_PLACEHOLDER } from "./authApi";
 
@@ -8,12 +8,13 @@ interface FetchPlacesParams {
 }
 
 interface FetchPlaceDetailsParams {
-  googlePlaceId: string;
+  placeId: number;  // Internal database ID
 }
 
 export interface RecentPlace {
-  place_id: number;
-  google_place_id: string;
+  place_id: number;  // Internal database ID
+  provider_id: string;  // Provider-specific ID (Google/OSM)
+  provider: string;  // Provider type (google or osm)
   place_name: string;
   address: string;
   latitude: number;
@@ -104,10 +105,10 @@ export async function* streamPlaceDetails(
   params: FetchPlaceDetailsParams,
   signal?: AbortSignal,
 ): AsyncGenerator<string, void, unknown> {
-  const { googlePlaceId } = params;
+  const { placeId } = params;
 
   const response = await fetch(
-    `${API_CONFIG.baseUrl}/gen-ai/place/${googlePlaceId}/details`,
+    `${API_CONFIG.baseUrl}/gen-ai/place/${placeId}/details`,
     {
       ...getFetchOptions("POST"),
       signal,
@@ -185,7 +186,7 @@ export async function fetchRecentPlaces(
 }
 
 interface PlaceSpeechParams {
-  googlePlaceId: string;
+  placeId: number;  // Internal database ID
 }
 
 /**
@@ -195,10 +196,10 @@ interface PlaceSpeechParams {
 export async function generatePlaceSpeech(
   params: PlaceSpeechParams,
 ): Promise<void> {
-  const { googlePlaceId } = params;
+  const { placeId } = params;
 
   const response = await fetch(
-    `${API_CONFIG.baseUrl}/gen-ai/place/${googlePlaceId}/speech`,
+    `${API_CONFIG.baseUrl}/gen-ai/place/${placeId}/speech`,
     getFetchOptions("POST"),
   );
 
@@ -222,10 +223,10 @@ export async function generatePlaceSpeech(
 export async function getPlaceSpeechAudio(
   params: PlaceSpeechParams,
 ): Promise<Blob> {
-  const { googlePlaceId } = params;
+  const { placeId } = params;
 
   const response = await fetch(
-    `${API_CONFIG.baseUrl}/gen-ai/place/${googlePlaceId}/speech`,
+    `${API_CONFIG.baseUrl}/gen-ai/place/${placeId}/speech`,
     getFetchOptions("GET"),
   );
 
@@ -245,39 +246,36 @@ export async function getPlaceSpeechAudio(
 
 /**
  * Checks if AI-generated speech for a specific place is ready.
- * Returns true if ready (200), false if still generating (404).
+ * Returns true if ready, false if still generating.
  */
 export async function checkPlaceSpeechReady(
   params: PlaceSpeechParams,
 ): Promise<boolean> {
-  const { googlePlaceId } = params;
+  const { placeId } = params;
 
   const response = await fetch(
-    `${API_CONFIG.baseUrl}/gen-ai/place/${googlePlaceId}/speech/ready`,
+    `${API_CONFIG.baseUrl}/gen-ai/place/${placeId}/speech/ready`,
     getFetchOptions("GET"),
   );
-
-  if (response.status === 200) {
-    return true;
-  }
-
-  if (response.status === 404) {
-    return false;
-  }
 
   if (response.status === 401 || response.status === 403) {
     window.location.href = "/login";
     throw new Error("Authentication required");
   }
 
-  throw new Error(`Failed to check speech status: ${response.statusText}`);
+  if (!response.ok) {
+    throw new Error(`Failed to check speech status: ${response.statusText}`);
+  }
+
+  const data: SpeechReadiness = await response.json();
+  return data.ready;
 }
 
 /**
- * Fetches a single place by Google Place ID for deep linking.
+ * Fetches a single place by internal database ID for deep linking.
  * Used when users share a direct link to a specific place.
  */
-export async function getPlaceById(placeId: string): Promise<Place> {
+export async function getPlaceById(placeId: number): Promise<Place> {
   const response = await fetch(
     `${API_CONFIG.baseUrl}/places/${placeId}`,
     getFetchOptions("GET"),
