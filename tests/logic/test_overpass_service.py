@@ -159,7 +159,7 @@ class TestOverpassService:
         test_coordinates: Coordinates,
     ):
         """Test that search_nearby returns properly parsed PlaceDetails."""
-        places = await overpass_service.search_nearby(test_coordinates, radius=500)
+        places = await overpass_service.search_nearby(test_coordinates, radius=500, language="en")
 
         # Should have 3 places (4th has no name and is filtered)
         assert len(places) == 3
@@ -179,7 +179,7 @@ class TestOverpassService:
         test_coordinates: Coordinates,
     ):
         """Test that places without names are filtered out."""
-        places = await overpass_service.search_nearby(test_coordinates, radius=500)
+        places = await overpass_service.search_nearby(test_coordinates, radius=500, language="en")
 
         # All places should have names
         for place in places:
@@ -195,7 +195,7 @@ class TestOverpassService:
         test_coordinates: Coordinates,
     ):
         """Test that addresses are properly parsed from OSM tags."""
-        places = await overpass_service.search_nearby(test_coordinates, radius=500)
+        places = await overpass_service.search_nearby(test_coordinates, radius=500, language="en")
 
         # Find the cathedral which has full address
         cathedral = next((p for p in places if "Stephen" in p.name), None)
@@ -211,7 +211,7 @@ class TestOverpassService:
         test_coordinates: Coordinates,
     ):
         """Test that distances are calculated from query coordinates."""
-        places = await overpass_service.search_nearby(test_coordinates, radius=500)
+        places = await overpass_service.search_nearby(test_coordinates, radius=500, language="en")
 
         for place in places:
             assert place.distance_meters >= 0
@@ -225,7 +225,7 @@ class TestOverpassService:
         test_coordinates: Coordinates,
     ):
         """Test that results are sorted by distance."""
-        places = await overpass_service.search_nearby(test_coordinates, radius=500)
+        places = await overpass_service.search_nearby(test_coordinates, radius=500, language="en")
 
         distances = [p.distance_meters for p in places]
         assert distances == sorted(distances)
