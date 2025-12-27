@@ -79,7 +79,9 @@ describe('useRecentPlaces', () => {
   it('should call API with correct count parameter', async () => {
     const { result } = renderHook(() => useRecentPlaces())
 
-    await result.current.fetchPlaces(10)
+    await act(async () => {
+      await result.current.fetchPlaces(10)
+    })
 
     await waitFor(() => {
       expect(fetch).toHaveBeenCalledWith(
@@ -92,7 +94,9 @@ describe('useRecentPlaces', () => {
   it('should use default count if not provided', async () => {
     const { result } = renderHook(() => useRecentPlaces())
 
-    await result.current.fetchPlaces()
+    await act(async () => {
+      await result.current.fetchPlaces()
+    })
 
     await waitFor(() => {
       expect(fetch).toHaveBeenCalledWith(
@@ -115,7 +119,9 @@ describe('useRecentPlaces', () => {
 
     const { result } = renderHook(() => useRecentPlaces())
 
-    await result.current.fetchPlaces()
+    await act(async () => {
+      await result.current.fetchPlaces()
+    })
 
     await waitFor(() => {
       expect(result.current.isLoading).toBe(false)
@@ -133,7 +139,9 @@ describe('useRecentPlaces', () => {
 
     const { result } = renderHook(() => useRecentPlaces())
 
-    await result.current.fetchPlaces()
+    await act(async () => {
+      await result.current.fetchPlaces()
+    })
 
     await waitFor(() => {
       expect(result.current.isLoading).toBe(false)
@@ -146,10 +154,14 @@ describe('useRecentPlaces', () => {
     const { result } = renderHook(() => useRecentPlaces())
 
     // Manually set state (simulating a previous fetch)
-    result.current.fetchPlaces()
+    act(() => {
+      result.current.fetchPlaces()
+    })
 
     // Reset immediately
-    result.current.reset()
+    act(() => {
+      result.current.reset()
+    })
 
     // Check state is reset
     expect(result.current.places).toEqual([])
@@ -170,7 +182,9 @@ describe('useRecentPlaces', () => {
 
     const { result } = renderHook(() => useRecentPlaces())
 
-    await result.current.fetchPlaces()
+    await act(async () => {
+      await result.current.fetchPlaces()
+    })
 
     await waitFor(() => {
       expect(result.current.error).toBeTruthy()
@@ -187,7 +201,9 @@ describe('useRecentPlaces', () => {
       )
     )
 
-    await result.current.fetchPlaces()
+    await act(async () => {
+      await result.current.fetchPlaces()
+    })
 
     await waitFor(() => {
       expect(result.current.error).toBeNull()
