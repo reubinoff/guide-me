@@ -22,7 +22,7 @@ jobs:
         env:
           POSTGRES_PASSWORD: guideme
           POSTGRES_USER: guideme
-          POSTGRES_DB: guide-me
+          POSTGRES_DB: guide-me-test
           TZ: "UTC"
         options: >-
           --health-cmd pg_isready
