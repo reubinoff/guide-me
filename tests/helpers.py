@@ -32,13 +32,15 @@ def get_request(path: str, test_client: TestClient, expected_status: int = 200) 
     return response.json()
 
 
-def post_request(path: str, test_client: TestClient, payload: dict, expected_status: int = 200) -> dict:
+def post_request(path: str, test_client: TestClient, payload: dict | None = None, expected_status: int = 200) -> dict:
     response: httpx.Response = test_client.post(path, json=payload)
     assert response.status_code == expected_status
     return response.json()
 
 
-def post_request_streaming(path: str, test_client: TestClient, payload: dict, expected_status: int = 200) -> str:
+def post_request_streaming(
+    path: str, test_client: TestClient, payload: dict | None = None, expected_status: int = 200
+) -> str:
     response: httpx.Response = test_client.post(path, json=payload)
     assert response.status_code == expected_status
     return response.text

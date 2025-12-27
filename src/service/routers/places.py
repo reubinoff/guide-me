@@ -7,7 +7,6 @@ from service.config import get_config
 from service.db.service_dal import service_dal_depends
 from service.middleware.auth_middleware import get_current_user
 from service.models.auth import JWTPayload
-from service.models.location import PlaceProvider
 from service.models.places import Coordinates, PlaceResponse, SinglePlaceResponse
 
 DEFAULT_COUNT = 10
@@ -50,35 +49,34 @@ async def get_places_history(
     ]
 
 
-@places_router.get("/{provider_id}", response_model=SinglePlaceResponse)
+@places_router.get("/{place_id}", response_model=SinglePlaceResponse)
 async def get_place_by_id(
-    provider_id: str,
+    place_id: int,
     service_dal: service_dal_depends,
     current_user: JWTPayload = Depends(get_current_user),
-    provider: PlaceProvider = Query(default=PlaceProvider.GOOGLE, description="Place provider (google or osm)"),
 ) -> SinglePlaceResponse:
-    """Get a single place by provider ID for deep linking."""
+    """Get a single place by internal database ID."""
     logfire.info(
-        "Getting place by provider_id",
+        "Getting place by place_id",
         user_email=current_user.email,
-        provider_id=provider_id,
-        provider=provider,
+        place_id=place_id,
     )
 
     # Get user's preferred language
     user = await service_dal.users_dal.get_user_by_id(current_user.user_id)
     user_language = user.preferred_language if user else get_config().google_maps.default_language
 
-    # Get place with translation
-    result = await service_dal.places_dal.get_place_with_translation(provider_id, user_language, provider)
+    # Get place with translation by internal ID
+    result = await service_dal.places_dal.get_place_with_translation_by_id(place_id, user_language)
 
     if not result:
-        raise HTTPException(status_code=404, detail=f"Place not found: {provider_id}")
+        raise HTTPException(status_code=404, detail=f"Place not found: {place_id}")
 
     place, translation = result
 
     return SinglePlaceResponse(
-        place_id=place.provider_id,
+        place_id=place.id,
+        provider_id=place.provider_id,
         provider=place.provider,
         name=translation.name,
         category="",  # Not stored in DB, can be populated if needed

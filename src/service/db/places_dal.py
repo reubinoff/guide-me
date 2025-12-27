@@ -224,6 +224,42 @@ class PlacesDAL:
         result = await self.session.exec(select(PlacesTable).where(PlacesTable.id == place_id))
         return result.first()
 
+    async def get_place_with_translation_by_id(
+        self,
+        place_id: int,
+        language: LanguageAlpha2,
+        fallback_language: LanguageAlpha2 = get_config().google_maps.default_language,
+    ) -> tuple[PlacesTable, PlaceTranslationsTable] | None:
+        """Get place with translation by internal ID."""
+        # First, try to get with preferred language
+        result = await self._get_place_by_id_with_specific_language(place_id, language)
+
+        if result:
+            return result
+
+        # Fallback to default language if different from requested
+        if language != fallback_language:
+            result = await self._get_place_by_id_with_specific_language(place_id, fallback_language)
+
+        return result
+
+    async def _get_place_by_id_with_specific_language(
+        self,
+        place_id: int,
+        language: LanguageAlpha2,
+    ) -> tuple[PlacesTable, PlaceTranslationsTable] | None:
+        """Get place with translation by internal ID in specific language."""
+        statement = (
+            select(PlacesTable, PlaceTranslationsTable)
+            .join(PlaceTranslationsTable)
+            .where(
+                PlacesTable.id == place_id,
+                PlaceTranslationsTable.language == language,
+            )
+        )
+        result = await self.session.exec(statement)
+        return result.first()
+
     async def get_places_by_provider_ids(
         self,
         provider_ids: list[str],

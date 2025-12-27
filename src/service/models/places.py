@@ -20,7 +20,8 @@ class Coordinates(BaseModel):
 class SinglePlaceResponse(BaseModel):
     """Response model for a single place that matches frontend Place interface."""
 
-    place_id: str = Field(description="Provider-specific place ID")
+    place_id: int = Field(description="Internal database place ID")
+    provider_id: str = Field(description="Provider-specific place ID")
     provider: str = Field(default="google", description="Place data provider")
     name: str
     category: str

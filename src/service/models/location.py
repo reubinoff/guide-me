@@ -44,7 +44,8 @@ class Address(BaseModel):
 
 
 class PlaceDetails(BaseModel):
-    place_id: str
+    id: int | None = Field(default=None, description="Internal database ID (populated after DB insert)")
+    place_id: str = Field(description="Provider-specific place ID")
     provider: PlaceProvider  # Required: GOOGLE or OSM
     name: str
     category: str
