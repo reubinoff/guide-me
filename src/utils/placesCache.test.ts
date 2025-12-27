@@ -19,6 +19,7 @@ describe('placesCache', () => {
     radius_meters: 500,
     places: [
       {
+        id: 1,
         place_id: 'test-place-1',
         name: 'Test Place',
         category: 'restaurant',
