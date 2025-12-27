@@ -33,3 +33,7 @@ class SinglePlaceResponse(BaseModel):
     vicinity: str
     types: list[str] = Field(default_factory=list)
     thumbnail_url: str
+
+
+class SpeechReadiness(BaseModel):
+    ready: bool
