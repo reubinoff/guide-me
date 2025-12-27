@@ -13,8 +13,10 @@ HEADERS = {"User-Agent": "GuideMe/1.0 (https://github.com/guide-me; contact@guid
 # Default thumbnail width in pixels
 DEFAULT_THUMBNAIL_WIDTH = 300
 
-# Cache TTL: 7 days (content and images don't change often)
-CACHE_TTL = 60 * 60 * 24 * 7
+# Cache configuration from config (read at module load time)
+_cfg = get_config().overpass
+CACHE_TTL = _cfg.wikimedia_cache_ttl_days * 86400  # Convert days to seconds
+CACHE_MAX_SIZE = _cfg.wikimedia_cache_size
 
 # Wikipedia API URL template
 WIKIPEDIA_API_URL = "https://{language}.wikipedia.org/w/api.php"
@@ -84,7 +86,7 @@ class WikimediaService:
             return await self.get_wikipedia_page_thumbnail(fetched_titles[0], language=language, width=width)
         return None
 
-    @alru_cache(ttl=CACHE_TTL, maxsize=200)
+    @alru_cache(ttl=CACHE_TTL, maxsize=CACHE_MAX_SIZE)
     async def get_wikimedia_commons_thumbnail(
         self,
         file_ref: str,
@@ -153,14 +155,14 @@ class WikimediaService:
                             )
                             return thumb_url
 
-        except aiohttp.ClientError as e:
-            logfire.exception("Wikimedia Commons request failed", error=str(e))
-        except Exception as e:
-            logfire.exception("Unexpected error fetching Wikimedia Commons image", error=str(e))
+        except aiohttp.ClientError:
+            logfire.exception("Wikimedia Commons request failed")
+        except Exception:
+            logfire.exception("Unexpected error fetching Wikimedia Commons image")
 
         return None
 
-    @alru_cache(ttl=CACHE_TTL, maxsize=200)
+    @alru_cache(ttl=CACHE_TTL, maxsize=CACHE_MAX_SIZE)
     async def get_wikidata_image(
         self,
         wikidata_id: str,
@@ -224,14 +226,14 @@ class WikimediaService:
                     )
                     return await self.get_wikimedia_commons_thumbnail(f"File:{filename}", width)
 
-        except aiohttp.ClientError as e:
-            logfire.exception("Wikidata request failed", error=str(e))
-        except Exception as e:
-            logfire.exception("Unexpected error fetching Wikidata image", error=str(e))
+        except aiohttp.ClientError:
+            logfire.exception("Wikidata request failed")
+        except Exception:
+            logfire.exception("Unexpected error fetching Wikidata image")
 
         return None
 
-    @alru_cache(ttl=CACHE_TTL, maxsize=200)
+    @alru_cache(ttl=CACHE_TTL, maxsize=CACHE_MAX_SIZE)
     async def get_wikipedia_page_thumbnail(
         self,
         title: str,
@@ -287,16 +289,16 @@ class WikimediaService:
                         )
                         return thumb_url
 
-        except aiohttp.ClientError as e:
-            logfire.exception("Wikipedia request failed", error=str(e))
-        except Exception as e:
-            logfire.exception("Unexpected error fetching Wikipedia thumbnail", error=str(e))
+        except aiohttp.ClientError:
+            logfire.exception("Wikipedia request failed")
+        except Exception:
+            logfire.exception("Unexpected error fetching Wikipedia thumbnail")
 
         return None
 
     # ==================== Content Methods ====================
 
-    @alru_cache(ttl=CACHE_TTL, maxsize=50)
+    @alru_cache(ttl=CACHE_TTL, maxsize=CACHE_MAX_SIZE)
     async def search_titles(self, query: str, language: LanguageAlpha2) -> list[str]:
         """
         Search Wikipedia for page titles matching a query.
@@ -327,14 +329,14 @@ class WikimediaService:
                 logfire.info("Wikipedia search results", results=search_results)
                 return [result["title"] for result in search_results]
 
-        except aiohttp.ClientError as e:
-            logfire.exception("Wikipedia search request failed", error=str(e))
-        except Exception as e:
-            logfire.exception("Unexpected error searching Wikipedia", error=str(e))
+        except aiohttp.ClientError:
+            logfire.exception("Wikipedia search request failed")
+        except Exception:
+            logfire.exception("Unexpected error searching Wikipedia")
 
         return []
 
-    @alru_cache(ttl=CACHE_TTL, maxsize=50)
+    @alru_cache(ttl=CACHE_TTL, maxsize=CACHE_MAX_SIZE)
     async def get_page_content(self, title: str, language: LanguageAlpha2) -> str:
         """
         Get the introductory content of a Wikipedia page.
@@ -377,14 +379,14 @@ class WikimediaService:
                     logfire.info("Wikipedia page content", page_size=page_size, title=title)
                     return page.get("extract", "")
 
-        except aiohttp.ClientError as e:
-            logfire.exception("Wikipedia content request failed", error=str(e))
-        except Exception as e:
-            logfire.exception("Unexpected error fetching Wikipedia content", error=str(e))
+        except aiohttp.ClientError:
+            logfire.exception("Wikipedia content request failed")
+        except Exception:
+            logfire.exception("Unexpected error fetching Wikipedia content")
 
         return ""
 
-    @alru_cache(ttl=CACHE_TTL, maxsize=50)
+    @alru_cache(ttl=CACHE_TTL, maxsize=CACHE_MAX_SIZE)
     async def get_page_content_feeling_lucky(self, query: str, language: LanguageAlpha2) -> str | None:
         """
         Search Wikipedia and return the content of the first matching page.

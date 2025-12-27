@@ -7,10 +7,9 @@ Tests the OverpassService and OverpassClient for fetching places from OpenStreet
 import pytest
 from aioresponses import aioresponses
 
-from service.models.location import PlaceProvider
 from service.logic.places.overpass_client import OverpassClient
 from service.logic.places.overpass_service import OverpassService
-from service.models.location import Coordinates
+from service.models.location import Coordinates, PlaceProvider
 
 
 @pytest.fixture

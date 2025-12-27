@@ -193,6 +193,16 @@ class OverpassConfig(BaseSettings):
         description="Distance threshold in meters to consider places as duplicates",
     )
 
+    # Wikimedia cache settings
+    wikimedia_cache_size: int = Field(
+        1000,
+        description="Maximum number of items to cache for Wikimedia API responses",
+    )
+    wikimedia_cache_ttl_days: int = Field(
+        7,
+        description="Cache TTL in days for Wikimedia content (images and Wikipedia data)",
+    )
+
     # OSM types to query - mapped to tourist/historic places
     included_types: list[str] = Field(
         default=[

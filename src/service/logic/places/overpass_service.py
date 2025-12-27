@@ -143,8 +143,13 @@ class OverpassService(BasePlacesProvider):
         if not thumbnail_url and name:
             thumbnail_url = await self._search_wikipedia_thumbnail(name, language)
 
+        # Check if we should skip places without thumbnails
         if not thumbnail_url:
-            # image not found so also wikipedia DATA won't be useful
+            logfire.debug(
+                "Skipping OSM place without thumbnail",
+                name=name,
+                osm_id=osm_id,
+            )
             return None
 
         return PlaceDetails(

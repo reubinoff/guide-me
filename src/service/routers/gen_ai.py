@@ -6,6 +6,7 @@ from fastapi import APIRouter, BackgroundTasks, Depends, Path, Response, status
 from fastapi.responses import StreamingResponse
 from pydantic_extra_types.language_code import LanguageAlpha2
 
+from service.config import get_config
 from service.db.service_dal import ServiceDAL, service_dal_depends
 from service.db.tables.place_translations import PlaceTranslationsTable
 from service.db.tables.places import PlacesTable
@@ -27,7 +28,15 @@ async def _get_place_with_translation(
     language: LanguageAlpha2,
     service_dal: ServiceDAL,
 ) -> tuple[PlacesTable, PlaceTranslationsTable]:
-    """Get place with translation by internal ID."""
+    """
+    Get place with translation by internal ID.
+
+    Implements fallback chain:
+    1. Try requested language
+    2. Try English as universal fallback
+    3. Try default configured language
+    """
+    # The DAL method already tries requested language then default language
     place_with_translation = await service_dal.places_dal.get_place_with_translation_by_id(
         place_id,
         language,
@@ -41,12 +50,35 @@ async def _get_place_with_translation(
     if place is None:
         raise PlaceNotFoundError(str(place_id))
 
-    # Place exists but no translation available
-    # Get any existing translation as fallback
+    # Place exists but no translation for requested language or default
+    # Try English as a universal fallback (if not already tried)
+    english_lang = LanguageAlpha2("en")
+    default_lang = get_config().google_maps.default_language
+
+    if english_lang not in (language, default_lang):
+        logfire.info(
+            "Trying English fallback for translation",
+            place_id=place_id,
+            requested_language=str(language),
+        )
+        result = await service_dal.places_dal.get_place_with_translation_by_id(
+            place_id,
+            english_lang,
+            fallback_language=english_lang,  # Don't cascade to default again
+        )
+        if result is not None:
+            logfire.info(
+                "Using English fallback translation",
+                place_id=place_id,
+                requested_language=str(language),
+            )
+            return result
+
+    # No translation available in any fallback language
     logfire.warn(
-        "Place exists but no translation found for language",
+        "Place exists but no translation found in any fallback language",
         place_id=place_id,
-        language=str(language),
+        requested_language=str(language),
     )
     raise PlaceNotFoundError(str(place_id))
 
