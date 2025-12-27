@@ -1,6 +1,5 @@
 from typing import TYPE_CHECKING
 
-from sqlalchemy import String
 from sqlmodel import Field, Relationship, UniqueConstraint
 
 from service.models.location import LatitudeType, LongitudeType, PlaceProvider
@@ -16,19 +15,11 @@ class PlacesTable(AuditHistoryBaseTable, table=True):
     __table_args__ = (UniqueConstraint("provider_id", "provider", name="uq_places_provider_id_provider"),)
 
     id: int = Field(primary_key=True)
-    provider_id: str = Field(
-        nullable=False,
-        description="Provider-specific place ID (Google place ID or OSM node/way ID)",
-        index=True,
-    )
-    provider: PlaceProvider = Field(
-        default=PlaceProvider.GOOGLE,
-        sa_type=String,
-        description="Place data provider (google or osm)",
-    )
-    latitude: LatitudeType = Field(nullable=False, description="Latitude")
-    longitude: LongitudeType = Field(nullable=False, description="Longitude")
-    thumbnail_url: str | None = Field(nullable=True, description="Thumbnail URL")
+    provider_id: str = Field(nullable=False, index=True)
+    provider: PlaceProvider = Field(nullable=False)
+    latitude: LatitudeType = Field(nullable=False)
+    longitude: LongitudeType = Field(nullable=False)
+    thumbnail_url: str | None = Field(nullable=True)
 
     translations: list["PlaceTranslationsTable"] = Relationship(
         back_populates="place",

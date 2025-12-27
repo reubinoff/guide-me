@@ -217,7 +217,7 @@ def sample_place_details() -> PlaceDetails:
     unique_id = str(uuid.uuid4())[:8]
     return PlaceDetails(
         place_id=f"google_place_{unique_id}",
-        provider=PlaceProvider.GOOGLE.value,
+        provider=PlaceProvider.GOOGLE,
         name=f"Test Place {unique_id}",
         address=f"123 Test St, Test City {unique_id}",
         coordinates=Coordinates(latitude=48.208493, longitude=16.373077),
@@ -236,7 +236,7 @@ def sample_place_details_en() -> PlaceDetails:
     """Sample place details in English."""
     return PlaceDetails(
         place_id="ChIJ_test_place_123",
-        provider=PlaceProvider.GOOGLE.value,
+        provider=PlaceProvider.GOOGLE,
         name="Test Restaurant",
         address="123 Test Street, Vienna, Austria",
         coordinates=Coordinates(latitude=48.208493, longitude=16.373077),
@@ -253,7 +253,7 @@ def sample_place_details_he() -> PlaceDetails:
     """Same place details in Hebrew."""
     return PlaceDetails(
         place_id="ChIJ_test_place_123",  # Same place ID
-        provider=PlaceProvider.GOOGLE.value,
+        provider=PlaceProvider.GOOGLE,
         name="מסעדת בדיקה",
         address="רחוב בדיקה 123, וינה, אוסטריה",
         coordinates=Coordinates(latitude=48.208493, longitude=16.373077),

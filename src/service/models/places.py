@@ -1,5 +1,7 @@
 from pydantic import BaseModel, Field
 
+from service.models.location import PlaceProvider
+
 
 class PlaceResponse(BaseModel):
     place_id: int
@@ -22,7 +24,7 @@ class SinglePlaceResponse(BaseModel):
 
     place_id: int = Field(description="Internal database place ID")
     provider_id: str = Field(description="Provider-specific place ID")
-    provider: str = Field(default="google", description="Place data provider")
+    provider: PlaceProvider = Field(default=PlaceProvider.GOOGLE, description="Place data provider")
     name: str
     category: str
     coordinates: Coordinates

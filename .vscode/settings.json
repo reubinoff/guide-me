@@ -1,8 +1,5 @@
 {
-    "python.testing.pytestArgs": [
-        "tests",
-        "-vv"
-    ],
-    "python.testing.unittestEnabled": false,
-    "python.testing.pytestEnabled": true
+  "python.testing.pytestArgs": ["tests", "-vv", "-s"],
+  "python.testing.unittestEnabled": false,
+  "python.testing.pytestEnabled": true
 }
