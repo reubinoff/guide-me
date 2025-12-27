@@ -74,14 +74,59 @@ def overpass_result_data() -> dict:
 
 @pytest.fixture
 def mock_overpass_api(overpass_result_data: dict):
-    """Mock Overpass API endpoint."""
+    """Mock Overpass API endpoint and related services."""
+    import re
+
     with aioresponses() as m:
+        # Mock Overpass API
         m.post(
             "https://overpass-api.de/api/interpreter",
             payload=overpass_result_data,
             status=200,
             repeat=True,
         )
+
+        # Mock Nominatim API (used for reverse geocoding) - match any query params
+        m.get(
+            re.compile(r"https://nominatim\.openstreetmap\.org/reverse.*"),
+            payload={
+                "address": {"road": "Test Street", "city": "Vienna", "country": "Austria"},
+                "display_name": "Test Street, Vienna, Austria",
+            },
+            status=200,
+            repeat=True,
+        )
+
+        # Mock Wikipedia search API (list=search)
+        m.get(
+            re.compile(r"https://[a-z]+\.wikipedia\.org/w/api\.php\?.*list=search.*"),
+            payload={"query": {"search": [{"title": "Test Place", "pageid": 12345}]}},
+            status=200,
+            repeat=True,
+        )
+
+        # Mock Wikipedia page images API (prop=pageimages)
+        m.get(
+            re.compile(r"https://[a-z]+\.wikipedia\.org/w/api\.php\?.*prop=pageimages.*"),
+            payload={
+                "query": {
+                    "pages": {
+                        "12345": {
+                            "pageid": 12345,
+                            "title": "Test Place",
+                            "thumbnail": {
+                                "source": "https://upload.wikimedia.org/wikipedia/commons/thumb/test.jpg",
+                                "width": 320,
+                                "height": 240,
+                            },
+                        }
+                    }
+                }
+            },
+            status=200,
+            repeat=True,
+        )
+
         yield m
 
 
@@ -254,7 +299,7 @@ class TestOverpassService:
             },
         }
 
-        place = await overpass_service._parse_element(element, test_coordinates)
+        place = await overpass_service._parse_element(element, test_coordinates, language="en")
 
         assert place is not None
         assert "tourism=museum" in place.types
@@ -277,7 +322,7 @@ class TestOverpassService:
             },
         }
 
-        place = await overpass_service._parse_element(element, test_coordinates)
+        place = await overpass_service._parse_element(element, test_coordinates, language="en")
 
         assert place is not None
         assert place.coordinates.latitude == 48.210
