@@ -27,6 +27,16 @@ def drop_tables(
     if base_table is None:
         base_table = SQLModel
     base_table.metadata.drop_all(bind=db_engine)
+    _clear_async_engine_caches()
+
+
+def _clear_async_engine_caches() -> None:
+    """Clear all async engine caches to avoid stale type OID references."""
+    if "async" in _engines:
+        async_engine = _engines.pop("async")
+        async_engine.dispose()
+    _get_async_db_engine_cached.cache_clear()
+    _get_async_session_maker_cached.cache_clear()
 
 
 def init_tables(
