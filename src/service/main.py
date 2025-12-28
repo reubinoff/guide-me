@@ -1,7 +1,7 @@
 from collections.abc import AsyncGenerator
 from contextlib import asynccontextmanager
 
-from fastapi import FastAPI
+from fastapi import FastAPI, Response
 from fastapi.middleware.cors import CORSMiddleware
 
 from service.config import get_config
@@ -39,6 +39,13 @@ app = FastAPI(
     version="0.1.0",
     lifespan=lifespan,
 )
+
+
+@app.get("/robots.txt", response_class=Response)
+async def robots_txt() -> Response:
+    content = "User-agent: *\nDisallow: /\n"
+    return Response(content=content, media_type="text/plain")
+
 
 # Configure CORS
 config = get_config()
