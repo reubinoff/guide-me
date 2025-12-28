@@ -92,7 +92,6 @@ class OverpassClient:
     ) -> list[dict[str, Any]]:
         """
         Search for nearby places using Overpass API.
-
         """
         if types is None:
             types = self.cfg.included_types

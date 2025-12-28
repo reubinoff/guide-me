@@ -18,9 +18,6 @@ LOW_QUALITY_RATING_THRESHOLD = 3.0
 class PlacesService:
     """
     Unified service that orchestrates multiple places providers.
-
-    Fetches places from both Google Maps and Overpass (OSM) APIs,
-    deduplicates results, and returns a merged NearbySearchResult.
     """
 
     def __init__(self) -> None:
