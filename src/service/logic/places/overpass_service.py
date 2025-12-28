@@ -87,6 +87,7 @@ class OverpassService(BasePlacesProvider):
         self, element: dict[str, Any], query_coords: Coordinates, language: LanguageAlpha2
     ) -> PlaceDetails | None:
         """Parse an OSM element into PlaceDetails."""
+        logfire.info("Parsing OSM element", element=element)
         tags = element.get("tags", {})
 
         # Get name - required field
@@ -129,15 +130,20 @@ class OverpassService(BasePlacesProvider):
         # Build address from OSM tags
         address = self._build_address(tags)
 
-        # Fallback: reverse geocode if no address found
-        if not address:
-            address = await self.nominatim_service.reverse_geocode(lat, lon) or ""
-
         # OSM ID as place_id (prefixed to avoid collision with Google IDs)
         osm_id = f"osm_{element.get('type', 'node')}_{element.get('id', '')}"
 
-        # Try to get thumbnail from OSM tags (wikimedia_commons, wikidata, etc.)
-        thumbnail_url = await self.wikimedia_service.get_thumbnail_from_osm_tags(tags)
+        # Run independent async operations in parallel:
+        # - Reverse geocode (only if no address from tags)
+        # - Get thumbnail from OSM tags
+        reverse_geocode_task = self.nominatim_service.reverse_geocode(lat, lon) if not address else asyncio.sleep(0)
+        thumbnail_task = self.wikimedia_service.get_thumbnail_from_osm_tags(tags, language=language)
+
+        geocode_result, thumbnail_url = await asyncio.gather(reverse_geocode_task, thumbnail_task)
+
+        # Use geocode result if no address from tags
+        if not address and geocode_result:
+            address = geocode_result
 
         # Fallback: search Wikipedia by place name if no thumbnail found
         if not thumbnail_url and name:

@@ -65,12 +65,12 @@ class OverpassClient:
             # Parse "key=value" format
             if "=" in osm_type:
                 key, value = osm_type.split("=", 1)
-                type_queries.append(f'node["{key}"="{value}"](around:{radius},{lat},{lon});')
-                type_queries.append(f'way["{key}"="{value}"](around:{radius},{lat},{lon});')
+                type_queries.append(f'node["{key}"="{value}"]["name"](around:{radius},{lat},{lon});')
+                type_queries.append(f'way["{key}"="{value}"]["name"](around:{radius},{lat},{lon});')
             else:
                 # Handle key-only queries
-                type_queries.append(f'node["{osm_type}"](around:{radius},{lat},{lon});')
-                type_queries.append(f'way["{osm_type}"](around:{radius},{lat},{lon});')
+                type_queries.append(f'node["{osm_type}"]["name"](around:{radius},{lat},{lon});')
+                type_queries.append(f'way["{osm_type}"]["name"](around:{radius},{lat},{lon});')
 
         union_query = "\n  ".join(type_queries)
 
