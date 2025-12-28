@@ -18,6 +18,6 @@ health_router = APIRouter(
 )
 
 
-@health_router.get("", response_model=HealthCheckResponse)
+@health_router.get("", response_model=HealthCheckResponse, include_in_schema=False)
 def health_check() -> HealthCheckResponse:
     return HealthCheckResponse()
