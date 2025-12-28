@@ -41,7 +41,7 @@ app = FastAPI(
 )
 
 
-@app.get("/robots.txt", response_class=Response)
+@app.get("/robots.txt", response_class=Response, include_in_schema=False)
 async def robots_txt() -> Response:
     content = "User-agent: *\nDisallow: /\n"
     return Response(content=content, media_type="text/plain")
