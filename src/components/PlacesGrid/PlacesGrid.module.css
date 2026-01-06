@@ -15,62 +15,6 @@
   flex-direction: column;
 }
 
-/* Sticky wrapper for the back button - Instagram style */
-.backButtonWrapper {
-  position: sticky;
-  top: 0;
-  z-index: 10;
-  padding: 8px 0 12px 0;
-  margin: 0 -20px;
-  padding-left: 20px;
-  padding-right: 20px;
-  background: linear-gradient(
-    to bottom,
-    var(--color-bg-elevated) 0%,
-    var(--color-bg-elevated) 60%,
-    transparent 100%
-  );
-}
-
-.backButton {
-  display: inline-flex;
-  align-items: center;
-  gap: 6px;
-  padding: 8px 14px;
-  background: rgba(0, 0, 0, 0.5);
-  backdrop-filter: blur(12px);
-  border: 1px solid rgba(255, 255, 255, 0.15);
-  border-radius: 20px;
-  color: var(--color-text-primary);
-  font-size: 0.85rem;
-  font-weight: 500;
-  cursor: pointer;
-  transition: all 0.2s ease;
-}
-
-.backButton:hover {
-  background: rgba(255, 255, 255, 0.12);
-  border-color: var(--glass-border-light);
-}
-
-.backButton:focus-visible {
-  outline: 2px solid var(--color-primary);
-  outline-offset: 2px;
-}
-
-/* RTL Support */
-:global(html[dir="rtl"]) .backButtonWrapper {
-  text-align: right;
-}
-
-:global(html[dir="rtl"]) .backButton {
-  flex-direction: row-reverse;
-}
-
-:global(html[dir="rtl"]) .backButton svg {
-  transform: scaleX(-1);
-}
-
 /* Responsive adjustments */
 @media (min-width: 480px) {
   .grid {

@@ -1,6 +1,4 @@
 import { motion, AnimatePresence } from 'framer-motion'
-import { useTranslation } from 'react-i18next'
-import { ArrowLeft } from 'lucide-react'
 import type { Place, PlaceDetails } from '../../types'
 import { PlaceTile } from '../PlaceTile'
 import { PlaceCard } from '../PlaceCard'
@@ -27,8 +25,6 @@ export function PlacesGrid({
   onWiki,
   onMaps,
 }: PlacesGridProps) {
-  const { t } = useTranslation()
-
   return (
     <div className={styles.container}>
       <AnimatePresence mode="wait">
@@ -41,24 +37,7 @@ export function PlacesGrid({
             exit={{ opacity: 0, x: -20 }}
             transition={{ duration: 0.25, ease: 'easeOut' }}
           >
-            {/* Sticky back button wrapper - Instagram style */}
-            <div className={styles.backButtonWrapper}>
-              <motion.button
-                className={styles.backButton}
-                onClick={onBack}
-                initial={{ opacity: 0, x: -10 }}
-                animate={{ opacity: 1, x: 0 }}
-                transition={{ delay: 0.1 }}
-                whileHover={{ scale: 1.05 }}
-                whileTap={{ scale: 0.95 }}
-                aria-label={t('common.back')}
-              >
-                <ArrowLeft size={20} />
-                <span>{t('common.back')}</span>
-              </motion.button>
-            </div>
-
-            {/* Place detail card */}
+            {/* Place detail card - back button is now inside the card */}
             <PlaceCard
               place={selectedPlace}
               index={0}

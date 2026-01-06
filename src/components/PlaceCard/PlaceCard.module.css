@@ -96,6 +96,48 @@
   );
 }
 
+/* Back button on hero image - Instagram style */
+.heroBackButton {
+  position: absolute;
+  top: 12px;
+  left: 12px;
+  z-index: 5;
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  padding: 8px 14px;
+  background: rgba(0, 0, 0, 0.5);
+  backdrop-filter: blur(12px);
+  border: 1px solid rgba(255, 255, 255, 0.15);
+  border-radius: 20px;
+  color: var(--color-text-primary);
+  font-size: 0.85rem;
+  font-weight: 500;
+  cursor: pointer;
+  transition: all 0.2s ease;
+}
+
+.heroBackButton:hover {
+  background: rgba(0, 0, 0, 0.7);
+  border-color: rgba(255, 255, 255, 0.25);
+}
+
+.heroBackButton:focus-visible {
+  outline: 2px solid var(--color-primary);
+  outline-offset: 2px;
+}
+
+/* RTL support for hero back button */
+:global(html[dir="rtl"]) .heroBackButton {
+  left: auto;
+  right: 12px;
+  flex-direction: row-reverse;
+}
+
+:global(html[dir="rtl"]) .heroBackButton svg {
+  transform: scaleX(-1);
+}
+
 .heroBadges {
   position: absolute;
   bottom: 12px;
