@@ -13,7 +13,23 @@
 .detailView {
   display: flex;
   flex-direction: column;
-  gap: 12px;
+}
+
+/* Sticky wrapper for the back button - Instagram style */
+.backButtonWrapper {
+  position: sticky;
+  top: 0;
+  z-index: 10;
+  padding: 8px 0 12px 0;
+  margin: 0 -20px;
+  padding-left: 20px;
+  padding-right: 20px;
+  background: linear-gradient(
+    to bottom,
+    var(--color-bg-elevated) 0%,
+    var(--color-bg-elevated) 60%,
+    transparent 100%
+  );
 }
 
 .backButton {
@@ -21,17 +37,15 @@
   align-items: center;
   gap: 6px;
   padding: 8px 14px;
-  background: rgba(255, 255, 255, 0.08);
-  backdrop-filter: blur(8px);
-  border: 1px solid var(--glass-border);
+  background: rgba(0, 0, 0, 0.5);
+  backdrop-filter: blur(12px);
+  border: 1px solid rgba(255, 255, 255, 0.15);
   border-radius: 20px;
   color: var(--color-text-primary);
   font-size: 0.85rem;
   font-weight: 500;
   cursor: pointer;
   transition: all 0.2s ease;
-  align-self: flex-start;
-  margin-bottom: 4px;
 }
 
 .backButton:hover {
@@ -45,6 +59,10 @@
 }
 
 /* RTL Support */
+:global(html[dir="rtl"]) .backButtonWrapper {
+  text-align: right;
+}
+
 :global(html[dir="rtl"]) .backButton {
   flex-direction: row-reverse;
 }

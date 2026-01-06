@@ -41,20 +41,22 @@ export function PlacesGrid({
             exit={{ opacity: 0, x: -20 }}
             transition={{ duration: 0.25, ease: 'easeOut' }}
           >
-            {/* Back button */}
-            <motion.button
-              className={styles.backButton}
-              onClick={onBack}
-              initial={{ opacity: 0, x: -10 }}
-              animate={{ opacity: 1, x: 0 }}
-              transition={{ delay: 0.1 }}
-              whileHover={{ scale: 1.05 }}
-              whileTap={{ scale: 0.95 }}
-              aria-label={t('common.back')}
-            >
-              <ArrowLeft size={20} />
-              <span>{t('common.back')}</span>
-            </motion.button>
+            {/* Sticky back button wrapper - Instagram style */}
+            <div className={styles.backButtonWrapper}>
+              <motion.button
+                className={styles.backButton}
+                onClick={onBack}
+                initial={{ opacity: 0, x: -10 }}
+                animate={{ opacity: 1, x: 0 }}
+                transition={{ delay: 0.1 }}
+                whileHover={{ scale: 1.05 }}
+                whileTap={{ scale: 0.95 }}
+                aria-label={t('common.back')}
+              >
+                <ArrowLeft size={20} />
+                <span>{t('common.back')}</span>
+              </motion.button>
+            </div>
 
             {/* Place detail card */}
             <PlaceCard
