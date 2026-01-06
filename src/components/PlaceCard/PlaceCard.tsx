@@ -1,6 +1,6 @@
 import { motion, AnimatePresence } from 'framer-motion'
 import { useTranslation } from 'react-i18next'
-import { Navigation, Pin, Sparkles, Play, Pause, Square, Share2, ArrowLeft } from 'lucide-react'
+import { Navigation, Pin, Sparkles, Play, Pause, Square, Share2 } from 'lucide-react'
 import ReactMarkdown from 'react-markdown'
 import { useState, useEffect, useRef, useCallback } from 'react'
 import type { Place, PlaceDetails } from '../../types'
@@ -330,22 +330,6 @@ export function PlaceCard({
             className={styles.heroImage}
           />
           <div className={styles.heroGradient} />
-
-          {/* Back button on hero - Instagram style */}
-          <motion.button
-            className={styles.heroBackButton}
-            onClick={onCollapse}
-            initial={{ opacity: 0, x: -10 }}
-            animate={{ opacity: 1, x: 0 }}
-            transition={{ delay: 0.1 }}
-            whileHover={{ scale: 1.05 }}
-            whileTap={{ scale: 0.95 }}
-            aria-label={t('common.back')}
-          >
-            <ArrowLeft size={20} />
-            <span>{t('common.back')}</span>
-          </motion.button>
-
           <div className={styles.heroBadges}>
             {rating && (
               <span className={styles.heroRatingBadge}>
