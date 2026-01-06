@@ -1,12 +1,10 @@
 .card {
   position: relative;
-  list-style: none;
   background: rgba(22, 27, 34, 0.4);
   backdrop-filter: blur(24px);
   border: 1px solid var(--glass-border);
   border-radius: 16px;
   overflow: hidden;
-  margin-bottom: 12px;
   box-shadow: 0 8px 32px rgba(0, 0, 0, 0.3);
   transition: transform 0.3s cubic-bezier(0.4, 0, 0.2, 1),
               box-shadow 0.3s cubic-bezier(0.4, 0, 0.2, 1),
@@ -14,7 +12,6 @@
 }
 
 .card:hover {
-  transform: translateY(-2px);
   box-shadow: 0 12px 40px rgba(0, 0, 0, 0.4);
   border-color: var(--glass-border-light);
 }
@@ -72,6 +69,82 @@
   border: 2px solid var(--color-bg-elevated);
   box-shadow: 0 2px 8px rgba(0, 0, 0, 0.3);
   white-space: nowrap;
+}
+
+/* Hero image section for expanded detail view */
+.heroSection {
+  position: relative;
+  width: 100%;
+  aspect-ratio: 16 / 9;
+  overflow: hidden;
+}
+
+.heroImage {
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+}
+
+.heroGradient {
+  position: absolute;
+  inset: 0;
+  background: linear-gradient(
+    to top,
+    rgba(22, 27, 34, 0.9) 0%,
+    rgba(22, 27, 34, 0.4) 40%,
+    transparent 100%
+  );
+}
+
+.heroBadges {
+  position: absolute;
+  bottom: 12px;
+  left: 12px;
+  right: 12px;
+  display: flex;
+  align-items: center;
+  gap: 8px;
+}
+
+.heroRatingBadge {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  background: rgba(0, 0, 0, 0.6);
+  backdrop-filter: blur(8px);
+  color: #FFB84D;
+  font-size: 0.8rem;
+  font-weight: 600;
+  padding: 4px 10px;
+  border-radius: 12px;
+  font-variant-numeric: tabular-nums;
+}
+
+.heroDistanceBadge {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  background: rgba(0, 0, 0, 0.6);
+  backdrop-filter: blur(8px);
+  font-family: 'Inter Variable', sans-serif;
+  font-size: 0.75rem;
+  font-weight: 600;
+  font-variant-numeric: tabular-nums;
+  padding: 4px 10px;
+  border-radius: 12px;
+}
+
+/* Main content expanded state */
+.mainContentExpanded {
+  padding: 12px 14px;
+}
+
+.mainContentExpanded .info {
+  flex: 1;
+}
+
+.mainContentExpanded .name {
+  font-size: 1.1rem;
 }
 
 /* Info section */
@@ -219,28 +292,6 @@
   filter: invert(57%) sepia(51%) saturate(1662%) hue-rotate(232deg) brightness(92%) contrast(90%);
 }
 
-/* Collapse button */
-.collapseButton {
-  display: flex;
-  align-items: center;
-  justify-content: center;
-  width: 28px;
-  height: 28px;
-  padding: 0;
-  background: rgba(255, 255, 255, 0.1);
-  border: 1px solid var(--glass-border-light);
-  border-radius: 50%;
-  cursor: pointer;
-  color: var(--color-text-secondary);
-  transition: all 0.2s ease;
-  flex-shrink: 0;
-  order: 3;
-}
-
-.collapseButton:hover {
-  background: rgba(255, 255, 255, 0.15);
-  color: var(--color-text-primary);
-}
 
 /* Details section */
 .detailsSection {
@@ -758,8 +809,17 @@
   text-align: right;
 }
 
-:global(html[dir="rtl"]) .collapseButton {
-  order: 1;
+/* RTL support for hero badges */
+:global(html[dir="rtl"]) .heroBadges {
+  flex-direction: row-reverse;
+}
+
+:global(html[dir="rtl"]) .heroRatingBadge {
+  flex-direction: row-reverse;
+}
+
+:global(html[dir="rtl"]) .heroDistanceBadge {
+  flex-direction: row-reverse;
 }
 
 /* Reverse rating badge star position for RTL */

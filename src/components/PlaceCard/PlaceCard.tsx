@@ -1,6 +1,6 @@
 import { motion, AnimatePresence } from 'framer-motion'
 import { useTranslation } from 'react-i18next'
-import { Navigation, Pin, Sparkles, ChevronUp, Play, Pause, Square, Share2 } from 'lucide-react'
+import { Navigation, Pin, Sparkles, Play, Pause, Square, Share2 } from 'lucide-react'
 import ReactMarkdown from 'react-markdown'
 import { useState, useEffect, useRef, useCallback } from 'react'
 import type { Place, PlaceDetails } from '../../types'
@@ -232,12 +232,12 @@ export function PlaceCard({
 
     // Calculate interpolation factor between the two stops
     const range = upper[0] - lower[0]
-    const t = range > 0 ? (ratio - lower[0]) / range : 0
+    const interpolation = range > 0 ? (ratio - lower[0]) / range : 0
 
     // Interpolate RGB values
-    const r = Math.round(lower[1] + (upper[1] - lower[1]) * t)
-    const g = Math.round(lower[2] + (upper[2] - lower[2]) * t)
-    const b = Math.round(lower[3] + (upper[3] - lower[3]) * t)
+    const r = Math.round(lower[1] + (upper[1] - lower[1]) * interpolation)
+    const g = Math.round(lower[2] + (upper[2] - lower[2]) * interpolation)
+    const b = Math.round(lower[3] + (upper[3] - lower[3]) * interpolation)
 
     return `rgb(${r}, ${g}, ${b})`
   }
@@ -291,11 +291,6 @@ export function PlaceCard({
     }
   }
 
-  const handleCollapse = (e: React.MouseEvent) => {
-    e.stopPropagation()
-    onCollapse?.()
-  }
-
   const handleContentClick = () => {
     // Skip reveal animation when user clicks on the content
     if (isRevealing) {
@@ -308,55 +303,71 @@ export function PlaceCard({
   const distanceColor = getDistanceColor(place.distance_meters, radiusMeters)
 
   return (
-    <motion.li
+    <motion.div
       className={`${styles.card} ${isExpanded ? styles.expanded : ''}`}
       initial={{ opacity: 0, y: 20 }}
       animate={{ opacity: 1, y: 0 }}
       transition={{
         duration: 0.4,
-        delay: 0.2 + index * 0.08,
+        delay: 0.1 + index * 0.05,
         ease: [0.25, 0.46, 0.45, 0.94], // easeOutQuad
       }}
     >
       {/* Noise texture overlay */}
       <div className={styles.noiseOverlay} aria-hidden="true" />
 
-      {/* Main content */}
-      <div className={styles.mainContent}>
-        {/* Thumbnail */}
-        <div className={styles.thumbnailWrapper}>
+      {/* Hero image section - shown when expanded */}
+      {isExpanded && (
+        <motion.div
+          className={styles.heroSection}
+          initial={{ opacity: 0 }}
+          animate={{ opacity: 1 }}
+          transition={{ duration: 0.3 }}
+        >
           <img
             src={place.thumbnail_url}
             alt={place.name}
-            className={styles.thumbnail}
-            loading="lazy"
+            className={styles.heroImage}
           />
-          {/* Distance badge */}
-          <span className={styles.distanceBadge} style={{ color: distanceColor }}>
-            <Pin size={10} />
-            {distance}
-          </span>
-        </div>
+          <div className={styles.heroGradient} />
+          <div className={styles.heroBadges}>
+            {rating && (
+              <span className={styles.heroRatingBadge}>
+                <span className={styles.ratingStar}>★</span>
+                <span>{rating}</span>
+              </span>
+            )}
+            <span className={styles.heroDistanceBadge} style={{ color: distanceColor }}>
+              <Pin size={12} />
+              {distance}
+            </span>
+          </div>
+        </motion.div>
+      )}
+
+      {/* Main content - compact header when expanded, full when collapsed */}
+      <div className={`${styles.mainContent} ${isExpanded ? styles.mainContentExpanded : ''}`}>
+        {/* Thumbnail - only show when NOT expanded */}
+        {!isExpanded && (
+          <div className={styles.thumbnailWrapper}>
+            <img
+              src={place.thumbnail_url}
+              alt={place.name}
+              className={styles.thumbnail}
+              loading="lazy"
+            />
+            {/* Distance badge */}
+            <span className={styles.distanceBadge} style={{ color: distanceColor }}>
+              <Pin size={10} />
+              {distance}
+            </span>
+          </div>
+        )}
 
         {/* Info section */}
         <div className={styles.info}>
           <h3 className={styles.name}>{place.name}</h3>
         </div>
-
-        {/* Collapse button when expanded */}
-        {isExpanded && (
-          <motion.button
-            className={styles.collapseButton}
-            onClick={handleCollapse}
-            initial={{ opacity: 0, scale: 0.8 }}
-            animate={{ opacity: 1, scale: 1 }}
-            whileHover={{ scale: 1.1 }}
-            whileTap={{ scale: 0.9 }}
-            aria-label={t('placeCard.collapseDetails')}
-          >
-            <ChevronUp size={18} />
-          </motion.button>
-        )}
       </div>
 
       {/* AI Details Section */}
@@ -402,11 +413,11 @@ export function PlaceCard({
                     <div className={styles.playerContent}>
                       {/* Equalizer Bars */}
                       <div className={`${styles.equalizer} ${speechStatus !== 'playing' ? styles.equalizerPaused : ''}`}>
-                        {Array.from({ length: 12 }).map((_, index) => (
+                        {Array.from({ length: 12 }).map((_, idx) => (
                           <div
-                            key={index}
+                            key={idx}
                             className={`${styles.eqBar} ${speechStatus !== 'playing' ? styles.eqBarPaused : ''}`}
-                            style={{ animationDelay: `${index * 0.05}s` }}
+                            style={{ animationDelay: `${idx * 0.05}s` }}
                           />
                         ))}
                       </div>
@@ -514,7 +525,7 @@ export function PlaceCard({
       <div className={styles.bottomRow}>
         <div className={styles.actionsRow}>
           <div className={styles.leftActions}>
-            {rating && (
+            {!isExpanded && rating && (
               <span className={styles.ratingBadge}>
                 <span className={styles.ratingStar}>★</span>
                 <span>{rating}</span>
@@ -531,15 +542,17 @@ export function PlaceCard({
             </motion.button>
           </div>
           <div className={styles.actions}>
-            <motion.button
-              className={`${styles.iconButton} ${styles.aiButton} ${isExpanded ? styles.active : ''}`}
-              onClick={handleGenAI}
-              aria-label={isExpanded ? t('placeCard.closeAiDetails') : t('placeCard.askAi')}
-              whileHover={{ scale: 1.15 }}
-              whileTap={{ scale: 0.9 }}
-            >
-              <img src={GenAIIcon} alt="" className={styles.svgIcon} />
-            </motion.button>
+            {!isExpanded && (
+              <motion.button
+                className={`${styles.iconButton} ${styles.aiButton}`}
+                onClick={handleGenAI}
+                aria-label={t('placeCard.askAi')}
+                whileHover={{ scale: 1.15 }}
+                whileTap={{ scale: 0.9 }}
+              >
+                <img src={GenAIIcon} alt="" className={styles.svgIcon} />
+              </motion.button>
+            )}
 
             <motion.button
               className={`${styles.iconButton} ${styles.wikiButton}`}
@@ -563,6 +576,6 @@ export function PlaceCard({
           </div>
         </div>
       </div>
-    </motion.li>
+    </motion.div>
   )
 }

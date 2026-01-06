@@ -29,15 +29,6 @@
   pointer-events: auto;
 }
 
-/* Places list inside bottom sheet */
-.placesList {
-  list-style: none;
-  padding: 0;
-  margin: 0;
-  display: flex;
-  flex-direction: column;
-  gap: 0;
-}
 
 /* Slider container at bottom */
 .sliderContainer {

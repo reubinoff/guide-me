@@ -1,7 +1,7 @@
 import { useCallback, useEffect, useState } from 'react'
 import { useTranslation } from 'react-i18next'
 import { motion, AnimatePresence } from 'framer-motion'
-import { Alert, BottomSheet, GuideButton, HamburgerButton, MapBackground, MenuSidebar, PlaceCard, RadiusSlider } from '../../components'
+import { Alert, BottomSheet, GuideButton, HamburgerButton, MapBackground, MenuSidebar, PlacesGrid, RadiusSlider } from '../../components'
 import { useAuth, useLanguage, usePlaces, usePlaceDetails } from '../../hooks'
 import { type RecentPlace, generatePlaceSpeech, getPlaceById } from '../../api'
 import type { Place, PlacesResponse } from '../../types'
@@ -26,8 +26,8 @@ export function HomePage() {
   // Selected recent place state (when user clicks on a recent place from the menu)
   const [selectedRecentPlace, setSelectedRecentPlace] = useState<PlacesResponse | null>(null)
 
-  // GenAI expanded state - now uses internal database ID (number)
-  const [expandedPlaceId, setExpandedPlaceId] = useState<number | null>(null)
+  // Selected place for detail view (from grid click)
+  const [selectedPlace, setSelectedPlace] = useState<Place | null>(null)
 
   // Deep link state
   const [deepLinkError, setDeepLinkError] = useState<string | null>(null)
@@ -70,8 +70,8 @@ export function HomePage() {
         // Set the selected place to show in BottomSheet
         setSelectedRecentPlace(syntheticResponse)
 
-        // Auto-expand the place card using internal ID
-        setExpandedPlaceId(place.id)
+        // Auto-select the place for detail view
+        setSelectedPlace(place)
 
         // Trigger AI details generation
         try {
@@ -109,8 +109,8 @@ export function HomePage() {
     reset()
     // Clear selected recent place
     setSelectedRecentPlace(null)
-    // Reset GenAI state
-    setExpandedPlaceId(null)
+    // Reset selected place
+    setSelectedPlace(null)
     resetDetails()
     // Increment key to force re-mount and replay entrance animation
     setButtonKey((prev) => prev + 1)
@@ -120,25 +120,19 @@ export function HomePage() {
     reset()
     // Clear selected recent place
     setSelectedRecentPlace(null)
-    // Reset GenAI state
-    setExpandedPlaceId(null)
+    // Reset selected place
+    setSelectedPlace(null)
     resetDetails()
     // Increment key to replay button animation after alert
     setButtonKey((prev) => prev + 1)
   }, [reset, resetDetails])
 
-  const handleGenAI = useCallback(async (place: Place) => {
-    const placeId = place.id  // Use internal database ID
+  // Handle place selection from grid - auto-trigger GenAI
+  const handleSelectPlace = useCallback(async (place: Place) => {
+    const placeId = place.id
 
-    // If already expanded with this place, collapse it and cancel stream
-    if (expandedPlaceId === placeId) {
-      cancelStream(placeId)
-      setExpandedPlaceId(null)
-      return
-    }
-
-    // Expand this place
-    setExpandedPlaceId(placeId)
+    // Select the place for detail view
+    setSelectedPlace(place)
 
     try {
       // First, trigger speech generation in the background
@@ -148,17 +142,17 @@ export function HomePage() {
       await fetchDetails(placeId)
     } catch (err) {
       console.error('Failed to fetch place details:', err)
-      // Collapse on error
-      setExpandedPlaceId(null)
+      // Don't deselect on error - still show the place
     }
-  }, [expandedPlaceId, fetchDetails, cancelStream])
+  }, [fetchDetails])
 
-  const handleCollapse = useCallback(() => {
-    if (expandedPlaceId) {
-      cancelStream(expandedPlaceId)
+  // Handle back from detail view to grid
+  const handleBackToGrid = useCallback(() => {
+    if (selectedPlace) {
+      cancelStream(selectedPlace.id)
     }
-    setExpandedPlaceId(null)
-  }, [expandedPlaceId, cancelStream])
+    setSelectedPlace(null)
+  }, [selectedPlace, cancelStream])
 
   const handleWiki = useCallback((place: Place) => {
     console.log('Wiki clicked for:', place.name)
@@ -180,7 +174,7 @@ export function HomePage() {
   const handleLogout = useCallback(() => {
     // Reset state
     reset()
-    setExpandedPlaceId(null)
+    setSelectedPlace(null)
     resetDetails()
     // Close menu
     setIsMenuOpen(false)
@@ -192,7 +186,7 @@ export function HomePage() {
     setIsMenuOpen((prev) => !prev)
   }, [])
 
-  const handleRecentPlaceClick = useCallback((recentPlace: RecentPlace) => {
+  const handleRecentPlaceClick = useCallback(async (recentPlace: RecentPlace) => {
     // Convert RecentPlace to Place format
     const place: Place = {
       id: recentPlace.place_id,  // Internal database ID
@@ -227,7 +221,18 @@ export function HomePage() {
 
     // Set the selected recent place to show in BottomSheet
     setSelectedRecentPlace(syntheticResponse)
-  }, [])
+
+    // Auto-select the place for detail view
+    setSelectedPlace(place)
+
+    // Trigger AI details
+    try {
+      await generatePlaceSpeech({ placeId: place.id })
+      await fetchDetails(place.id)
+    } catch (err) {
+      console.error('Failed to fetch AI details:', err)
+    }
+  }, [fetchDetails])
 
   const handleMenuClose = useCallback(() => {
     setIsMenuOpen(false)
@@ -236,6 +241,17 @@ export function HomePage() {
   // Use either fetched data or selected recent place
   const displayData = data || selectedRecentPlace
   const isShowingRecentPlace = !!selectedRecentPlace && !data
+
+  // Get the title for the bottom sheet
+  const getBottomSheetTitle = () => {
+    if (selectedPlace) {
+      return selectedPlace.name
+    }
+    if (isShowingRecentPlace) {
+      return displayData?.places[0]?.name ?? ''
+    }
+    return t('home.foundPlaces', { count: displayData?.total_found ?? 0 })
+  }
 
   return (
     <div className={styles.container}>
@@ -305,25 +321,19 @@ export function HomePage() {
             key="bottom-sheet"
             isOpen={!!displayData}
             onClose={handleBack}
-            title={isShowingRecentPlace ? displayData.places[0]?.name : t('home.foundPlaces', { count: displayData.total_found })}
+            title={getBottomSheetTitle()}
             subtitle={displayData.query_address}
           >
-            <ul className={styles.placesList}>
-              {displayData.places.map((place, index) => (
-                <PlaceCard
-                  key={place.id}
-                  place={place}
-                  index={index}
-                  radiusMeters={displayData.radius_meters || 1000}
-                  onGenAI={handleGenAI}
-                  onWiki={handleWiki}
-                  onMaps={handleMaps}
-                  isExpanded={expandedPlaceId === place.id}
-                  placeDetails={placeDetailsMap[String(place.id)] || null}
-                  onCollapse={handleCollapse}
-                />
-              ))}
-            </ul>
+            <PlacesGrid
+              places={displayData.places}
+              radiusMeters={displayData.radius_meters || 1000}
+              selectedPlace={selectedPlace}
+              placeDetails={selectedPlace ? placeDetailsMap[String(selectedPlace.id)] || null : null}
+              onSelectPlace={handleSelectPlace}
+              onBack={handleBackToGrid}
+              onWiki={handleWiki}
+              onMaps={handleMaps}
+            />
           </BottomSheet>
         )}
       </AnimatePresence>
