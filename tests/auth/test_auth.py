@@ -177,7 +177,12 @@ async def test_protected_endpoint_works_with_valid_token(mock_aiohttp):
 
 @pytest.mark.asyncio
 async def test_protected_endpoint_rejects_invalid_token():
-    """Test that protected endpoints reject invalid tokens and clears cookies."""
+    """Test that protected endpoints reject invalid tokens and clears access_token cookie.
+
+    Note: Only the access_token cookie is cleared, NOT the refresh_token cookie.
+    The refresh_token is preserved so the client can use it to get a new access_token
+    via the /auth/refresh endpoint. This enables seamless token refresh for returning users.
+    """
     transport = httpx.ASGITransport(app=app)
     async with httpx.AsyncClient(transport=transport, base_url="http://test") as ac:
         headers = {"Authorization": "Bearer invalid_token_here"}
@@ -186,10 +191,11 @@ async def test_protected_endpoint_rejects_invalid_token():
         assert response.status_code == 401  # Unauthorized
         assert "message" in response.json()
 
-        # Verify cookies are cleared (set-cookie headers with empty/expired values)
+        # Verify only access_token cookie is cleared (preserve refresh_token for token refresh flow)
         set_cookie_headers = response.headers.get_list("set-cookie")
         assert any("access_token" in cookie for cookie in set_cookie_headers)
-        assert any("refresh_token" in cookie for cookie in set_cookie_headers)
+        # refresh_token should NOT be cleared - it may still be valid for token refresh
+        assert not any("refresh_token" in cookie for cookie in set_cookie_headers)
 
 
 @pytest.mark.asyncio

@@ -63,9 +63,8 @@ def setup_exception_handlers(app: FastAPI) -> None:
     async def invalid_token_exception_handler(
         request: Request, exc: BaseAuthError | NotAuthorizedError | InvalidTokenError
     ) -> JSONResponse:
-        """Handle invalid/corrupted tokens by clearing auth cookies."""
         logfire.warn(
-            "Invalid token - clearing auth cookies",
+            "Invalid access token - clearing access_token cookie (preserving refresh_token)",
             path=request.url.path,
             method=request.method,
         )
@@ -83,16 +82,9 @@ def setup_exception_handlers(app: FastAPI) -> None:
             },
         )
 
-        # Clear both auth cookies to force re-login
+        # Only clear access_token cookie - preserve refresh_token for token refresh flow
         response.delete_cookie(
             key="access_token",
-            httponly=True,
-            secure=use_secure_cookies,
-            samesite=samesite_policy,
-            path="/",
-        )
-        response.delete_cookie(
-            key="refresh_token",
             httponly=True,
             secure=use_secure_cookies,
             samesite=samesite_policy,
