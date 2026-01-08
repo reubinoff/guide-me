@@ -219,6 +219,39 @@ export function AuthProvider({ children }: AuthProviderProps) {
         if (!isMountedRef.current) return
 
         console.log('[AuthContext] Trying to initialize from HTTP-only cookies...')
+
+        // First, try to refresh the token using the refresh_token cookie
+        // This handles the case where access_token cookie is expired but refresh_token is still valid
+        try {
+          console.log('[AuthContext] Attempting token refresh via cookies...')
+          const tokenPair = await refreshAccessToken(COOKIE_AUTH_PLACEHOLDER)
+
+          if (!isMountedRef.current) return
+
+          console.log('[AuthContext] Token refresh via cookies succeeded')
+
+          // Store the new tokens (the server also sets them as cookies)
+          storeTokenPair(tokenPair.access_token, tokenPair.refresh_token)
+
+          // Now check auth status with the fresh tokens
+          const userInfo = await checkAuthStatus()
+          if (!isMountedRef.current) return
+
+          if (userInfo) {
+            console.log('[AuthContext] Auth verified after token refresh')
+            setUser(userInfo)
+            setTokenState(tokenPair.access_token)
+            setRefreshTokenState(tokenPair.refresh_token)
+            // Schedule next refresh
+            scheduleTokenRefresh(tokenPair.access_token, tokenPair.refresh_token)
+            return
+          }
+        } catch (refreshError) {
+          // Refresh failed - maybe refresh_token cookie is also expired or missing
+          console.log('[AuthContext] Token refresh via cookies failed:', refreshError)
+        }
+
+        // Fallback: Try direct auth check (works if access_token cookie is still valid)
         try {
           const userInfo = await checkAuthStatus()
           // Check again after async call
