@@ -212,14 +212,14 @@ class TestGenAiRouterPlaceNotFound:
 
         assert "not found" in response["detail"].lower()
 
-    async def test_returns_404_when_place_has_no_translation(
+    async def test_falls_back_to_any_translation_when_preferred_unavailable(
         self,
         async_service_dal: ServiceDAL,
+        sample_ai_response: PlaceDetailsAiResponse,
         language_he: LanguageAlpha2,
         language_en: LanguageAlpha2,
     ):
-        """Test that 404 is returned when place exists but has no translation for user's language."""
-        # Create a user with English preferred language
+        """Test that when no translation exists in user's language, it falls back to any available translation."""
         test_user = UsersTable(
             email="test_no_translation_user@example.com",
             name="Test No Translation User",
@@ -230,7 +230,6 @@ class TestGenAiRouterPlaceNotFound:
         test_user = await async_service_dal.users_dal.add_user(test_user)
         test_client = await get_test_client(test_user)
 
-        # Create a place with Hebrew translation only (not English)
         place_details_he = PlaceDetails(
             place_id="place_with_hebrew_only",
             provider=PlaceProvider.GOOGLE,
@@ -244,11 +243,13 @@ class TestGenAiRouterPlaceNotFound:
         )
         place, _ = await async_service_dal.places_dal.add_new_place(place_details_he, language_he)
 
-        # Request with internal place_id - should return 404 since no English translation
-        response = post_request(
-            f"/gen-ai/place/{place.id}/details",
-            test_client,
-            expected_status=404,
-        )
+        with (
+            patch("service.routers.gen_ai._fetch_and_create_translation", return_value=None),
+            mock_genai_agent_streaming(sample_ai_response.summary),
+        ):
+            response = post_request_streaming(
+                f"/gen-ai/place/{place.id}/details",
+                test_client,
+            )
 
-        assert "not found" in response["detail"].lower()
+        assert response == sample_ai_response.summary
