@@ -270,6 +270,38 @@ class PlacesDAL:
         result = await self.session.exec(select(PlacesTable).where(col(PlacesTable.provider_id).in_(provider_ids)))
         return result.all()
 
+    async def add_translation_for_place(
+        self,
+        place_id: int,
+        language: LanguageAlpha2,
+        name: str,
+        address: str,
+    ) -> PlaceTranslationsTable:
+        """Create a translation for an existing place with explicit name and address."""
+        translation = PlaceTranslationsTable(
+            place_id=place_id,
+            language=language,
+            name=name,
+            address=address,
+        )
+        self.session.add(translation)
+        await self.session.commit()
+        return translation
+
+    async def get_any_translation_for_place(
+        self,
+        place_id: int,
+    ) -> PlaceTranslationsTable | None:
+        """Get any available translation for a place (last resort fallback)."""
+        result = await self.session.exec(
+            select(PlaceTranslationsTable)
+            .where(
+                PlaceTranslationsTable.place_id == place_id,
+            )
+            .limit(1)
+        )
+        return result.first()
+
     # ==================== UTILITY OPERATIONS ====================
 
     async def has_translation(

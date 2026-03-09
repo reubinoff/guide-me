@@ -4,6 +4,8 @@ from pydantic import Field
 from pydantic_extra_types.language_code import LanguageAlpha2
 from pydantic_settings import BaseSettings, SettingsConfigDict
 
+ENGLISH_LANGUAGE = LanguageAlpha2("en")
+
 
 class DBSettings(BaseSettings):
     hostname: str = Field(..., description="Database hostname")
@@ -56,7 +58,7 @@ class GoogleMapsConfig(BaseSettings):
     min_rating: float = Field(2.5, ge=0, le=5)
     radius_in_meters: int = 60
     max_results_per_location: int = 10
-    default_language: LanguageAlpha2 = Field(LanguageAlpha2("en"), description="Default language for results")
+    default_language: LanguageAlpha2 = Field(ENGLISH_LANGUAGE, description="Default language for results")
 
     default_place_types: list[str] = Field(
         default=["tourist_attraction", "historical_landmark", "museum", "art_gallery", "park", "amphitheatre"],

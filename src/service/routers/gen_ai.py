@@ -6,21 +6,79 @@ from fastapi import APIRouter, BackgroundTasks, Depends, Path, Response, status
 from fastapi.responses import StreamingResponse
 from pydantic_extra_types.language_code import LanguageAlpha2
 
-from service.config import get_config
+from service.config import ENGLISH_LANGUAGE, get_config
 from service.db.service_dal import ServiceDAL, service_dal_depends
 from service.db.tables.place_translations import PlaceTranslationsTable
 from service.db.tables.places import PlacesTable
 from service.logic.genai.genai_agent_guide import GenAiAgentGuide
+from service.logic.places.places_client import PlacesClient
 from service.middleware.auth_middleware import get_current_user
 from service.models.auth import JWTPayload
 from service.models.exceptions import GenAiSpeechNotFoundError, PlaceNotFoundError, PlaceTranslationNotFoundError
+from service.models.location import PlaceProvider
 from service.models.places import SpeechReadiness
+
+DEFAULT_LANGUAGE = get_config().google_maps.default_language
 
 gen_ai_router = APIRouter(
     prefix="/gen-ai",
     tags=["gen-ai"],
     dependencies=[Depends(get_current_user)],
 )
+
+
+async def _fetch_and_create_translation(
+    place: PlacesTable,
+    language: LanguageAlpha2,
+    service_dal: ServiceDAL,
+) -> PlaceTranslationsTable | None:
+    """Fetch place details from Google in the requested language and persist a new translation."""
+    if place.provider != PlaceProvider.GOOGLE:
+        return None
+
+    try:
+        places_client = PlacesClient(api_key=get_config().google_maps.maps_api_key)
+        result = await places_client.get_place_details(
+            f"places/{place.provider_id}",
+            fields=["displayName", "formattedAddress"],
+            language_code=language,
+        )
+
+        display_name = result.get("displayName", {})
+        name = display_name.get("text") if isinstance(display_name, dict) else None
+        address = result.get("formattedAddress")
+
+        if not name or not address:
+            logfire.warn(
+                "Google API returned incomplete data for translation",
+                place_id=place.id,
+                provider_id=place.provider_id,
+                language=str(language),
+            )
+            return None
+
+        translation = await service_dal.places_dal.add_translation_for_place(
+            place.id,
+            language,
+            name,
+            address,
+        )
+        logfire.info(
+            "Created new translation from Google API",
+            place_id=place.id,
+            provider_id=place.provider_id,
+            language=str(language),
+            name=name,
+        )
+        return translation
+    except Exception:
+        logfire.exception(
+            "Failed to fetch translation from Google API",
+            place_id=place.id,
+            provider_id=place.provider_id,
+            language=str(language),
+        )
+        return None
 
 
 async def _get_place_with_translation(
@@ -30,9 +88,14 @@ async def _get_place_with_translation(
 ) -> tuple[PlacesTable, PlaceTranslationsTable]:
     """
     Get place with translation by internal ID.
+
+    Fallback chain:
+    1. Try requested language (DAL also tries configured default)
+    2. Try English as universal fallback
+    3. Fetch translation from Google API and persist it
+    4. Use any available translation as last resort
     """
     logfire.info("Getting place with translation", place_id=place_id, language=language)
-    # The DAL method already tries requested language then default language
     place_with_translation = await service_dal.places_dal.get_place_with_translation_by_id(
         place_id,
         language,
@@ -41,17 +104,11 @@ async def _get_place_with_translation(
     if place_with_translation is not None:
         return place_with_translation
 
-    # Check if place exists at all
     place = await service_dal.places_dal.get_place_by_id(place_id)
     if place is None:
         raise PlaceNotFoundError(str(place_id))
 
-    # Place exists but no translation for requested language or default
-    # Try English as a universal fallback (if not already tried)
-    english_lang = LanguageAlpha2("en")
-    default_lang = get_config().google_maps.default_language
-
-    if english_lang not in (language, default_lang):
+    if ENGLISH_LANGUAGE not in (language, DEFAULT_LANGUAGE):
         logfire.info(
             "Trying English fallback for translation",
             place_id=place_id,
@@ -59,8 +116,8 @@ async def _get_place_with_translation(
         )
         result = await service_dal.places_dal.get_place_with_translation_by_id(
             place_id,
-            english_lang,
-            fallback_language=english_lang,  # Don't cascade to default again
+            ENGLISH_LANGUAGE,
+            fallback_language=ENGLISH_LANGUAGE,
         )
         if result is not None:
             logfire.info(
@@ -70,8 +127,22 @@ async def _get_place_with_translation(
             )
             return result
 
+    translation = await _fetch_and_create_translation(place, language, service_dal)
+    if translation is not None:
+        return place, translation
+
+    any_translation = await service_dal.places_dal.get_any_translation_for_place(place_id)
+    if any_translation is not None:
+        logfire.info(
+            "Using fallback translation in different language",
+            place_id=place_id,
+            requested_language=str(language),
+            actual_language=str(any_translation.language),
+        )
+        return place, any_translation
+
     logfire.warn(
-        "Place exists but no translation found in any fallback language",
+        "Place exists but no translation could be found or generated",
         place_id=place_id,
         requested_language=str(language),
     )

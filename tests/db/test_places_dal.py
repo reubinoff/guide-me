@@ -427,6 +427,62 @@ class TestPlacesDALGetPlaceWithTranslationById:
         assert result is None
 
 
+class TestPlacesDALAddTranslationForPlace:
+    """Tests for adding a translation with explicit name and address."""
+
+    async def test_add_translation_for_existing_place(
+        self,
+        places_dal: PlacesDAL,
+        sample_place_details_en: PlaceDetails,
+        language_en: LanguageAlpha2,
+        language_he: LanguageAlpha2,
+    ):
+        """Test adding a translation for an existing place with explicit values."""
+        place, _ = await places_dal.add_new_place(sample_place_details_en, language_en)
+
+        translation = await places_dal.add_translation_for_place(
+            place.id,
+            language_he,
+            "מסעדה",
+            "כתובת בדיקה",
+        )
+
+        assert translation is not None
+        assert isinstance(translation, PlaceTranslationsTable)
+        assert translation.place_id == place.id
+        assert translation.language == language_he
+        assert translation.name == "מסעדה"
+        assert translation.address == "כתובת בדיקה"
+
+
+class TestPlacesDALGetAnyTranslation:
+    """Tests for getting any available translation for a place."""
+
+    async def test_get_any_translation_returns_existing(
+        self,
+        places_dal: PlacesDAL,
+        sample_place_details_en: PlaceDetails,
+        language_en: LanguageAlpha2,
+    ):
+        """Test that get_any_translation returns an existing translation."""
+        place, expected_translation = await places_dal.add_new_place(sample_place_details_en, language_en)
+
+        result = await places_dal.get_any_translation_for_place(place.id)
+
+        assert result is not None
+        assert result.id == expected_translation.id
+        assert result.place_id == place.id
+        assert result.language == language_en
+
+    async def test_get_any_translation_nonexistent_place_returns_none(
+        self,
+        places_dal: PlacesDAL,
+    ):
+        """Test that get_any_translation returns None for non-existent place."""
+        result = await places_dal.get_any_translation_for_place(999999)
+        assert result is None
+
+
 class TestPlacesDALHasTranslation:
     """Tests for checking if translation exists."""
 
