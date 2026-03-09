@@ -51,7 +51,7 @@ describe('Authentication Flow Integration', () => {
 
   beforeEach(() => {
     localStorage.clear()
-    vi.clearAllMocks()
+    vi.resetAllMocks()
     // Suppress console logs in tests
     vi.spyOn(console, 'log').mockImplementation(() => {})
     vi.spyOn(console, 'error').mockImplementation(() => {})
@@ -165,6 +165,8 @@ describe('Authentication Flow Integration', () => {
     it('should clear expired token and redirect to login', async () => {
       vi.mocked(authApi.getStoredToken).mockReturnValue(mockToken)
       vi.mocked(authApi.isTokenExpired).mockReturnValue(true)
+      vi.mocked(authApi.refreshAccessToken).mockRejectedValue(new Error('Unauthorized'))
+      vi.mocked(authApi.checkAuthStatus).mockResolvedValue(null)
 
       renderApp('/')
 
