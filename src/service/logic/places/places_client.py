@@ -17,7 +17,7 @@ _places_client_session: aiohttp.ClientSession | None = None
 
 def _get_places_client_session() -> aiohttp.ClientSession:
     global _places_client_session  # noqa: PLW0603
-    if _places_client_session is None or _places_client_session.closed:
+    if _places_client_session is None or _places_client_session.closed or _places_client_session.loop.is_closed():
         timeout = aiohttp.ClientTimeout(total=30.0)
         _places_client_session = aiohttp.ClientSession(timeout=timeout)
     return _places_client_session

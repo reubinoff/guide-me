@@ -29,7 +29,7 @@ _wikimedia_session: aiohttp.ClientSession | None = None
 
 def _get_wikimedia_session() -> aiohttp.ClientSession:
     global _wikimedia_session  # noqa: PLW0603
-    if _wikimedia_session is None or _wikimedia_session.closed:
+    if _wikimedia_session is None or _wikimedia_session.closed or _wikimedia_session.loop.is_closed():
         timeout = aiohttp.ClientTimeout(total=30.0)
         _wikimedia_session = aiohttp.ClientSession(timeout=timeout)
     return _wikimedia_session

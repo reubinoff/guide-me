@@ -21,7 +21,7 @@ _overpass_session: aiohttp.ClientSession | None = None
 
 def _get_overpass_session(timeout_seconds: float) -> aiohttp.ClientSession:
     global _overpass_session  # noqa: PLW0603
-    if _overpass_session is None or _overpass_session.closed:
+    if _overpass_session is None or _overpass_session.closed or _overpass_session.loop.is_closed():
         timeout = aiohttp.ClientTimeout(total=timeout_seconds)
         _overpass_session = aiohttp.ClientSession(timeout=timeout)
     return _overpass_session

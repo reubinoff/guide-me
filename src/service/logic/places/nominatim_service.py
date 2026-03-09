@@ -23,7 +23,7 @@ _nominatim_session: aiohttp.ClientSession | None = None
 
 def _get_nominatim_session() -> aiohttp.ClientSession:
     global _nominatim_session  # noqa: PLW0603
-    if _nominatim_session is None or _nominatim_session.closed:
+    if _nominatim_session is None or _nominatim_session.closed or _nominatim_session.loop.is_closed():
         timeout = aiohttp.ClientTimeout(total=30.0)
         _nominatim_session = aiohttp.ClientSession(timeout=timeout)
     return _nominatim_session
