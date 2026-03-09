@@ -156,7 +156,7 @@ class GoogleMapsService(BasePlacesProvider):
             coordinates=coordinates,
             radius=radius,
             included_types=self.cfg.default_place_types,
-            excluded_types=self.cfg.excluded_place_types,
+            excluded_types=set(self.cfg.excluded_place_types),
             max_results=self.cfg.max_results_per_location,
             language_code=language_code,
         )

@@ -12,12 +12,12 @@ from service.logic.places.wikimedia_service import WikimediaService
 
 provider = AzureProvider(
     azure_endpoint=get_config().azure.openai_endpoint,
-    api_key=get_config().azure.openai_api_key,  # type: ignore[attr-defined]
-    api_version=get_config().azure.openai_api_version,  # type: ignore[attr-defined]
+    api_key=get_config().azure.openai_api_key,
+    api_version=get_config().azure.openai_api_version,
 )
 
 model = OpenAIChatModel(
-    model_name=get_config().azure.model_name,  # type: ignore[attr-defined]
+    model_name=get_config().azure.model_name,
     provider=provider,
 )
 

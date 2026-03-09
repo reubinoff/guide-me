@@ -31,6 +31,7 @@ class RefreshTokensTable(AuditHistoryBaseTable, table=True):
         description="Identifies token lineage for theft detection",
     )
     device_info: str | None = Field(
+        default=None,
         max_length=255,
         nullable=True,
         description="User agent / device identifier",
@@ -53,6 +54,7 @@ class RefreshTokensTable(AuditHistoryBaseTable, table=True):
         description="When token was revoked (for logout)",
     )
     revoked_reason: str | None = Field(
+        default=None,
         max_length=50,
         nullable=True,
         description="Why revoked: 'user_logout', 'theft_detected', 'admin_revoke', 'rotation'",

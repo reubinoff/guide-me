@@ -7,13 +7,15 @@ from service.db.tables.base_table import AuditHistoryBaseTable
 
 class GenAiResultsTable(AuditHistoryBaseTable, table=True):
     __tablename__ = "gen_ai_results"
-    id: int = Field(primary_key=True)
+    id: int = Field(default=None, primary_key=True)
     place_id: int = Field(nullable=False, foreign_key="places.id", description="Place ID", index=True)
     summary: str = Field(nullable=False, description="Summary")
     language: LanguageAlpha2 = Field(nullable=False, description="Language", index=True)
 
     guide_text_speech: str | None = Field(default=None, nullable=True, description="Guide speech text")
     guide_speech: bytes | None = Field(
-        default=None, sa_column=deferred(Column(LargeBinary, nullable=True)), description="Audio binary data"
+        default=None,
+        sa_column=deferred(Column(LargeBinary, nullable=True)),  # type: ignore[invalid-argument-type]
+        description="Audio binary data",
     )
     guide_duration_seconds: float = Field(default=0, nullable=True, description="Guide speech duration in seconds")

@@ -47,7 +47,7 @@ class PlacesHistoryDAL:
                 PlaceTranslationsTable.language == language,
             )
             .limit(limit)
-            .order_by(desc(PlaceTranslationsTable.created_at))  # type: ignore[arg-type]
+            .order_by(desc(PlaceTranslationsTable.created_at))
         )
         for trans in translations_result.all():
             translations_map[trans.place_id] = trans
@@ -62,7 +62,7 @@ class PlacesHistoryDAL:
                     PlaceTranslationsTable.language == fallback_language,
                 )
                 .limit(limit)
-                .order_by(desc(PlaceTranslationsTable.created_at))  # type: ignore[arg-type]
+                .order_by(desc(PlaceTranslationsTable.created_at))
             )
             for trans in fallback_result.all():
                 if trans.place_id not in translations_map:
@@ -77,7 +77,7 @@ class PlacesHistoryDAL:
                     PlaceTranslationsTable.place_id.in_(still_missing_place_ids),  # type: ignore[attr-defined]
                 )
                 .limit(limit)
-                .order_by(desc(PlaceTranslationsTable.created_at))  # type: ignore[arg-type]
+                .order_by(desc(PlaceTranslationsTable.created_at))
             )
             for trans in any_translation_result.all():
                 if trans.place_id not in translations_map:
@@ -112,7 +112,7 @@ class PlacesHistoryDAL:
                 PlacesTable.provider_id == provider_id,
                 PlacesTable.provider == provider,
             )
-            .order_by(desc(PlacesHistoryTable.created_at))  # type: ignore[arg-type]
+            .order_by(desc(PlacesHistoryTable.created_at))
             .limit(count)
         )
         result = await self.session.exec(query)

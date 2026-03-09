@@ -46,7 +46,7 @@ class GenAiAgentGuide:
         logfire.info("Requesting GenAI place details", verbosity=DEFAULT_VERBOSE_LEVEL.value)
         try:
             final_result = ""
-            async with agent.run_stream(  # type: ignore[no-matching-overload]
+            async with agent.run_stream(
                 user_prompt=prompt,
                 deps=AgentContext(place_name=translation.name, language=str(preferred_language)),
                 model_settings=self._default_model_settings,

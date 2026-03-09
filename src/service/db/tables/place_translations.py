@@ -13,7 +13,7 @@ class PlaceTranslationsTable(AuditHistoryBaseTable, table=True):
     __tablename__ = "place_translations"
     __table_args__ = (UniqueConstraint("place_id", "language", name="uq_place_translation_language"),)
 
-    id: int = Field(primary_key=True)
+    id: int = Field(default=None, primary_key=True)
     place_id: int = Field(
         foreign_key="places.id",
         nullable=False,

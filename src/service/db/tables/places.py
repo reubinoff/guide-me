@@ -14,7 +14,7 @@ class PlacesTable(AuditHistoryBaseTable, table=True):
     __tablename__ = "places"
     __table_args__ = (UniqueConstraint("provider_id", "provider", name="uq_places_provider_id_provider"),)
 
-    id: int = Field(primary_key=True)
+    id: int = Field(default=None, primary_key=True)
     provider_id: str = Field(nullable=False, index=True)
     provider: PlaceProvider = Field(nullable=False)
     latitude: LatitudeType = Field(nullable=False)

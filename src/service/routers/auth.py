@@ -110,7 +110,7 @@ async def google_callback(
         logfire.info("Creating token pair for user", extra={"email": user_info.email})
         token_pair = await create_token_pair_for_user(
             user_info=user_info,
-            user_id=user.id,
+            user_id=user.item_id,
             refresh_tokens_dal=service_dal.refresh_tokens_dal,
             jwt_config=jwt_config,
             device_info=device_info,

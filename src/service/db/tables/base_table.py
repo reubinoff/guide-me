@@ -1,11 +1,17 @@
 from datetime import UTC, datetime
+from typing import cast
 
 import sqlalchemy as sa
+from pydantic import computed_field
 from sqlmodel import DateTime, Field, SQLModel
 
 
 class BaseGuideMeTable(SQLModel):
-    pass
+    @computed_field
+    @property
+    def item_id(self) -> int:
+        primary_column = self.__table__.primary_key.columns.keys()[0]  # type: ignore[unresolved-attribute]
+        return cast(int, getattr(self, primary_column))
 
 
 DefaultFieldType = Field(
