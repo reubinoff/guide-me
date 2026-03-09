@@ -30,12 +30,8 @@ async def _get_place_with_translation(
 ) -> tuple[PlacesTable, PlaceTranslationsTable]:
     """
     Get place with translation by internal ID.
-
-    Implements fallback chain:
-    1. Try requested language
-    2. Try English as universal fallback
-    3. Try default configured language
     """
+    logfire.info("Getting place with translation", place_id=place_id, language=language)
     # The DAL method already tries requested language then default language
     place_with_translation = await service_dal.places_dal.get_place_with_translation_by_id(
         place_id,
