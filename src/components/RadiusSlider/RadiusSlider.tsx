@@ -14,7 +14,7 @@ export function RadiusSlider({
   value,
   onChange,
   min = 5,
-  max = 200,
+  max = 300,
   disabled = false,
 }: RadiusSliderProps) {
   const { t } = useTranslation()

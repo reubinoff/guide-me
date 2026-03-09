@@ -7,7 +7,7 @@ import { type RecentPlace, generatePlaceSpeech, getPlaceById } from '../../api'
 import type { Place, PlacesResponse } from '../../types'
 import styles from './HomePage.module.css'
 
-const DEFAULT_RADIUS = 50
+const DEFAULT_RADIUS = 200
 
 export function HomePage() {
   const { t } = useTranslation()
