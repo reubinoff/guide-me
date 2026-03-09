@@ -37,7 +37,7 @@ class AzureConfig(BaseSettings):
     openai_endpoint: str = Field(..., description="Azure OpenAI endpoint")
     openai_api_key: str = Field(..., description="Azure OpenAI API key")
     openai_api_version: str = "2024-12-01-preview"
-    model_name: str = "gpt-5.1-chat"
+    model_name: str = "gpt-5.3-chat"
     openai_max_tokens: int = Field(2000, gt=0)
 
     speech_region: str = Field("northeurope", description="Azure Speech region")
