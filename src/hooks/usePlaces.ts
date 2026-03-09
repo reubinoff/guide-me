@@ -33,7 +33,7 @@ function isGeolocationError(err: unknown): err is GeolocationErrorLike {
 }
 
 export function usePlaces(): UsePlacesReturn {
-  const { getCurrentPosition } = useGeolocation()
+  const { refreshPosition } = useGeolocation()
   const [state, setState] = useState<UsePlacesState>({
     data: null,
     isLoading: false,
@@ -46,7 +46,7 @@ export function usePlaces(): UsePlacesReturn {
 
     try {
       // First, get user's current location
-      const coordinates = await getCurrentPosition()
+      const coordinates = await refreshPosition()
 
       // Check cache first (only if using default radius)
       if (radius === undefined) {
@@ -77,7 +77,7 @@ export function usePlaces(): UsePlacesReturn {
 
       setState((prev) => ({ ...prev, isLoading: false, error: errorMessage }))
     }
-  }, [getCurrentPosition])
+  }, [refreshPosition])
 
   const reset = useCallback(() => {
     setState({ data: null, isLoading: false, error: null, fromCache: false })
