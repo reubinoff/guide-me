@@ -245,7 +245,7 @@ describe('authApi', () => {
       }
 
       // Mock fetch
-      global.fetch = vi.fn().mockResolvedValue({
+      globalThis.fetch = vi.fn().mockResolvedValue({
         ok: true,
         json: async () => mockUser,
       })
@@ -254,7 +254,7 @@ describe('authApi', () => {
       const user = await getUserInfo(token)
 
       expect(user).toEqual(mockUser)
-      expect(global.fetch).toHaveBeenCalledWith(
+      expect(globalThis.fetch).toHaveBeenCalledWith(
         `${API_CONFIG.baseUrl}/users/get-user-info`,
         {
           method: 'GET',
@@ -269,7 +269,7 @@ describe('authApi', () => {
 
     it('should throw error if API request fails', async () => {
       // Mock fetch to return error response
-      global.fetch = vi.fn().mockResolvedValue({
+      globalThis.fetch = vi.fn().mockResolvedValue({
         ok: false,
         status: 401,
       })
@@ -281,7 +281,7 @@ describe('authApi', () => {
 
     it('should throw error if network request fails', async () => {
       // Mock fetch to throw network error
-      global.fetch = vi.fn().mockRejectedValue(new Error('Network error'))
+      globalThis.fetch = vi.fn().mockRejectedValue(new Error('Network error'))
 
       const token = 'valid-token'
 
@@ -300,7 +300,7 @@ describe('authApi', () => {
       }
 
       // Mock fetch
-      global.fetch = vi.fn().mockResolvedValue({
+      globalThis.fetch = vi.fn().mockResolvedValue({
         ok: true,
         json: async () => mockUser,
       })
@@ -311,7 +311,7 @@ describe('authApi', () => {
 
       expect(user).toEqual(mockUser)
       expect(user.preferred_language).toBe('he')
-      expect(global.fetch).toHaveBeenCalledWith(
+      expect(globalThis.fetch).toHaveBeenCalledWith(
         `${API_CONFIG.baseUrl}/users/update-preferred-language`,
         {
           method: 'PUT',
@@ -327,7 +327,7 @@ describe('authApi', () => {
 
     it('should throw error if API request fails', async () => {
       // Mock fetch to return error response
-      global.fetch = vi.fn().mockResolvedValue({
+      globalThis.fetch = vi.fn().mockResolvedValue({
         ok: false,
         status: 400,
         json: async () => ({ detail: 'Invalid language code' }),
@@ -341,7 +341,7 @@ describe('authApi', () => {
 
     it('should throw default error message if API error has no detail', async () => {
       // Mock fetch to return error response without detail
-      global.fetch = vi.fn().mockResolvedValue({
+      globalThis.fetch = vi.fn().mockResolvedValue({
         ok: false,
         status: 500,
         json: async () => ({}),
@@ -355,7 +355,7 @@ describe('authApi', () => {
 
     it('should throw error if network request fails', async () => {
       // Mock fetch to throw network error
-      global.fetch = vi.fn().mockRejectedValue(new Error('Network error'))
+      globalThis.fetch = vi.fn().mockRejectedValue(new Error('Network error'))
 
       const token = 'valid-token'
       const language = 'en'

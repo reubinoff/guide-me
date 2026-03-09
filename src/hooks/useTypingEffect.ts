@@ -42,7 +42,7 @@ export function useTypingEffect({
   const [isRevealing, setIsRevealing] = useState(false)
   const [skipTransition, setSkipTransition] = useState(false)
 
-  const timeoutsRef = useRef<NodeJS.Timeout[]>([])
+  const timeoutsRef = useRef<ReturnType<typeof setTimeout>[]>([])
   const isSkippedRef = useRef(false)
   const revealedIdsRef = useRef<Set<number>>(new Set())
 
