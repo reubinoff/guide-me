@@ -1,73 +1,54 @@
-# React + TypeScript + Vite
+# Guide Me Client
 
-This template provides a minimal setup to get React working in Vite with HMR and some ESLint rules.
+A mobile-first PWA that helps users discover nearby points of interest with AI-powered guides and audio narrations. Tap "Guide Me", and the app finds what's around you, streams rich AI-generated descriptions, and plays spoken tour guides -- like having a personal guide in your pocket.
 
-Currently, two official plugins are available:
+## What It Does
 
-- [@vitejs/plugin-react](https://github.com/vitejs/vite-plugin-react/blob/main/packages/plugin-react) uses [Babel](https://babeljs.io/) (or [oxc](https://oxc.rs) when used in [rolldown-vite](https://vite.dev/guide/rolldown)) for Fast Refresh
-- [@vitejs/plugin-react-swc](https://github.com/vitejs/vite-plugin-react/blob/main/packages/plugin-react-swc) uses [SWC](https://swc.rs/) for Fast Refresh
+- **Nearby Place Discovery** -- Detects the user's GPS location and presents a visual grid of nearby places with thumbnails, ratings, and distance indicators. Search radius is adjustable via a slider.
+- **AI-Generated Insights** -- Streams real-time markdown descriptions for any selected place, rendered with a paragraph-by-paragraph typing animation.
+- **Audio Narration** -- Generates and plays AI-spoken audio guides with a mini-player (play, pause, stop, progress bar, equalizer visualization).
+- **Google OAuth Authentication** -- Sign in with Google using HTTP-only cookie-based auth with automatic token refresh.
+- **Recent Places History** -- Accessible via sidebar, shows the last visited places.
+- **Deep Linking** -- Share a link to a specific place; recipients see the place details directly.
+- **Internationalization** -- Supports English and Hebrew with full RTL layout support.
+- **PWA** -- Installable as a standalone app with offline-ready service worker.
 
-## React Compiler
+## Tech Stack
 
-The React Compiler is currently not compatible with SWC. See [this issue](https://github.com/vitejs/vite-plugin-react/issues/428) for tracking the progress.
+| Category | Technology |
+|---|---|
+| Framework | React 19 + TypeScript 5.9 |
+| Build | Vite 7.3 (SWC) |
+| Styling | Tailwind CSS 4.2 + CSS Modules |
+| Routing | React Router DOM 7 |
+| Animations | Framer Motion 12 |
+| Markdown | react-markdown |
+| i18n | i18next + react-i18next |
+| PWA | vite-plugin-pwa (Workbox) |
+| Testing | Vitest + Testing Library |
+| Package Manager | Yarn |
 
-## Expanding the ESLint configuration
+## Screens
 
-If you are developing a production application, we recommend updating the configuration to enable type-aware lint rules:
+| Route | Description |
+|---|---|
+| `/` | Main discovery screen -- "Guide Me" button, radius slider, places grid, bottom sheet with place details, sidebar menu |
+| `/login` | Google OAuth sign-in with animated card |
+| `/callback` | OAuth callback handler, redirects to home on success |
 
-```js
-export default defineConfig([
-  globalIgnores(['dist']),
-  {
-    files: ['**/*.{ts,tsx}'],
-    extends: [
-      // Other configs...
+## Architecture
 
-      // Remove tseslint.configs.recommended and replace with this
-      tseslint.configs.recommendedTypeChecked,
-      // Alternatively, use this for stricter rules
-      tseslint.configs.strictTypeChecked,
-      // Optionally, add this for stylistic rules
-      tseslint.configs.stylisticTypeChecked,
-
-      // Other configs...
-    ],
-    languageOptions: {
-      parserOptions: {
-        project: ['./tsconfig.node.json', './tsconfig.app.json'],
-        tsconfigRootDir: import.meta.dirname,
-      },
-      // other options...
-    },
-  },
-])
 ```
-
-You can also install [eslint-plugin-react-x](https://github.com/Rel1cx/eslint-react/tree/main/packages/plugins/eslint-plugin-react-x) and [eslint-plugin-react-dom](https://github.com/Rel1cx/eslint-react/tree/main/packages/plugins/eslint-plugin-react-dom) for React-specific lint rules:
-
-```js
-// eslint.config.js
-import reactX from 'eslint-plugin-react-x'
-import reactDom from 'eslint-plugin-react-dom'
-
-export default defineConfig([
-  globalIgnores(['dist']),
-  {
-    files: ['**/*.{ts,tsx}'],
-    extends: [
-      // Other configs...
-      // Enable lint rules for React
-      reactX.configs['recommended-typescript'],
-      // Enable lint rules for React DOM
-      reactDom.configs.recommended,
-    ],
-    languageOptions: {
-      parserOptions: {
-        project: ['./tsconfig.node.json', './tsconfig.app.json'],
-        tsconfigRootDir: import.meta.dirname,
-      },
-      // other options...
-    },
-  },
-])
+src/
+├── main.tsx                # Entry point (React root, BrowserRouter, AuthProvider)
+├── App.tsx                 # Route definitions, RTL/LTR direction
+├── api/                    # Backend API layer (auth, places, streaming, speech)
+├── types/                  # TypeScript interfaces (places, auth)
+├── contexts/               # React context providers (auth state, token refresh)
+├── hooks/                  # Custom hooks (geolocation, places, AI details, speech, language, typing effect)
+├── pages/                  # Page components (Home, Login, Callback)
+├── components/             # Reusable UI (GuideButton, BottomSheet, PlacesGrid, PlaceCard, AudioBar, MenuSidebar, etc.)
+├── i18n/                   # i18next config and locale files (en, he)
+├── utils/                  # Utilities (places cache)
+└── assets/                 # Static assets (icons, images)
 ```
