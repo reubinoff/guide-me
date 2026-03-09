@@ -69,6 +69,17 @@ class PlaceNotFoundError(BaseNotFoundError):
         return f"Place with Place ID {self.place_id} not found"
 
 
+class PlaceTranslationNotFoundError(BaseNotFoundError):
+    def __init__(self, place_id: int | str, language: str):
+        self.place_id = place_id
+        self.language = language
+        super().__init__(self.msg)
+
+    @property
+    def msg(self) -> str:
+        return f"No translation found for place {self.place_id} in any available language (requested: {self.language})"
+
+
 class BaseAuthError(GuideMeBaseException):
     def __init__(self, message: str = "Authentication error"):
         super().__init__(message, status_code=status.HTTP_401_UNAUTHORIZED)

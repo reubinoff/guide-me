@@ -13,7 +13,7 @@ from service.db.tables.places import PlacesTable
 from service.logic.genai.genai_agent_guide import GenAiAgentGuide
 from service.middleware.auth_middleware import get_current_user
 from service.models.auth import JWTPayload
-from service.models.exceptions import GenAiSpeechNotFoundError, PlaceNotFoundError
+from service.models.exceptions import GenAiSpeechNotFoundError, PlaceNotFoundError, PlaceTranslationNotFoundError
 from service.models.places import SpeechReadiness
 
 gen_ai_router = APIRouter(
@@ -74,13 +74,12 @@ async def _get_place_with_translation(
             )
             return result
 
-    # No translation available in any fallback language
     logfire.warn(
         "Place exists but no translation found in any fallback language",
         place_id=place_id,
         requested_language=str(language),
     )
-    raise PlaceNotFoundError(str(place_id))
+    raise PlaceTranslationNotFoundError(str(place_id), str(language))
 
 
 async def _generate_place_details(
