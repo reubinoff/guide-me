@@ -11,10 +11,10 @@ from service.db.places_dal import PlacesDAL
 from service.db.tables import PlacesTable
 from service.db.tables.place_translations import PlaceTranslationsTable
 from service.logic.genai.genai_agent_guide import GenAiAgentGuide
-from service.logic.genai.models import PlaceDetailsAiResponse, VerboseLevel
-from service.models.exceptions import GenAiServiceError
+from service.logic.genai.models import LANGUAGE_VOICES, PlaceDetailsAiResponse, VerboseLevel
+from service.models.exceptions import GenAiServiceError, GenAiSpeechServiceError
 from service.models.location import Coordinates, PlaceDetails, PlaceProvider
-from tests.mocks import mock_genai_agent_streaming
+from tests.mocks import mock_genai_agent, mock_genai_agent_streaming
 
 
 @pytest.fixture
@@ -227,3 +227,110 @@ class TestTemplateRendering:
             # Verify the prompt contains expected content
             assert translation.name in prompt
             assert translation.address in prompt
+
+
+class TestGenAiGuideSpeech:
+    """Tests for get_guide_speech and _generate_guide_speech."""
+
+    @pytest.mark.asyncio
+    async def test_get_guide_speech_success(
+        self,
+        persisted_sample_place_with_translation: tuple[PlacesTable, PlaceTranslationsTable],
+        async_service_dal: ServiceDAL,
+        language_en: LanguageAlpha2,
+    ):
+        """Test happy path: agent generates text, TTS produces audio, both saved."""
+        place, translation = persisted_sample_place_with_translation
+        mock_result = MagicMock()
+        mock_result.output = "Welcome to Stephansdom. This is a great cathedral."
+
+        mock_speech_result = MagicMock()
+        mock_speech_result.reason = 0  # Will compare against the enum
+        mock_speech_result.audio_data = b"\xff\xfb\x90\x00" * 50
+        mock_speech_duration = MagicMock()
+        mock_speech_duration.total_seconds.return_value = 15.3
+        mock_speech_result.audio_duration = mock_speech_duration
+
+        with mock_genai_agent(mock_result):
+            with patch.object(GenAiAgentGuide, "_generate_guide_speech") as mock_gen:
+                mock_gen.return_value = (b"\xff\xfb\x90\x00" * 50, 15.3)
+                guide = GenAiAgentGuide(async_service_dal)
+                duration = await guide.get_guide_speech(place, translation, language_en)
+
+        assert duration == 15.3
+
+        stored = await async_service_dal.gen_ai_dal.get_guide_speech_result_by_place_id(place.id, language_en)
+        assert stored is not None
+        assert stored.guide_speech is not None
+
+    @pytest.mark.asyncio
+    async def test_get_guide_speech_agent_failure_raises(
+        self,
+        persisted_sample_place_with_translation: tuple[PlacesTable, PlaceTranslationsTable],
+        async_service_dal: ServiceDAL,
+        language_en: LanguageAlpha2,
+    ):
+        """Test that agent failure raises GenAiServiceError."""
+        place, translation = persisted_sample_place_with_translation
+
+        with patch("service.logic.genai.genai_agent_guide.agent") as mock_agent:
+            from unittest.mock import AsyncMock
+
+            mock_agent.run = AsyncMock(side_effect=RuntimeError("OpenAI exploded"))
+
+            guide = GenAiAgentGuide(async_service_dal)
+            with pytest.raises(GenAiServiceError, match="Failed to generate place details"):
+                await guide.get_guide_speech(place, translation, language_en)
+
+    @pytest.mark.asyncio
+    async def test_generate_guide_speech_canceled_raises(
+        self,
+        async_service_dal: ServiceDAL,
+        language_en: LanguageAlpha2,
+    ):
+        """Test that speech synthesis cancellation raises GenAiSpeechServiceError."""
+        import azure.cognitiveservices.speech as speechsdk
+
+        mock_synth_result = MagicMock()
+        mock_synth_result.reason = speechsdk.ResultReason.Canceled
+        mock_synth_result.cancellation_details = MagicMock()
+        mock_synth_result.cancellation_details.reason = speechsdk.CancellationReason.Error
+        mock_synth_result.cancellation_details.error_details = "Service unavailable"
+
+        mock_synthesizer = MagicMock()
+        mock_future = MagicMock()
+        mock_future.get.return_value = mock_synth_result
+        mock_synthesizer.speak_text_async.return_value = mock_future
+
+        with patch.object(GenAiAgentGuide, "_create_speech_synthesizer", return_value=mock_synthesizer):
+            guide = GenAiAgentGuide(async_service_dal)
+            with pytest.raises(GenAiSpeechServiceError, match="Failed to generate guide speech"):
+                guide._generate_guide_speech.__wrapped__(guide, "Hello world", language_en)
+
+    def test_create_speech_synthesizer_uses_correct_voice(
+        self,
+        language_en: LanguageAlpha2,
+    ):
+        """Test that the synthesizer is configured with the correct voice for the language."""
+        with patch("service.logic.genai.genai_agent_guide.speechsdk") as mock_sdk:
+            mock_config = MagicMock()
+            mock_sdk.SpeechConfig.return_value = mock_config
+            mock_sdk.SpeechSynthesisOutputFormat.Audio16Khz32KBitRateMonoMp3 = "mp3_format"
+
+            GenAiAgentGuide._create_speech_synthesizer(language_en)
+
+            mock_config.set_speech_synthesis_output_format.assert_called_once_with("mp3_format")
+            assert mock_config.speech_synthesis_voice_name == LANGUAGE_VOICES[language_en]
+
+    def test_build_guide_speech_prompt(self, language_en: LanguageAlpha2):
+        """Test that the speech prompt template renders correctly."""
+        translation = PlaceTranslationsTable(
+            id=1,
+            place_id=1,
+            language=language_en,
+            name="Stephansdom",
+            address="Stephansplatz 3, 1010 Vienna, Austria",
+        )
+        prompt = GenAiAgentGuide._build_guide_speech_prompt(translation, language_en)
+        assert "Stephansdom" in prompt
+        assert "Stephansplatz" in prompt

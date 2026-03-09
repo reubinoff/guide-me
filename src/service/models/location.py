@@ -22,7 +22,7 @@ LongitudeType = Annotated[
 ]
 RadiusType = Annotated[
     int,
-    Field(..., ge=5, le=200, description="Radius in meters", title="Radius"),
+    Field(..., ge=5, le=500, description="Radius in meters", title="Radius"),
 ]
 
 
