@@ -1,118 +1,67 @@
-# Guide Me
+# Guide Me Service
 
-A location-based service that helps you discover points of interest near any coordinates.
+An AI-powered tourist guide backend that helps users discover and learn about points of interest near their location. Walk to any spot, and the service tells you what's nearby, generates rich descriptions, and produces audio narrations like a personal tour guide.
 
-## Features
+## What It Does
 
-- 🗺️ Reverse geocoding (coordinates → address)
-- 📍 Find nearby points of interest (museums, parks, landmarks, etc.)
-- 📏 Distance calculations from query point
-- 🔍 Smart deduplication across categories
-- 📊 Full observability with Logfire integration
+- **Nearby Place Discovery** -- Finds tourist-relevant places (museums, parks, landmarks, historical sites) within a configurable radius by merging results from Google Maps and OpenStreetMap, with smart cross-provider deduplication.
+- **Reverse Geocoding** -- Converts GPS coordinates into human-readable addresses.
+- **AI-Generated Guides** -- Streams rich Markdown travel descriptions for any place using an LLM agent enriched with Wikipedia knowledge.
+- **Audio Guides** -- Generates spoken narrations via text-to-speech, optimized for on-location listening.
+- **Multi-Language Support** -- All content (place names, addresses, AI descriptions, speech) respects the user's preferred language.
+- **User Authentication** -- Google OAuth 2.0 login with JWT access tokens and secure refresh token rotation.
+- **Place History** -- Tracks which places each user has visited.
 
-## Setup
+## Tech Stack
 
-### 1. Install Dependencies
+| Layer | Technology |
+|---|---|
+| Framework | FastAPI |
+| Python | 3.13+ |
+| ORM / DB Models | SQLModel + SQLAlchemy 2.0 (async) |
+| Database | PostgreSQL (asyncpg) |
+| Migrations | Alembic |
+| AI / LLM | Pydantic AI agent with Azure OpenAI |
+| Speech Synthesis | Azure Cognitive Services Speech SDK |
+| Geo APIs | Google Maps, Overpass (OSM), Nominatim |
+| Knowledge Enrichment | Wikipedia, Wikimedia Commons, Wikidata |
+| Auth | Google OAuth 2.0, PyJWT, bcrypt |
+| Observability | Pydantic Logfire |
+| Package Management | uv |
 
-```bash
-uv sync
-```
+## API Endpoints
 
-### 2. Configure API Keys
+| Route | Description |
+|---|---|
+| `GET /health` | Health check |
+| `GET /auth/login` | Initiate Google OAuth login |
+| `POST /auth/refresh` | Refresh access token |
+| `POST /auth/logout` | Logout |
+| `GET /location/street` | Reverse geocode coordinates to address |
+| `GET /location/nearby` | Find nearby points of interest |
+| `POST /gen-ai/place/{id}/details` | Stream AI-generated guide for a place |
+| `POST /gen-ai/place/{id}/speech` | Generate audio guide |
+| `GET /gen-ai/place/{id}/speech` | Download audio guide |
+| `GET /places` | User's place visit history |
+| `GET /users/get-user-info` | Current user profile |
+| `PUT /users/update-preferred-language` | Update preferred language |
 
-**Recommended: Home Directory (Most Secure)**
-
-```bash
-mkdir -p ~/.config/guide-me
-# Edit the file and add your real API keys
-vim ~/.config/guide-me/secrets.env
-```
-
-**Alternative: Project Directory (Quick Development)**
-
-```bash
-# Edit the file and add your real API keys
-vim dev.env
-```
-
-> ⚠️ **Note**: `dev.env` is gitignored and safe for local development, but storing secrets in `~/.config/guide-me/secrets.env` is more secure and recommended for production.
-
-### 3. Get API Keys
-
-- **Google Maps API Key**: Get from [Google Cloud Console](https://console.cloud.google.com/)
-  - Enable: Geocoding API and Places API
-- **Logfire Token**: Get from [Logfire](https://logfire.pydantic.dev/) (optional)
-
-### 4. Run the Service
-
-```bash
-uv run uvicorn src.service.main:app --reload
-```
-
-## Configuration
-
-The application looks for configuration in these locations (in order):
-1. `dev.env` in project root
-2. `~/.config/guide-me/secrets.env` in your home directory
-
-Available configuration options:
-
-| Variable | Description | Default |
-|----------|-------------|---------|
-| `GOOGLE_MAPS_API_KEY` | Google Maps API key | Required |
-| `RADIUS_IN_METERS` | Search radius | 50 |
-| `MAX_RESULTS_PER_LOCATION` | Max results to return | 10 |
-| `LOGFIRE_TOKEN` | Logfire logging token | Optional |
-| `LOG_LEVEL` | Logging level | INFO |
-| `SERVICE_NAME` | Service name for logs | guide-me |
-
-## Usage
-
-### API Endpoint
-
-Health check:
-```bash
-curl http://localhost:8000/health/
-```
-
-### Python SDK
-
-```python
-from service.services import GoogleMapsService
-from service.models import Coordinates
-
-# Initialize service
-service = GoogleMapsService()
-
-# Reverse geocode
-coords = Coordinates(latitude=40.7128, longitude=-74.0060)
-result = service.reverse_geocode(coords)
-print(result.address.formatted_address)
-
-# Find nearby places
-nearby = service.find_nearby_places(coords)
-for place in nearby.places:
-    print(f"{place.name} - {place.distance_meters}m away")
-```
-
-## Development
-
-### Project Structure
+## Architecture
 
 ```
 src/service/
-├── main.py                    # FastAPI application
-├── config.py                  # Configuration management
-├── models/                    # Pydantic data models
-│   └── location.py
-├── services/                  # Business logic
-│   └── google_maps_service.py
-├── utils/                     # Utilities
-│   └── logger.py
-└── routers/                   # API endpoints
-    └── health.py
+├── main.py              # FastAPI application and lifespan
+├── config.py            # Configuration management
+├── routers/             # API layer (health, auth, location, gen_ai, places, users)
+├── logic/
+│   ├── places/          # Place discovery, geocoding, deduplication, OSM + Google providers
+│   ├── genai/           # LLM agent, guide generation, speech synthesis, prompt templates
+│   └── auth/            # OAuth, JWT handling, refresh token rotation
+├── middleware/           # Auth, exception handling, rate limiting
+├── models/              # Pydantic request/response models
+├── db/                  # Data access layer and SQLModel table definitions
+├── utils/               # Logger, DB init, language mapping, async cache
+└── alembic/             # Database migrations
 ```
 
-## License
-
-MIT
+Follows a layered pattern: **Routers** (API) → **Logic** (business rules) → **DB/DAL** (data access), with middleware handling cross-cutting concerns.
