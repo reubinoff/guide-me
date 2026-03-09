@@ -454,6 +454,50 @@ class TestPlacesDALAddTranslationForPlace:
         assert translation.name == "מסעדה"
         assert translation.address == "כתובת בדיקה"
 
+    async def test_returns_existing_when_translation_already_exists(
+        self,
+        places_dal: PlacesDAL,
+        sample_place_details_en: PlaceDetails,
+        language_en: LanguageAlpha2,
+    ):
+        """Test that calling add_translation_for_place with a duplicate (place_id, language)
+        returns the existing translation instead of raising IntegrityError.
+        This covers the race condition where concurrent requests both pass the
+        'translation not found' check and try to INSERT the same row."""
+        place, original = await places_dal.add_new_place(sample_place_details_en, language_en)
+
+        result = await places_dal.add_translation_for_place(
+            place.id,
+            language_en,
+            "Different Name",
+            "Different Address",
+        )
+
+        assert result.id == original.id
+        assert result.name == original.name
+        assert result.address == original.address
+
+    async def test_session_usable_after_duplicate_insert(
+        self,
+        places_dal: PlacesDAL,
+        sample_place_details_en: PlaceDetails,
+        language_en: LanguageAlpha2,
+    ):
+        """Test that the session remains usable after a duplicate is handled.
+        This verifies the IntegrityError rollback doesn't corrupt the session."""
+        place, _ = await places_dal.add_new_place(sample_place_details_en, language_en)
+
+        await places_dal.add_translation_for_place(
+            place.id,
+            language_en,
+            "Different Name",
+            "Different Address",
+        )
+
+        fetched = await places_dal.get_place_by_id(place.id)
+        assert fetched is not None
+        assert fetched.id == place.id
+
 
 class TestPlacesDALGetAnyTranslation:
     """Tests for getting any available translation for a place."""

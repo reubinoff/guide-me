@@ -1,6 +1,8 @@
 from collections.abc import Sequence
 
+import logfire
 from pydantic_extra_types.language_code import LanguageAlpha2
+from sqlalchemy.exc import IntegrityError
 from sqlmodel import col, select
 from sqlmodel.ext.asyncio.session import AsyncSession
 
@@ -277,7 +279,11 @@ class PlacesDAL:
         name: str,
         address: str,
     ) -> PlaceTranslationsTable:
-        """Create a translation for an existing place with explicit name and address."""
+        """Create a translation for an existing place, returning existing one on conflict."""
+        existing = await self.get_translation(place_id, language)
+        if existing is not None:
+            return existing
+
         translation = PlaceTranslationsTable(
             place_id=place_id,
             language=language,
@@ -285,7 +291,19 @@ class PlacesDAL:
             address=address,
         )
         self.session.add(translation)
-        await self.session.commit()
+        try:
+            await self.session.commit()
+        except IntegrityError:
+            await self.session.rollback()
+            logfire.info(
+                "Translation already exists (concurrent insert), returning existing",
+                place_id=place_id,
+                language=str(language),
+            )
+            existing = await self.get_translation(place_id, language)
+            if existing is not None:
+                return existing
+            raise
         return translation
 
     async def get_any_translation_for_place(
