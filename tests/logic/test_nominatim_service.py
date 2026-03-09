@@ -40,7 +40,6 @@ class TestNominatimReverseGeocodeErrors:
         assert result is None
 
     async def test_429_retries_and_eventually_raises(self, nominatim: NominatimService):
-        """429 on all 3 attempts exhausts retries and re-raises RateLimitError."""
         from service.logic.places.nominatim_service import RateLimitError
 
         with aioresponses() as m:
@@ -51,7 +50,6 @@ class TestNominatimReverseGeocodeErrors:
 
 class TestNominatimReverseGeocodeWithRetry:
     async def test_rate_limit_exhausted_returns_none(self, nominatim: NominatimService):
-        """After all retry attempts exhausted on 429, reverse_geocode returns None."""
         with aioresponses() as m:
             m.get(URL_PATTERN, status=429, body="Too Many Requests", repeat=True)
             result = await nominatim.reverse_geocode(48.208, 16.373)

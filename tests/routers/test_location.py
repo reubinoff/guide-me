@@ -57,8 +57,8 @@ class TestLocationStreetEndpoint:
         test_client = await get_test_client(test_user)
 
         mock_result = _geocoding_result(vienna_coordinates)
-        with patch("service.routers.location.GoogleMapsService") as MockGMS:
-            instance = MockGMS.return_value
+        with patch("service.routers.location.GoogleMapsService") as mock_gms:
+            instance = mock_gms.return_value
             instance.reverse_geocode = AsyncMock(return_value=mock_result)
             response = get_request(
                 f"/location/street?latitude={vienna_coordinates.latitude}&longitude={vienna_coordinates.longitude}",
@@ -86,8 +86,8 @@ class TestLocationStreetEndpoint:
 
         coords = Coordinates(latitude=48.208, longitude=16.373)
         mock_result = _geocoding_result(coords)
-        with patch("service.routers.location.GoogleMapsService") as MockGMS:
-            instance = MockGMS.return_value
+        with patch("service.routers.location.GoogleMapsService") as mock_gms:
+            instance = mock_gms.return_value
             instance.reverse_geocode = AsyncMock(return_value=mock_result)
             get_request(
                 f"/location/street?latitude={coords.latitude}&longitude={coords.longitude}",

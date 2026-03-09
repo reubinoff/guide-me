@@ -259,7 +259,6 @@ async def _create_place_with_speech(
     async_service_dal: ServiceDAL,
     language: LanguageAlpha2,
 ) -> int:
-    """Helper to create a place and store speech audio for it."""
     place_details = PlaceDetails(
         place_id="speech_place_abc",
         provider=PlaceProvider.GOOGLE,
@@ -284,8 +283,6 @@ async def _create_place_with_speech(
 
 
 class TestGenAiSpeechReady:
-    """Tests for the speech readiness check endpoint."""
-
     async def test_speech_ready_returns_true_when_audio_exists(
         self,
         async_service_dal: ServiceDAL,
@@ -326,8 +323,6 @@ class TestGenAiSpeechReady:
 
 
 class TestGenAiSpeechStream:
-    """Tests for the speech audio streaming endpoint."""
-
     async def test_returns_audio_stream_when_speech_exists(
         self,
         async_service_dal: ServiceDAL,
@@ -370,8 +365,6 @@ class TestGenAiSpeechStream:
 
 
 class TestGenAiSpeechGeneration:
-    """Tests for the speech generation trigger endpoint."""
-
     async def test_returns_204_when_speech_already_cached(
         self,
         async_service_dal: ServiceDAL,
@@ -407,8 +400,8 @@ class TestGenAiSpeechGeneration:
         )
         place, _ = await async_service_dal.places_dal.add_new_place(place_details, language_en)
 
-        with patch("service.routers.gen_ai.GenAiAgentGuide") as MockGuide:
-            mock_instance = MockGuide.return_value
+        with patch("service.routers.gen_ai.GenAiAgentGuide") as mock_guide:
+            mock_instance = mock_guide.return_value
             mock_instance.get_guide_speech = AsyncMock(return_value=10.0)
             response = test_client.post(f"/gen-ai/place/{place.id}/speech")
 
@@ -416,8 +409,6 @@ class TestGenAiSpeechGeneration:
 
 
 class TestGenAiTranslationFallbackChain:
-    """Tests for the _get_place_with_translation fallback chain."""
-
     async def test_english_fallback_when_preferred_language_missing(
         self,
         async_service_dal: ServiceDAL,
@@ -425,7 +416,6 @@ class TestGenAiTranslationFallbackChain:
         language_he: LanguageAlpha2,
         sample_ai_response: PlaceDetailsAiResponse,
     ):
-        """Place only has English translation, user prefers Hebrew -> falls back to English."""
         test_user = UsersTable(
             email="he_fallback_user@example.com",
             name="Hebrew Fallback User",
@@ -466,7 +456,6 @@ class TestGenAiTranslationFallbackChain:
         async_service_dal: ServiceDAL,
         language_en: LanguageAlpha2,
     ):
-        """Place exists but has zero translations and Google fetch fails -> 404."""
         test_user = UsersTable(
             email="no_trans_user@example.com",
             name="No Trans User",

@@ -1,5 +1,3 @@
-from unittest.mock import patch
-
 from fastapi import FastAPI, Request
 from fastapi.testclient import TestClient
 from jwt import InvalidTokenError as JWTInvalidTokenError
@@ -15,7 +13,6 @@ from service.models.exceptions import (
 
 
 def _create_test_app() -> FastAPI:
-    """Create a minimal FastAPI app with exception handlers registered."""
     test_app = FastAPI()
     setup_exception_handlers(test_app)
 
@@ -37,7 +34,7 @@ def _create_test_app() -> FastAPI:
 
     @test_app.get("/trigger-not-authorized")
     async def trigger_not_authorized():
-        raise NotAuthorizedError()
+        raise NotAuthorizedError
 
     @test_app.get("/trigger-invalid-token")
     async def trigger_invalid_token():
@@ -102,8 +99,6 @@ class TestExceptionHandlerRequestValidation:
 
 
 class TestExceptionHandlerAuthErrors:
-    """Tests that auth-related exceptions return 401 and clear access_token cookie."""
-
     def test_base_auth_error_returns_401_and_clears_access_token_cookie(self):
         client = TestClient(_create_test_app(), raise_server_exceptions=False)
         response = client.get("/trigger-base-auth-error")

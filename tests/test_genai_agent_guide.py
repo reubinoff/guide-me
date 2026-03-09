@@ -230,8 +230,6 @@ class TestTemplateRendering:
 
 
 class TestGenAiGuideSpeech:
-    """Tests for get_guide_speech and _generate_guide_speech."""
-
     @pytest.mark.asyncio
     async def test_get_guide_speech_success(
         self,
@@ -239,7 +237,6 @@ class TestGenAiGuideSpeech:
         async_service_dal: ServiceDAL,
         language_en: LanguageAlpha2,
     ):
-        """Test happy path: agent generates text, TTS produces audio, both saved."""
         place, translation = persisted_sample_place_with_translation
         mock_result = MagicMock()
         mock_result.output = "Welcome to Stephansdom. This is a great cathedral."
@@ -251,11 +248,10 @@ class TestGenAiGuideSpeech:
         mock_speech_duration.total_seconds.return_value = 15.3
         mock_speech_result.audio_duration = mock_speech_duration
 
-        with mock_genai_agent(mock_result):
-            with patch.object(GenAiAgentGuide, "_generate_guide_speech") as mock_gen:
-                mock_gen.return_value = (b"\xff\xfb\x90\x00" * 50, 15.3)
-                guide = GenAiAgentGuide(async_service_dal)
-                duration = await guide.get_guide_speech(place, translation, language_en)
+        with mock_genai_agent(mock_result), patch.object(GenAiAgentGuide, "_generate_guide_speech") as mock_gen:
+            mock_gen.return_value = (b"\xff\xfb\x90\x00" * 50, 15.3)
+            guide = GenAiAgentGuide(async_service_dal)
+            duration = await guide.get_guide_speech(place, translation, language_en)
 
         assert duration == 15.3
 
@@ -270,7 +266,6 @@ class TestGenAiGuideSpeech:
         async_service_dal: ServiceDAL,
         language_en: LanguageAlpha2,
     ):
-        """Test that agent failure raises GenAiServiceError."""
         place, translation = persisted_sample_place_with_translation
 
         with patch("service.logic.genai.genai_agent_guide.agent") as mock_agent:
@@ -288,7 +283,6 @@ class TestGenAiGuideSpeech:
         async_service_dal: ServiceDAL,
         language_en: LanguageAlpha2,
     ):
-        """Test that speech synthesis cancellation raises GenAiSpeechServiceError."""
         import azure.cognitiveservices.speech as speechsdk
 
         mock_synth_result = MagicMock()
@@ -311,7 +305,6 @@ class TestGenAiGuideSpeech:
         self,
         language_en: LanguageAlpha2,
     ):
-        """Test that the synthesizer is configured with the correct voice for the language."""
         with patch("service.logic.genai.genai_agent_guide.speechsdk") as mock_sdk:
             mock_config = MagicMock()
             mock_sdk.SpeechConfig.return_value = mock_config
@@ -323,7 +316,6 @@ class TestGenAiGuideSpeech:
             assert mock_config.speech_synthesis_voice_name == LANGUAGE_VOICES[language_en]
 
     def test_build_guide_speech_prompt(self, language_en: LanguageAlpha2):
-        """Test that the speech prompt template renders correctly."""
         translation = PlaceTranslationsTable(
             id=1,
             place_id=1,
