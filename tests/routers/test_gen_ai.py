@@ -5,7 +5,7 @@ from pydantic_extra_types.language_code import LanguageAlpha2
 from service.db import ServiceDAL, UsersTable
 from service.logic.genai.models import PlaceDetailsAiResponse
 from service.models.location import Coordinates, PlaceDetails, PlaceProvider
-from tests.helpers import get_test_client, post_request, post_request_streaming
+from tests.helpers import get_request, get_test_client, post_request, post_request_streaming
 from tests.mocks import mock_genai_agent_streaming
 
 
