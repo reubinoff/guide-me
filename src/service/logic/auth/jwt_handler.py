@@ -3,8 +3,9 @@ from typing import Any
 
 import jwt
 import logfire
+from pydantic_extra_types.language_code import LanguageAlpha2
 
-from service.config import JWTConfig
+from service.config import ENGLISH_LANGUAGE, JWTConfig
 from service.models.auth import GoogleUserInfo, JWTPayload
 from service.models.exceptions import NotAuthorizedError
 
@@ -13,6 +14,7 @@ def create_jwt_token(
     user_info: GoogleUserInfo,
     jwt_config: JWTConfig,
     user_id: int,
+    preferred_language: LanguageAlpha2 | None = None,
 ) -> str:
     """
     Create a JWT access token for the user.
@@ -29,6 +31,8 @@ def create_jwt_token(
     # Use access_token_expiration_minutes for new tokens (shorter-lived)
     expiration = now + timedelta(minutes=jwt_config.access_token_expiration_minutes)
 
+    effective_language = preferred_language or getattr(user_info, "preferred_language", None) or ENGLISH_LANGUAGE
+
     payload = JWTPayload(
         sub=user_info.email,
         email=user_info.email,
@@ -37,6 +41,7 @@ def create_jwt_token(
         exp=int(expiration.timestamp()),
         iat=int(now.timestamp()),
         user_id=user_id,
+        preferred_language=effective_language,
     )
 
     # Exclude None values from the payload

@@ -278,7 +278,12 @@ async def verify_and_rotate_refresh_token(
                     email_verified=True,
                 )
 
-                access_token = create_jwt_token(user_info, jwt_config, user_id=user.id)
+                access_token = create_jwt_token(
+                    user_info,
+                    jwt_config,
+                    user_id=user.id,
+                    preferred_language=user.preferred_language,
+                )
 
                 logfire.info(
                     "Token recovered via grace period mechanism",
@@ -365,7 +370,12 @@ async def verify_and_rotate_refresh_token(
     )
 
     # Create access token with user_id
-    access_token = create_jwt_token(user_info, jwt_config, user_id=user.id)
+    access_token = create_jwt_token(
+        user_info,
+        jwt_config,
+        user_id=user.id,
+        preferred_language=user.preferred_language,
+    )
 
     logfire.info(
         "Refresh token rotated successfully",
@@ -534,6 +544,7 @@ async def create_token_pair_for_user(
         TokenPair with access_token, refresh_token, and expires_in
     """
     # Create access token
+    # Preferred language will be resolved from the user record when issuing tokens.
     access_token = create_jwt_token(user_info, jwt_config, user_id=user_id)
 
     # Create refresh token

@@ -2,6 +2,7 @@ from collections.abc import Sequence
 
 import logfire
 from pydantic_extra_types.language_code import LanguageAlpha2
+from sqlalchemy import insert
 from sqlalchemy.exc import IntegrityError
 from sqlmodel import col, select
 from sqlmodel.ext.asyncio.session import AsyncSession
@@ -85,57 +86,102 @@ class PlacesDAL:
         existing_places = await self.get_places_by_provider_ids(provider_ids)
         existing_place_map = {(p.provider_id, p.provider): p for p in existing_places}
 
+        results: list[tuple[PlacesTable, PlaceTranslationsTable]] = []
+
         # Fetch existing translations for this language
         existing_place_ids = [p.id for p in existing_places]
         existing_translations = await self._get_translations_for_places(existing_place_ids, language)
         places_with_translation = {t.place_id for t in existing_translations}
 
-        results: list[tuple[PlacesTable, PlaceTranslationsTable]] = []
+        # First, handle translations for already-existing places (no new place rows needed)
+        translations_to_insert: list[dict] = self._collect_translations_for_existing_places(
+            places,
+            existing_place_map,
+            places_with_translation,
+            language,
+        )
 
-        for place in places:
-            existing_place = existing_place_map.get((place.place_id, place.provider))
+        # Next, collect all places that need to be inserted
+        new_place_specs = self._build_new_place_specs(places, existing_place_map)
 
-            if existing_place:
-                # Place exists
-                if existing_place.id in places_with_translation:
-                    # Translation already exists, skip
-                    continue
-                # Add translation for existing place
-                translation = PlaceTranslationsTable(
-                    place_id=existing_place.id,
-                    language=language,
-                    name=place.name,
-                    address=place.address,
-                )
-                self.session.add(translation)
-                results.append((existing_place, translation))
-            else:
-                # Create new place
-                place_db = PlacesTable(
-                    provider_id=place.place_id,
-                    provider=place.provider,
-                    latitude=place.coordinates.latitude,
-                    longitude=place.coordinates.longitude,
-                    thumbnail_url=place.thumbnail_url,
-                )
-                self.session.add(place_db)
-                await self.session.flush()  # Get the ID
+        if new_place_specs:
+            insert_stmt = insert(PlacesTable).values([values for _, values in new_place_specs]).returning(PlacesTable)
+            inserted_places_result = await self.session.exec(insert_stmt)
+            inserted_places = [row[0] for row in inserted_places_result]
 
-                # Create translation
-                translation = PlaceTranslationsTable(
-                    place_id=place_db.id,
-                    language=language,
-                    name=place.name,
-                    address=place.address,
-                )
-                self.session.add(translation)
-                results.append((place_db, translation))
-
-                # Update map for subsequent iterations
+            for (place, _), place_db in zip(new_place_specs, inserted_places, strict=False):
                 existing_place_map[(place.place_id, place.provider)] = place_db
+                translations_to_insert.append(
+                    {
+                        "place_id": place_db.id,
+                        "language": language,
+                        "name": place.name,
+                        "address": place.address,
+                    }
+                )
+
+        # Bulk-insert all translations we collected (for both existing and new places)
+        if translations_to_insert:
+            translations_stmt = (
+                insert(PlaceTranslationsTable).values(translations_to_insert).returning(PlaceTranslationsTable)
+            )
+            inserted_translations_result = await self.session.exec(translations_stmt)
+            inserted_translations = [row[0] for row in inserted_translations_result]
+
+            # Build a mapping place_id -> list[PlaceTranslationsTable]
+            translations_by_place_id: dict[int, list[PlaceTranslationsTable]] = {}
+            for translation in inserted_translations:
+                translations_by_place_id.setdefault(translation.place_id, []).append(translation)
+
+            # Build final (place, translation) tuples for all places we just processed
+            for place_db in existing_place_map.values():
+                translations = translations_by_place_id.get(place_db.id)
+                if translations:
+                    results.extend((place_db, translation) for translation in translations)
 
         await self.session.commit()
         return results
+
+    @staticmethod
+    def _collect_translations_for_existing_places(
+        places: list[PlaceDetails],
+        existing_place_map: dict[tuple[str, PlaceProvider], PlacesTable],
+        places_with_translation: set[int],
+        language: LanguageAlpha2,
+    ) -> list[dict]:
+        translations_to_insert: list[dict] = []
+        for place in places:
+            existing_place = existing_place_map.get((place.place_id, place.provider))
+            if existing_place is None or existing_place.id in places_with_translation:
+                continue
+            translations_to_insert.append(
+                {
+                    "place_id": existing_place.id,
+                    "language": language,
+                    "name": place.name,
+                    "address": place.address,
+                }
+            )
+        return translations_to_insert
+
+    @staticmethod
+    def _build_new_place_specs(
+        places: list[PlaceDetails],
+        existing_place_map: dict[tuple[str, PlaceProvider], PlacesTable],
+    ) -> list[tuple[PlaceDetails, dict]]:
+        new_place_specs: list[tuple[PlaceDetails, dict]] = []
+        for place in places:
+            if (place.place_id, place.provider) in existing_place_map:
+                continue
+            place_values = {
+                "provider_id": place.place_id,
+                "provider": place.provider,
+                "latitude": place.coordinates.latitude,
+                "longitude": place.coordinates.longitude,
+                "thumbnail_url": place.thumbnail_url,
+            }
+            new_place_specs.append((place, place_values))
+        return new_place_specs
 
     # ==================== READ OPERATIONS ====================
 

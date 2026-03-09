@@ -18,6 +18,16 @@ CACHE_TTL = 60 * 60 * 24 * 7
 # Nominatim API URL
 NOMINATIM_URL = "https://nominatim.openstreetmap.org/reverse"
 
+_nominatim_session: aiohttp.ClientSession | None = None
+
+
+def _get_nominatim_session() -> aiohttp.ClientSession:
+    global _nominatim_session  # noqa: PLW0603
+    if _nominatim_session is None or _nominatim_session.closed:
+        timeout = aiohttp.ClientTimeout(total=30.0)
+        _nominatim_session = aiohttp.ClientSession(timeout=timeout)
+    return _nominatim_session
+
 
 class RateLimitError(Exception):
     """Raised when API returns 429 Too Many Requests."""
@@ -46,10 +56,8 @@ class NominatimService:
             "zoom": 18,  # Street level detail
         }
 
-        async with (
-            aiohttp.ClientSession() as session,
-            session.get(NOMINATIM_URL, params=params, headers=HEADERS) as response,
-        ):
+        session = _get_nominatim_session()
+        async with session.get(NOMINATIM_URL, params=params, headers=HEADERS) as response:
             if response.status == 429:
                 logfire.warn(
                     "Nominatim rate limit hit, will retry",

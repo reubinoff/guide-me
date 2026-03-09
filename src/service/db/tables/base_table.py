@@ -36,5 +36,3 @@ class AuditHistoryBaseTable(BaseGuideMeTable):
         index=True,
         nullable=True,
     )
-
-    __mapper_args__ = {"eager_defaults": True}

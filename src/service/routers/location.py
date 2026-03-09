@@ -18,6 +18,8 @@ async def get_user_language(
     service_dal: service_dal_depends,
     current_user: JWTPayload = Depends(get_current_user),
 ) -> LanguageAlpha2:
+    if current_user.preferred_language is not None:
+        return current_user.preferred_language
     user = await service_dal.users_dal.get_user_by_id(current_user.user_id)
     if user and user.preferred_language:
         return user.preferred_language

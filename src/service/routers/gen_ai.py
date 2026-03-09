@@ -184,17 +184,20 @@ async def get_place_details(
 ) -> StreamingResponse:
     logfire.info("Getting place details", user_email=current_user.email, place_id=place_id)
 
-    user = await service_dal.users_dal.get_or_raise_user_by_id(current_user.user_id)
-
     place, translation = await _get_place_with_translation(
         place_id,
-        user.preferred_language,
+        current_user.preferred_language or DEFAULT_LANGUAGE,
         service_dal,
     )
 
     async def stream_messages():
         async for chunk in _generate_place_details(
-            place, translation, user.preferred_language, current_user.email, place_id, service_dal
+            place,
+            translation,
+            current_user.preferred_language or DEFAULT_LANGUAGE,
+            current_user.email,
+            place_id,
+            service_dal,
         ):
             yield chunk.encode("utf-8")
         await service_dal.places_history_dal.add_new_place(current_user.user_id, place.id)
@@ -222,20 +225,25 @@ async def generate_place_speech(
 ) -> Response:
     logfire.info("generating place speech", user_email=current_user.email, place_id=place_id)
 
-    user = await service_dal.users_dal.get_or_raise_user_by_id(current_user.user_id)
-
     place, translation = await _get_place_with_translation(
         place_id,
-        user.preferred_language,
+        current_user.preferred_language or DEFAULT_LANGUAGE,
         service_dal,
     )
-    result = await service_dal.gen_ai_dal.get_guide_speech_result_by_place_id(place.id, user.preferred_language)
+    result = await service_dal.gen_ai_dal.get_guide_speech_result_by_place_id(
+        place.id,
+        current_user.preferred_language or DEFAULT_LANGUAGE,
+    )
     if result is not None and result.guide_speech is not None:
         return Response(status_code=status.HTTP_204_NO_CONTENT)
 
     async def generate_speech():
         guide = GenAiAgentGuide(service_dal)
-        _ = await guide.get_guide_speech(place, translation, user.preferred_language)
+        _ = await guide.get_guide_speech(
+            place,
+            translation,
+            current_user.preferred_language or DEFAULT_LANGUAGE,
+        )
 
     logfire.info("Adding background task to generate speech", user_email=current_user.email, place_id=place_id)
     background_tasks.add_task(generate_speech)
@@ -254,13 +262,15 @@ async def is_place_speech_ready(
     current_user: JWTPayload = Depends(get_current_user),
 ) -> SpeechReadiness:
     logfire.info("Checking if place speech is ready", user_email=current_user.email, place_id=place_id)
-    user = await service_dal.users_dal.get_or_raise_user_by_id(current_user.user_id)
     place, _ = await _get_place_with_translation(
         place_id,
-        user.preferred_language,
+        current_user.preferred_language or DEFAULT_LANGUAGE,
         service_dal,
     )
-    result = await service_dal.gen_ai_dal.get_guide_speech_result_by_place_id(place.id, user.preferred_language)
+    result = await service_dal.gen_ai_dal.get_guide_speech_result_by_place_id(
+        place.id,
+        current_user.preferred_language or DEFAULT_LANGUAGE,
+    )
     ready = result is not None and result.guide_speech is not None
     return SpeechReadiness(ready=ready)
 
@@ -277,14 +287,16 @@ async def get_place_speech_file(
 ) -> StreamingResponse:
     logfire.info("Getting place speech file", user_email=current_user.email, place_id=place_id)
 
-    user = await service_dal.users_dal.get_or_raise_user_by_id(current_user.user_id)
     place, _ = await _get_place_with_translation(
         place_id,
-        user.preferred_language,
+        current_user.preferred_language or DEFAULT_LANGUAGE,
         service_dal,
     )
 
-    result = await service_dal.gen_ai_dal.get_guide_speech_result_by_place_id(place.id, user.preferred_language)
+    result = await service_dal.gen_ai_dal.get_guide_speech_result_by_place_id(
+        place.id,
+        current_user.preferred_language or DEFAULT_LANGUAGE,
+    )
     if result is None or result.guide_speech is None:
         raise GenAiSpeechNotFoundError(str(place_id))
     return StreamingResponse(BytesIO(result.guide_speech), media_type="audio/mpeg")

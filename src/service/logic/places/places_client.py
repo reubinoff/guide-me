@@ -12,6 +12,16 @@ from service.logic.places.models import (
 from service.models.location import Coordinates
 from service.utils.language import language_alpha2_to_google_code
 
+_places_client_session: aiohttp.ClientSession | None = None
+
+
+def _get_places_client_session() -> aiohttp.ClientSession:
+    global _places_client_session  # noqa: PLW0603
+    if _places_client_session is None or _places_client_session.closed:
+        timeout = aiohttp.ClientTimeout(total=30.0)
+        _places_client_session = aiohttp.ClientSession(timeout=timeout)
+    return _places_client_session
+
 
 class PlacesClient:
     BASE_URL = "https://places.googleapis.com/v1"
@@ -30,16 +40,14 @@ class PlacesClient:
         error_context: dict | None = None,
     ) -> dict:
         try:
-            timeout = aiohttp.ClientTimeout(total=30.0)
-            async with aiohttp.ClientSession(timeout=timeout) as session:
-                if method.upper() == "GET":
-                    async with session.get(url, headers=headers, params=params) as response:
-                        return await self._handle_response(response, error_context)
-                elif method.upper() == "POST":
-                    async with session.post(url, json=json_body, headers=headers, params=params) as response:
-                        return await self._handle_response(response, error_context)
-                else:
-                    raise ValueError(f"Unsupported HTTP method: {method}")
+            session = _get_places_client_session()
+            if method.upper() == "GET":
+                async with session.get(url, headers=headers, params=params) as response:
+                    return await self._handle_response(response, error_context)
+            if method.upper() == "POST":
+                async with session.post(url, json=json_body, headers=headers, params=params) as response:
+                    return await self._handle_response(response, error_context)
+            raise ValueError(f"Unsupported HTTP method: {method}")
 
         except aiohttp.ClientResponseError as e:
             logfire.exception("HTTP error from Places API", status_code=e.status, error=str(e))

@@ -131,14 +131,17 @@ class PlacesHistoryDAL:
         language: LanguageAlpha2,
         fallback_language: LanguageAlpha2 = get_config().google_maps.default_language,
     ) -> Sequence[PlacesHistoryResult]:
-        query = (
+        base_query = (
             select(PlacesHistoryTable, PlacesTable)
             .outerjoin(PlacesTable)
             .where(PlacesHistoryTable.user_id == user_id)
             .where(and_(PlacesHistoryTable.created_at is not None, PlacesHistoryTable.created_at >= since))  # type: ignore[unsupported-operator]
             .order_by(desc(PlacesHistoryTable.created_at))
         )
-        result = await self.session.exec(query)
+        # Apply a generous limit at the SQL level to avoid loading the full history table.
+        # We fetch more than `count` to allow for deduplication by place_id in Python.
+        sql_limit = max(count * 5, MAX_PLACES_HISTORY_COUNT)
+        result = await self.session.exec(base_query.limit(sql_limit))
         history_results = result.all()
 
         if not history_results:

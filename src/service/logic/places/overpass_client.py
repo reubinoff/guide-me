@@ -16,6 +16,16 @@ OVERPASS_ENDPOINTS = [
     "https://overpass.kumi.systems/api/interpreter",
 ]
 
+_overpass_session: aiohttp.ClientSession | None = None
+
+
+def _get_overpass_session(timeout_seconds: float) -> aiohttp.ClientSession:
+    global _overpass_session  # noqa: PLW0603
+    if _overpass_session is None or _overpass_session.closed:
+        timeout = aiohttp.ClientTimeout(total=timeout_seconds)
+        _overpass_session = aiohttp.ClientSession(timeout=timeout)
+    return _overpass_session
+
 
 class OverpassClient:
     """Client for making requests to the Overpass API (OpenStreetMap)."""
@@ -113,21 +123,19 @@ class OverpassClient:
         last_error: Exception | None = None
         last_status: int | None = None
 
-        timeout = aiohttp.ClientTimeout(total=float(self.cfg.timeout))
-
         for attempt in range(self.MAX_RETRIES):
             # Rotate through endpoints on each attempt
             endpoint = self.endpoints[attempt % len(self.endpoints)]
 
             try:
-                async with aiohttp.ClientSession(timeout=timeout) as session:
-                    result = await self._make_request(session, endpoint, query)
-                    if result is not None:
-                        return result
+                session = _get_overpass_session(float(self.cfg.timeout))
+                result = await self._make_request(session, endpoint, query)
+                if result is not None:
+                    return result
 
-                    # If result is None, it means we got a retryable error
-                    # Continue to next attempt
-                    last_status = 0  # Will be overwritten if we have status info
+                # If result is None, it means we got a retryable error
+                # Continue to next attempt
+                last_status = 0  # Will be overwritten if we have status info
 
             except aiohttp.ClientError as e:
                 last_error = e

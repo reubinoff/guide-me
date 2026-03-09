@@ -28,9 +28,8 @@ async def get_places_history(
 ) -> list[PlaceResponse]:
     logfire.info("Getting places history for user", user_email=current_user.email, count=count, since=since)
 
-    # Get user's preferred language
-    user = await service_dal.users_dal.get_user_by_id(current_user.user_id)
-    user_language = user.preferred_language if user else get_config().google_maps.default_language
+    # Get user's preferred language from JWT payload (fallback to default)
+    user_language = current_user.preferred_language or get_config().google_maps.default_language
 
     results = await service_dal.places_history_dal.get_places_by_user(current_user.user_id, since, count, user_language)
     return [
@@ -63,8 +62,7 @@ async def get_place_by_id(
     )
 
     # Get user's preferred language
-    user = await service_dal.users_dal.get_user_by_id(current_user.user_id)
-    user_language = user.preferred_language if user else get_config().google_maps.default_language
+    user_language = current_user.preferred_language or get_config().google_maps.default_language
 
     # Get place with translation by internal ID
     result = await service_dal.places_dal.get_place_with_translation_by_id(place_id, user_language)

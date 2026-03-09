@@ -2,6 +2,7 @@ from datetime import datetime
 from uuid import UUID
 
 from pydantic import BaseModel, Field
+from pydantic_extra_types.language_code import LanguageAlpha2
 
 PUBLIC_TAG = "not-authenticated"
 
@@ -47,6 +48,10 @@ class JWTPayload(BaseModel):
     exp: int = Field(..., description="Expiration timestamp")
     iat: int = Field(..., description="Issued at timestamp")
     user_id: int = Field(..., description="User ID from database")
+    preferred_language: LanguageAlpha2 | None = Field(
+        default=None,
+        description="User's preferred language at token issue time",
+    )
 
 
 # Refresh Token Models
