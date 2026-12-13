@@ -1,0 +1,56 @@
+name: Service CI
+
+on:
+  push:
+    branches: [main, develop]
+    paths:
+      - 'service/**'
+      - '.github/workflows/service-ci.yml'
+  pull_request:
+    paths:
+      - 'service/**'
+      - '.github/workflows/service-ci.yml'
+
+permissions:
+  contents: read
+
+concurrency:
+  group: ${{ github.workflow }}-${{ github.ref }}
+  cancel-in-progress: true
+
+defaults:
+  run:
+    working-directory: service
+
+jobs:
+  check:
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    services:
+      postgres:
+        image: pgvector/pgvector:pg16
+        env:
+          POSTGRES_USER: guideme
+          POSTGRES_PASSWORD: guideme
+          POSTGRES_DB: guide-me-test
+        ports:
+          - 5452:5432
+        options: >-
+          --health-cmd "pg_isready -U guideme -d guide-me-test"
+          --health-interval 5s
+          --health-timeout 5s
+          --health-retries 10
+    steps:
+      - uses: actions/checkout@v6
+        with:
+          persist-credentials: false
+      - uses: actions/setup-python@v6
+        with:
+          python-version-file: service/.python-version
+      - uses: astral-sh/setup-uv@v7
+        with:
+          enable-cache: true
+          cache-dependency-glob: service/uv.lock
+      - run: uv sync --locked
+      - run: uv run --no-sync cli lint
+      - run: uv run --no-sync pytest

@@ -1,0 +1,36 @@
+repos:
+  - repo: local
+    hooks:
+      - id: service-lint
+        name: Service lint and type check
+        entry: uv run --directory service --locked cli lint
+        language: system
+        files: ^service/
+        pass_filenames: false
+      - id: eslint
+        name: Client ESLint
+        entry: yarn --cwd client lint
+        language: system
+        files: ^client/.*\.[jt]sx?$
+        pass_filenames: false
+      - id: typescript
+        name: Client TypeScript
+        entry: yarn --cwd client tsc -b
+        language: system
+        files: ^client/.*\.tsx?$
+        pass_filenames: false
+      - id: vitest
+        name: Client tests
+        entry: yarn --cwd client test:run
+        language: system
+        files: ^client/
+        pass_filenames: false
+  - repo: https://github.com/pre-commit/pre-commit-hooks
+    rev: v6.0.0
+    hooks:
+      - id: trailing-whitespace
+        files: ^client/.*\.(ts|tsx|js|jsx|json|css|md)$
+      - id: check-yaml
+      - id: check-json
+        exclude: ^client/tsconfig.*\.json$
+      - id: check-added-large-files

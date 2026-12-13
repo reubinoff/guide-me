@@ -1,9 +1,0 @@
-repos:
-  - repo: local
-    hooks:
-      - id: cli-lint
-        name: CLI Lint
-        entry: uv run cli lint
-        language: system
-        pass_filenames: false
-        always_run: true
