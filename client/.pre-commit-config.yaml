@@ -1,0 +1,40 @@
+repos:
+  - repo: local
+    hooks:
+      - id: eslint
+        name: ESLint
+        entry: bash -c 'source ~/.nvm/nvm.sh && nvm use && yarn lint'
+        language: system
+        types: [file]
+        files: \.(ts|tsx|js|jsx)$
+        pass_filenames: false
+
+  - repo: local
+    hooks:
+      - id: typescript
+        name: TypeScript Check
+        entry: bash -c 'source ~/.nvm/nvm.sh && nvm use && yarn tsc --noEmit'
+        language: system
+        types: [file]
+        files: \.(ts|tsx)$
+        pass_filenames: false
+
+  - repo: local
+    hooks:
+      - id: vitest
+        name: Run Tests
+        entry: bash -c 'source ~/.nvm/nvm.sh && nvm use && yarn test:run'
+        language: system
+        pass_filenames: false
+        always_run: true
+
+  - repo: https://github.com/pre-commit/pre-commit-hooks
+    rev: v6.0.0
+    hooks:
+      - id: trailing-whitespace
+        types: [file]
+        files: \.(ts|tsx|js|jsx|json|css|md)$
+      - id: check-yaml
+      - id: check-json
+        exclude: ^tsconfig.*\.json$
+      - id: check-added-large-files

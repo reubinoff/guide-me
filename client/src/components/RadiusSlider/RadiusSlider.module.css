@@ -1,0 +1,239 @@
+.container {
+  width: 100%;
+  max-width: 320px;
+  margin: 0 auto;
+  padding: 1rem 1.5rem;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 0.75rem;
+}
+
+.valueDisplay {
+  display: flex;
+  align-items: baseline;
+  justify-content: center;
+  gap: 4px;
+  opacity: 0.7;
+  transition: opacity 0.3s ease, transform 0.3s ease;
+}
+
+.valueDisplay.active {
+  opacity: 1;
+  transform: scale(1.05);
+}
+
+.value {
+  font-family: 'Inter Variable', sans-serif;
+  font-size: 2.5rem;
+  font-weight: 700;
+  font-variant-numeric: tabular-nums;
+  background: linear-gradient(135deg, #FF6B5B 0%, #EA580C 100%);
+  -webkit-background-clip: text;
+  -webkit-text-fill-color: transparent;
+  background-clip: text;
+  filter: drop-shadow(0 2px 8px rgba(255, 107, 91, 0.3));
+  line-height: 1;
+}
+
+.unit {
+  font-family: 'Inter Variable', sans-serif;
+  font-size: 1rem;
+  font-weight: 500;
+  color: var(--color-text-secondary);
+}
+
+.sliderWrapper {
+  position: relative;
+  width: 100%;
+  padding: 0.75rem 0;
+}
+
+/* Track background with subtle glass effect */
+.trackBackground {
+  position: absolute;
+  top: 50%;
+  left: 0;
+  right: 0;
+  height: 6px;
+  transform: translateY(-50%);
+  background: rgba(22, 27, 34, 0.8);
+  border: 1px solid var(--glass-border-light);
+  border-radius: 3px;
+  overflow: hidden;
+}
+
+/* Tick marks for haptic feedback */
+.trackBackground::before {
+  content: '';
+  position: absolute;
+  inset: 0;
+  background-image: repeating-linear-gradient(
+    90deg,
+    rgba(255, 255, 255, 0.1) 0px,
+    rgba(255, 255, 255, 0.1) 1px,
+    transparent 1px,
+    transparent 25px
+  );
+}
+
+/* Active track fill with gradient */
+.trackFill {
+  height: 100%;
+  background: linear-gradient(90deg, #FF6B5B 0%, #EA580C 100%);
+  border-radius: 3px;
+  box-shadow: 0 0 12px rgba(255, 107, 91, 0.4);
+  transition: width 0.1s ease-out;
+  position: absolute;
+  left: 0;
+  top: 0;
+}
+
+.slider {
+  -webkit-appearance: none;
+  appearance: none;
+  width: 100%;
+  height: 32px;
+  background: transparent;
+  outline: none;
+  cursor: pointer;
+  position: relative;
+  z-index: 2;
+}
+
+/* Webkit thumb - solid style without backdrop blur */
+.slider::-webkit-slider-thumb {
+  -webkit-appearance: none;
+  appearance: none;
+  width: 28px;
+  height: 28px;
+  border-radius: 50%;
+  background: linear-gradient(145deg, #2d3748 0%, #1a202c 100%);
+  border: 2px solid var(--color-primary);
+  box-shadow:
+    0 4px 12px rgba(0, 0, 0, 0.4),
+    0 0 0 4px rgba(255, 107, 91, 0.15),
+    inset 0 2px 6px rgba(255, 255, 255, 0.1),
+    inset 0 -2px 6px rgba(0, 0, 0, 0.2);
+  cursor: grab;
+  transition: all 0.2s cubic-bezier(0.4, 0, 0.2, 1);
+}
+
+.slider::-webkit-slider-thumb:hover {
+  transform: scale(1.12);
+  border-color: #FF6B5B;
+  box-shadow:
+    0 6px 16px rgba(0, 0, 0, 0.35),
+    0 0 0 6px rgba(255, 107, 91, 0.2),
+    0 0 20px rgba(255, 107, 91, 0.3),
+    inset 0 2px 6px rgba(255, 255, 255, 0.15),
+    inset 0 -2px 6px rgba(0, 0, 0, 0.2);
+}
+
+.slider::-webkit-slider-thumb:active {
+  transform: scale(1.0);
+  cursor: grabbing;
+}
+
+/* Firefox thumb - solid style without backdrop blur */
+.slider::-moz-range-thumb {
+  width: 28px;
+  height: 28px;
+  border: 2px solid var(--color-primary);
+  border-radius: 50%;
+  background: linear-gradient(145deg, #2d3748 0%, #1a202c 100%);
+  box-shadow:
+    0 4px 12px rgba(0, 0, 0, 0.4),
+    0 0 0 4px rgba(255, 107, 91, 0.15),
+    inset 0 2px 6px rgba(255, 255, 255, 0.1),
+    inset 0 -2px 6px rgba(0, 0, 0, 0.2);
+  cursor: grab;
+  transition: all 0.2s cubic-bezier(0.4, 0, 0.2, 1);
+}
+
+.slider::-moz-range-thumb:hover {
+  transform: scale(1.12);
+  border-color: #FF6B5B;
+  box-shadow:
+    0 6px 16px rgba(0, 0, 0, 0.35),
+    0 0 0 6px rgba(255, 107, 91, 0.2),
+    0 0 20px rgba(255, 107, 91, 0.3),
+    inset 0 2px 6px rgba(255, 255, 255, 0.15),
+    inset 0 -2px 6px rgba(0, 0, 0, 0.2);
+}
+
+.slider::-moz-range-thumb:active {
+  cursor: grabbing;
+}
+
+.slider::-moz-range-track {
+  background: transparent;
+  border: none;
+}
+
+.range {
+  display: flex;
+  justify-content: space-between;
+  width: 100%;
+  padding: 0 2px;
+}
+
+.range span {
+  font-family: 'Inter Variable', sans-serif;
+  font-size: 0.7rem;
+  font-weight: 500;
+  font-variant-numeric: tabular-nums;
+  color: var(--color-text-tertiary);
+  letter-spacing: 0.5px;
+}
+
+/* Focus styles for accessibility */
+.slider:focus-visible {
+  outline: none;
+}
+
+.slider:focus-visible::-webkit-slider-thumb {
+  box-shadow:
+    0 4px 12px rgba(0, 0, 0, 0.3),
+    0 0 0 4px var(--color-primary),
+    0 0 0 8px rgba(255, 107, 91, 0.15),
+    inset 0 2px 6px rgba(255, 255, 255, 0.1),
+    inset 0 -2px 6px rgba(0, 0, 0, 0.2);
+}
+
+.slider:focus-visible::-moz-range-thumb {
+  box-shadow:
+    0 4px 12px rgba(0, 0, 0, 0.3),
+    0 0 0 4px var(--color-primary),
+    0 0 0 8px rgba(255, 107, 91, 0.15),
+    inset 0 2px 6px rgba(255, 255, 255, 0.1),
+    inset 0 -2px 6px rgba(0, 0, 0, 0.2);
+}
+
+/* RTL Support */
+:global(html[dir="rtl"]) .slider {
+  direction: rtl;
+}
+
+:global(html[dir="rtl"]) .trackFill {
+  /* In RTL, the fill should grow from right to left */
+  left: auto;
+  right: 0;
+  /* Flip the gradient to match RTL direction */
+  background: linear-gradient(270deg, #FF6B5B 0%, #EA580C 100%);
+}
+
+:global(html[dir="rtl"]) .trackBackground::before {
+  /* Flip tick marks for RTL */
+  background-image: repeating-linear-gradient(
+    270deg,
+    rgba(255, 255, 255, 0.1) 0px,
+    rgba(255, 255, 255, 0.1) 1px,
+    transparent 1px,
+    transparent 25px
+  );
+}
+
+:global(html[dir="rtl"]) .range {
+  flex-direction: row-reverse;
+}

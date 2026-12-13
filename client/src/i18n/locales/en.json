@@ -1,0 +1,63 @@
+{
+    "common": {
+        "loading": "Loading...",
+        "error": "Error",
+        "ok": "OK",
+        "gotIt": "Got it",
+        "close": "Close",
+        "back": "Back"
+    },
+    "home": {
+        "guideMe": "GUIDE ME",
+        "testMode": "🧪 Test Mode",
+        "foundPlaces": "Found {{count}} places",
+        "foundPlaces_one": "Found {{count}} place",
+        "locationRequired": "Location Required",
+        "placeNotFound": "This place could not be found. It may have been removed or is not available.",
+        "failedToLoadPlace": "Failed to load the shared place. Please try again later."
+    },
+    "radius": {
+        "meters": "m"
+    },
+    "placeCard": {
+        "aiInsights": "AI Insights",
+        "collapseDetails": "Collapse details",
+        "closeAiDetails": "Close AI details",
+        "askAi": "Ask AI about this place",
+        "viewOnWikipedia": "View on Wikipedia",
+        "openInMaps": "Open in Maps",
+        "clickToSkip": "Click to skip typing",
+        "preparingAudio": "Preparing audio...",
+        "playAudio": "Play audio guide",
+        "pauseAudio": "Pause audio",
+        "stopAudio": "Stop audio",
+        "share": "Share",
+        "linkCopied": "Link copied to clipboard!"
+    },
+    "distance": {
+        "km": "km",
+        "m": "m"
+    },
+    "audioBar": {
+        "pause": "Pause",
+        "resume": "Resume",
+        "stop": "Stop"
+    },
+    "login": {
+        "welcome": "Welcome to Guide Me",
+        "description": "Discover amazing places around you with AI-powered guides",
+        "signInWithGoogle": "Sign in with Google"
+    },
+    "menu": {
+        "title": "Menu",
+        "profile": "Profile",
+        "settings": "Settings",
+        "language": "Language",
+        "selectLanguage": "Select language",
+        "logout": "Logout",
+        "close": "Close menu",
+        "recentPlaces": "Recent Places",
+        "noRecentPlaces": "No recent places yet",
+        "recentPlacesError": "Failed to load recent places"
+    }
+}

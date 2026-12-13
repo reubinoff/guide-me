@@ -1,0 +1,67 @@
+.container {
+  position: relative;
+  width: 100vw;
+  min-height: 100vh;
+  min-height: 100dvh; /* Dynamic viewport height for mobile */
+  overflow: hidden;
+}
+
+.overlay {
+  position: fixed;
+  inset: 0;
+  z-index: 10;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 1rem;
+  padding: 1rem;
+  background: radial-gradient(
+    ellipse at center,
+    transparent 0%,
+    rgba(0, 0, 0, 0.3) 70%,
+    rgba(0, 0, 0, 0.5) 100%
+  );
+  pointer-events: none;
+}
+
+.overlay > * {
+  pointer-events: auto;
+}
+
+
+/* Slider container at bottom */
+.sliderContainer {
+  position: fixed;
+  bottom: 0;
+  left: 0;
+  right: 0;
+  z-index: 15;
+  display: flex;
+  justify-content: center;
+  align-items: center;
+  padding: 1.5rem;
+  padding-bottom: max(1.5rem, env(safe-area-inset-bottom));
+  /* Isolate stacking context to prevent backdrop-filter bleeding */
+  isolation: isolate;
+}
+
+/* Responsive desktop view */
+@media (min-width: 768px) {
+  .container {
+    max-width: 100%;
+  }
+
+  .header,
+  .sliderContainer {
+    max-width: 600px;
+  }
+}
+
+/* Tablet/Desktop split view preparation */
+@media (min-width: 1024px) {
+  .header,
+  .sliderContainer {
+    max-width: 800px;
+  }
+}

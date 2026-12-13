@@ -1,0 +1,224 @@
+.audioBar {
+  position: relative;
+  display: flex;
+  align-items: center;
+  width: 100%;
+  height: 56px;
+  border-radius: 14px;
+  overflow: hidden;
+  isolation: isolate;
+}
+
+/* Animated glow effect behind the bar */
+.glow {
+  position: absolute;
+  inset: -2px;
+  background: linear-gradient(
+    90deg,
+    rgba(16, 185, 129, 0.4) 0%,
+    rgba(52, 211, 153, 0.6) 25%,
+    rgba(16, 185, 129, 0.4) 50%,
+    rgba(52, 211, 153, 0.6) 75%,
+    rgba(16, 185, 129, 0.4) 100%
+  );
+  background-size: 200% 100%;
+  animation: glowPulse 3s ease-in-out infinite;
+  filter: blur(10px);
+  opacity: 0.8;
+  z-index: -2;
+}
+
+.glowPaused {
+  animation-play-state: paused;
+  opacity: 0.25;
+  filter: blur(6px);
+}
+
+@keyframes glowPulse {
+  0%, 100% {
+    background-position: 0% 50%;
+    opacity: 0.6;
+  }
+  50% {
+    background-position: 100% 50%;
+    opacity: 0.9;
+  }
+}
+
+/* Glass overlay */
+.glassOverlay {
+  position: absolute;
+  inset: 0;
+  background: linear-gradient(
+    135deg,
+    rgba(16, 185, 129, 0.1) 0%,
+    rgba(22, 27, 34, 0.9) 40%,
+    rgba(22, 27, 34, 0.85) 60%,
+    rgba(16, 185, 129, 0.08) 100%
+  );
+  backdrop-filter: blur(24px);
+  border: 1px solid rgba(16, 185, 129, 0.3);
+  border-radius: 14px;
+  z-index: -1;
+  box-shadow:
+    inset 0 1px 0 rgba(255, 255, 255, 0.05),
+    0 4px 24px rgba(0, 0, 0, 0.3);
+}
+
+/* Main content container */
+.content {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  width: 100%;
+  padding: 0 14px;
+  gap: 12px;
+}
+
+/* Wave visualization container */
+.visualization {
+  flex: 1;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 3px;
+  height: 36px;
+  min-width: 0;
+}
+
+.visualizationPaused {
+  opacity: 0.5;
+}
+
+/* Individual wave bars */
+.bar {
+  width: 4px;
+  min-height: 4px;
+  border-radius: 2px;
+  background: linear-gradient(
+    to top,
+    #10B981 0%,
+    #34D399 50%,
+    #6EE7B7 100%
+  );
+  box-shadow:
+    0 0 10px rgba(16, 185, 129, 0.6),
+    0 0 20px rgba(16, 185, 129, 0.3);
+  animation: wave 1s ease-in-out infinite;
+  transform-origin: bottom;
+}
+
+/* Create wave pattern with different animation delays and variations */
+.bar:nth-child(1) { animation-duration: 0.8s; }
+.bar:nth-child(2) { animation-duration: 0.6s; }
+.bar:nth-child(3) { animation-duration: 0.9s; }
+.bar:nth-child(4) { animation-duration: 0.7s; }
+.bar:nth-child(5) { animation-duration: 0.5s; }
+.bar:nth-child(6) { animation-duration: 0.8s; }
+.bar:nth-child(7) { animation-duration: 0.6s; }
+.bar:nth-child(8) { animation-duration: 0.9s; }
+.bar:nth-child(9) { animation-duration: 0.7s; }
+.bar:nth-child(10) { animation-duration: 0.5s; }
+.bar:nth-child(11) { animation-duration: 0.8s; }
+.bar:nth-child(12) { animation-duration: 0.6s; }
+.bar:nth-child(13) { animation-duration: 0.9s; }
+.bar:nth-child(14) { animation-duration: 0.7s; }
+.bar:nth-child(15) { animation-duration: 0.5s; }
+.bar:nth-child(16) { animation-duration: 0.8s; }
+.bar:nth-child(17) { animation-duration: 0.6s; }
+.bar:nth-child(18) { animation-duration: 0.9s; }
+.bar:nth-child(19) { animation-duration: 0.7s; }
+.bar:nth-child(20) { animation-duration: 0.5s; }
+
+@keyframes wave {
+  0%, 100% {
+    height: 6px;
+    opacity: 0.6;
+  }
+  50% {
+    height: 28px;
+    opacity: 1;
+  }
+}
+
+/* Paused state - bars freeze at mid-height */
+.barPaused {
+  animation-play-state: paused;
+  height: 14px !important;
+  opacity: 0.4 !important;
+  box-shadow:
+    0 0 4px rgba(16, 185, 129, 0.3),
+    0 0 8px rgba(16, 185, 129, 0.15);
+}
+
+/* Controls container */
+.controls {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  flex-shrink: 0;
+}
+
+.controlButton {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  width: 38px;
+  height: 38px;
+  padding: 0;
+  background: rgba(255, 255, 255, 0.06);
+  border: 1px solid rgba(255, 255, 255, 0.1);
+  border-radius: 50%;
+  cursor: pointer;
+  transition: all 0.25s cubic-bezier(0.4, 0, 0.2, 1);
+  backdrop-filter: blur(8px);
+}
+
+.controlButton:hover {
+  background: rgba(255, 255, 255, 0.1);
+  transform: translateY(-1px);
+}
+
+.controlButton:focus-visible {
+  outline: 2px solid #10B981;
+  outline-offset: 2px;
+}
+
+.pauseButton {
+  color: #34D399;
+  border-color: rgba(52, 211, 153, 0.25);
+}
+
+.pauseButton:hover {
+  background: rgba(16, 185, 129, 0.2);
+  border-color: rgba(52, 211, 153, 0.5);
+  box-shadow:
+    0 0 20px rgba(16, 185, 129, 0.3),
+    inset 0 0 8px rgba(16, 185, 129, 0.1);
+}
+
+.stopButton {
+  color: #F87171;
+  border-color: rgba(248, 113, 113, 0.25);
+}
+
+.stopButton:hover {
+  background: rgba(239, 68, 68, 0.2);
+  border-color: rgba(248, 113, 113, 0.5);
+  box-shadow:
+    0 0 20px rgba(239, 68, 68, 0.3),
+    inset 0 0 8px rgba(239, 68, 68, 0.1);
+}
+
+/* RTL Support */
+:global(html[dir="rtl"]) .audioBar {
+  direction: ltr;
+}
+
+:global(html[dir="rtl"]) .content {
+  flex-direction: row-reverse;
+}
+
+:global(html[dir="rtl"]) .controls {
+  flex-direction: row-reverse;
+}

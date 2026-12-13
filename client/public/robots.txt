@@ -1,0 +1,4 @@
+User-agent: *
+Allow: /
+
+Sitemap: https://app.guide-me.reubinoff.com/sitemap.xml

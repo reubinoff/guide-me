@@ -1,0 +1,2 @@
+export { PlacesGrid } from './PlacesGrid'
+

@@ -1,0 +1,63 @@
+{
+    "common": {
+        "loading": "טוען...",
+        "error": "שגיאה",
+        "ok": "אישור",
+        "gotIt": "הבנתי",
+        "close": "סגור",
+        "back": "חזרה"
+    },
+    "home": {
+        "guideMe": "הדרך אותי",
+        "testMode": "🧪 מצב בדיקה",
+        "foundPlaces": "נמצאו {{count}} מקומות",
+        "foundPlaces_one": "נמצא מקום {{count}}",
+        "locationRequired": "נדרש מיקום",
+        "placeNotFound": "מקום זה לא נמצא. ייתכן שהוא הוסר או שאינו זמין.",
+        "failedToLoadPlace": "נכשל בטעינת המקום המשותף. אנא נסה שוב מאוחר יותר."
+    },
+    "radius": {
+        "meters": "מ׳"
+    },
+    "placeCard": {
+        "aiInsights": "תובנות AI",
+        "collapseDetails": "כווץ פרטים",
+        "closeAiDetails": "סגור פרטי AI",
+        "askAi": "שאל את ה-AI על מקום זה",
+        "viewOnWikipedia": "צפה בוויקיפדיה",
+        "openInMaps": "פתח במפות",
+        "clickToSkip": "לחץ לדילוג על ההקלדה",
+        "preparingAudio": "מכין אודיו...",
+        "playAudio": "הפעל מדריך קולי",
+        "pauseAudio": "השהה אודיו",
+        "stopAudio": "עצור אודיו",
+        "share": "שתף",
+        "linkCopied": "הקישור הועתק ללוח!"
+    },
+    "distance": {
+        "km": "ק״מ",
+        "m": "מ׳"
+    },
+    "audioBar": {
+        "pause": "השהה",
+        "resume": "המשך",
+        "stop": "עצור"
+    },
+    "login": {
+        "welcome": "ברוכים הבאים ל-Guide Me",
+        "description": "גלה מקומות מדהימים סביבך עם מדריכים מבוססי AI",
+        "signInWithGoogle": "התחבר עם Google"
+    },
+    "menu": {
+        "title": "תפריט",
+        "profile": "פרופיל",
+        "settings": "הגדרות",
+        "language": "שפה",
+        "selectLanguage": "בחר שפה",
+        "logout": "התנתק",
+        "close": "סגור תפריט",
+        "recentPlaces": "מקומות אחרונים",
+        "noRecentPlaces": "אין עדיין מקומות אחרונים",
+        "recentPlacesError": "נכשל בטעינת מקומות אחרונים"
+    }
+}

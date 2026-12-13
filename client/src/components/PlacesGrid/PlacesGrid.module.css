@@ -1,0 +1,82 @@
+.container {
+  width: 100%;
+  min-height: 200px;
+}
+
+.grid {
+  display: grid;
+  grid-template-columns: repeat(2, 1fr);
+  gap: 4px;
+  padding: 4px;
+}
+
+.detailView {
+  display: flex;
+  flex-direction: column;
+}
+
+/* Sticky back button wrapper - overlays the card hero */
+.backButtonWrapper {
+  position: sticky;
+  top: 0;
+  z-index: 20;
+  height: 0;
+  overflow: visible;
+}
+
+.backButton {
+  position: absolute;
+  top: 12px;
+  left: 12px;
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  padding: 8px 14px;
+  background: rgba(0, 0, 0, 0.5);
+  backdrop-filter: blur(12px);
+  border: 1px solid rgba(255, 255, 255, 0.15);
+  border-radius: 20px;
+  color: var(--color-text-primary);
+  font-size: 0.85rem;
+  font-weight: 500;
+  cursor: pointer;
+  transition: all 0.2s ease;
+}
+
+.backButton:hover {
+  background: rgba(0, 0, 0, 0.7);
+  border-color: rgba(255, 255, 255, 0.25);
+}
+
+.backButton:focus-visible {
+  outline: 2px solid var(--color-primary);
+  outline-offset: 2px;
+}
+
+/* RTL Support */
+:global(html[dir="rtl"]) .backButton {
+  left: auto;
+  right: 12px;
+  flex-direction: row-reverse;
+}
+
+:global(html[dir="rtl"]) .backButton svg {
+  transform: scaleX(-1);
+}
+
+/* Responsive adjustments */
+@media (min-width: 480px) {
+  .grid {
+    gap: 6px;
+    padding: 6px;
+  }
+}
+
+@media (min-width: 768px) {
+  .grid {
+    grid-template-columns: repeat(3, 1fr);
+    gap: 8px;
+    padding: 8px;
+  }
+}
+
