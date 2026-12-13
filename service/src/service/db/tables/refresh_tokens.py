@@ -37,18 +37,20 @@ class RefreshTokensTable(AuditHistoryBaseTable, table=True):
         description="User agent / device identifier",
     )
     expires_at: datetime = Field(
-        sa_type=DateTime(timezone=True),  # type: ignore[call-overload]
+        sa_type=DateTime(timezone=True),
         nullable=False,
         index=True,
         description="Token expiration timestamp",
     )
     last_used_at: datetime | None = Field(
-        sa_type=DateTime(timezone=True),  # type: ignore[call-overload]
+        default=None,
+        sa_type=DateTime(timezone=True),
         nullable=True,
         description="Last refresh time",
     )
     revoked_at: datetime | None = Field(
-        sa_type=DateTime(timezone=True),  # type: ignore[call-overload]
+        default=None,
+        sa_type=DateTime(timezone=True),
         nullable=True,
         index=True,
         description="When token was revoked (for logout)",

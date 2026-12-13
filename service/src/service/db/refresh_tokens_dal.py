@@ -2,7 +2,7 @@ from collections.abc import Sequence
 from datetime import UTC, datetime, timedelta
 from uuid import UUID
 
-from sqlmodel import and_, select
+from sqlmodel import and_, col, select
 from sqlmodel.ext.asyncio.session import AsyncSession
 
 from service.db.tables.refresh_tokens import RefreshTokensTable
@@ -91,7 +91,7 @@ class RefreshTokensDAL:
             select(RefreshTokensTable).where(
                 and_(
                     RefreshTokensTable.token_family == family_id,
-                    RefreshTokensTable.revoked_at.is_(None),  # type: ignore[union-attr]
+                    col(RefreshTokensTable.revoked_at).is_(None),
                 )
             )
         )
@@ -123,15 +123,15 @@ class RefreshTokensDAL:
         Returns:
             Number of tokens revoked
         """
-        conditions = [
+        statement = select(RefreshTokensTable).where(
             RefreshTokensTable.user_id == user_id,
-            RefreshTokensTable.revoked_at.is_(None),  # type: ignore[union-attr]
-        ]
+            col(RefreshTokensTable.revoked_at).is_(None),
+        )
 
         if except_family:
-            conditions.append(RefreshTokensTable.token_family != except_family)
+            statement = statement.where(RefreshTokensTable.token_family != except_family)
 
-        result = await self.session.exec(select(RefreshTokensTable).where(and_(*conditions)))
+        result = await self.session.exec(statement)
         tokens = result.all()
         now = datetime.now(UTC)
 
@@ -154,7 +154,7 @@ class RefreshTokensDAL:
             select(RefreshTokensTable).where(
                 and_(
                     RefreshTokensTable.user_id == user_id,
-                    RefreshTokensTable.revoked_at.is_(None),  # type: ignore[union-attr]
+                    col(RefreshTokensTable.revoked_at).is_(None),
                     RefreshTokensTable.expires_at > now,
                 )
             )
@@ -224,10 +224,10 @@ class RefreshTokensDAL:
             .where(
                 and_(
                     RefreshTokensTable.token_family == family_id,
-                    RefreshTokensTable.revoked_at.is_(None),  # type: ignore[union-attr]
+                    col(RefreshTokensTable.revoked_at).is_(None),
                     RefreshTokensTable.expires_at > now,
                 )
             )
-            .order_by(RefreshTokensTable.created_at.desc())  # type: ignore[union-attr]
+            .order_by(col(RefreshTokensTable.created_at).desc())
         )
         return result.first()

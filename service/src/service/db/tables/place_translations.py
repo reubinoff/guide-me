@@ -30,4 +30,4 @@ class PlaceTranslationsTable(AuditHistoryBaseTable, table=True):
     address: str = Field(nullable=False, description="Address in this language")
 
     # Relationship back to place
-    place: "PlacesTable" = Relationship(back_populates="translations")
+    place: PlacesTable = Relationship(back_populates="translations")

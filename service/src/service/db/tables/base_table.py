@@ -20,7 +20,7 @@ class BaseGuideMeTable(SQLModel):
 
 
 DefaultFieldType = Field(
-    sa_type=DateTime(timezone=True),  # type: ignore[call-overload]
+    sa_type=DateTime(timezone=True),
     index=True,
     default_factory=lambda: datetime.now(UTC),
     nullable=False,
@@ -30,14 +30,15 @@ DefaultFieldType = Field(
 class AuditHistoryBaseTable(BaseGuideMeTable):
     created_at: datetime | None = DefaultFieldType
     updated_at: datetime | None = Field(
-        sa_type=DateTime(timezone=True),  # type: ignore[call-overload]
+        sa_type=DateTime(timezone=True),
         index=True,
         default_factory=lambda: datetime.now(UTC),
         sa_column_kwargs={"onupdate": sa.func.now()},
         nullable=False,
     )
     deleted_at: datetime | None = Field(
-        sa_type=DateTime(timezone=True),  # type: ignore[call-overload]
+        default=None,
+        sa_type=DateTime(timezone=True),
         index=True,
         nullable=True,
     )

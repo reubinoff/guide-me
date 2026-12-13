@@ -13,9 +13,9 @@ class GenAiResultsTable(AuditHistoryBaseTable, table=True):
     language: LanguageAlpha2 = Field(nullable=False, description="Language", index=True)
 
     guide_text_speech: str | None = Field(default=None, nullable=True, description="Guide speech text")
-    guide_speech: bytes | None = Field(
+    guide_speech: bytes | None = Field(  # type: ignore[call-overload]
         default=None,
-        sa_column=deferred(Column(LargeBinary, nullable=True)),  # type: ignore[call-overload]
+        sa_column=deferred(Column(LargeBinary, nullable=True)),  # ty: ignore[invalid-argument-type]
         description="Audio binary data",
     )
     guide_duration_seconds: float = Field(default=0, nullable=True, description="Guide speech duration in seconds")

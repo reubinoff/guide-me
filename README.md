@@ -6,7 +6,7 @@ have separate dependencies, builds, and CI workflows.
 
 ## Client
 
-Use Node 24 (`client/.nvmrc`) and Yarn Classic.
+Use Node 26 (`client/.nvmrc`) and Yarn Classic.
 
 ```sh
 cd client
@@ -20,7 +20,7 @@ Run `yarn dev` for the development server.
 
 ## Service
 
-Use Python 3.13 and uv. Building psycopg2 requires PostgreSQL development
+Use Python 3.15 and uv. Building psycopg2 requires PostgreSQL development
 headers and `pg_config`. On macOS with Homebrew, you may need
 `export LDFLAGS="-L$(brew --prefix openssl@3)/lib"` before syncing.
 

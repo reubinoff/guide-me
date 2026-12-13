@@ -6,6 +6,7 @@ import aiohttp
 import logfire
 
 from service.config import get_config
+from service.logic.places.sessions import get_session
 from service.models.location import Coordinates
 
 # Fallback Overpass API endpoints (public mirrors)
@@ -15,16 +16,6 @@ OVERPASS_ENDPOINTS = [
     "https://z.overpass-api.de/api/interpreter",
     "https://overpass.kumi.systems/api/interpreter",
 ]
-
-_overpass_session: aiohttp.ClientSession | None = None
-
-
-def _get_overpass_session(timeout_seconds: float) -> aiohttp.ClientSession:
-    global _overpass_session  # noqa: PLW0603
-    if _overpass_session is None or _overpass_session.closed or _overpass_session.loop.is_closed():
-        timeout = aiohttp.ClientTimeout(total=timeout_seconds)
-        _overpass_session = aiohttp.ClientSession(timeout=timeout)
-    return _overpass_session
 
 
 class OverpassClient:
@@ -128,7 +119,7 @@ class OverpassClient:
             endpoint = self.endpoints[attempt % len(self.endpoints)]
 
             try:
-                session = _get_overpass_session(float(self.cfg.timeout))
+                session = get_session("overpass", float(self.cfg.timeout))
                 result = await self._make_request(session, endpoint, query)
                 if result is not None:
                     return result

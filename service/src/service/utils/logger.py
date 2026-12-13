@@ -1,5 +1,6 @@
 import logfire
 from fastapi import FastAPI
+from opentelemetry.instrumentation.fastapi import FastAPIInstrumentor
 
 from service.config import get_config
 
@@ -13,7 +14,8 @@ def setup_logfire(app: FastAPI) -> None:
         service_name=config.service_name,
         environment=config.environment,
     )
-    logfire.instrument_fastapi(app)
+    # Logfire 6.2's dependency hook assumes every lifespan dependency has an HTTP request.
+    FastAPIInstrumentor.instrument_app(app, exclude_spans=["receive", "send"])
     logfire.instrument_pydantic_ai()
 
     logfire.info(

@@ -5,6 +5,7 @@ import logfire
 from pydantic_extra_types.language_code import LanguageAlpha2
 
 from service.config import get_config
+from service.logic.places.sessions import get_session
 from service.utils.cache import alru_cache
 
 # Wikimedia user agent policy requires identifying the application
@@ -23,16 +24,6 @@ WIKIPEDIA_API_URL = "https://{language}.wikipedia.org/w/api.php"
 
 # Maximum search results per query
 MAX_SEARCH_RESULTS = 3
-
-_wikimedia_session: aiohttp.ClientSession | None = None
-
-
-def _get_wikimedia_session() -> aiohttp.ClientSession:
-    global _wikimedia_session  # noqa: PLW0603
-    if _wikimedia_session is None or _wikimedia_session.closed or _wikimedia_session.loop.is_closed():
-        timeout = aiohttp.ClientTimeout(total=30.0)
-        _wikimedia_session = aiohttp.ClientSession(timeout=timeout)
-    return _wikimedia_session
 
 
 class WikimediaService:
@@ -134,7 +125,7 @@ class WikimediaService:
         }
 
         try:
-            session = _get_wikimedia_session()
+            session = get_session("wikimedia")
             async with session.get(url, params=params, headers=HEADERS) as response:
                 if response.status != 200:
                     logfire.warn(
@@ -200,7 +191,7 @@ class WikimediaService:
         }
 
         try:
-            session = _get_wikimedia_session()
+            session = get_session("wikimedia")
             async with session.get(url, params=params, headers=HEADERS) as response:
                 if response.status != 200:
                     logfire.warn(
@@ -271,7 +262,7 @@ class WikimediaService:
         }
 
         try:
-            session = _get_wikimedia_session()
+            session = get_session("wikimedia")
             async with session.get(url, params=params, headers=HEADERS) as response:
                 if response.status != 200:
                     logfire.warn(
@@ -325,7 +316,7 @@ class WikimediaService:
         }
 
         try:
-            session = _get_wikimedia_session()
+            session = get_session("wikimedia")
             async with session.get(url, params=params, headers=HEADERS) as response:
                 if response.status != 200:
                     logfire.warn(

@@ -17,6 +17,7 @@ SECURITY NOTES:
 
 import hashlib
 import secrets
+from contextlib import suppress
 from datetime import UTC, datetime, timedelta
 from uuid import UUID, uuid4
 
@@ -117,12 +118,11 @@ def verify_refresh_token_hash(token: str, token_hash: str) -> bool:
     Note:
         bcrypt.checkpw uses constant-time comparison to prevent timing attacks.
     """
-    try:
+    with suppress(ValueError, TypeError):
         # First hash with SHA256 to match the storage process
         sha256_hash = hashlib.sha256(token.encode("utf-8")).hexdigest()
         return bcrypt.checkpw(sha256_hash.encode("utf-8"), token_hash.encode("utf-8"))
-    except (ValueError, TypeError):
-        return False
+    return False
 
 
 async def create_refresh_token_entry(

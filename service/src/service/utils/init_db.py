@@ -1,9 +1,9 @@
 import asyncio
-from collections.abc import AsyncIterator
+from collections.abc import AsyncGenerator
 from contextlib import asynccontextmanager
 from functools import lru_cache
 from threading import Lock
-from typing import Any
+from typing import Any, TypedDict
 
 import logfire
 import orjson
@@ -14,8 +14,14 @@ from sqlmodel.ext.asyncio.session import AsyncSession
 
 from service.config import DBSettings
 
+
+class _EngineCache(TypedDict, total=False):
+    sync_engine: Engine
+    async_engine: AsyncEngine
+
+
 _engine_creation_lock = Lock()
-_engines: dict[str, Engine | AsyncEngine] = {}
+_engines: _EngineCache = {}
 
 
 def drop_tables(
@@ -32,9 +38,9 @@ def drop_tables(
 
 def _clear_async_engine_caches() -> None:
     """Clear all async engine caches to avoid stale type OID references."""
-    if "async" in _engines:
-        async_engine = _engines.pop("async")
-        async_engine.dispose()
+    if "async_engine" in _engines:
+        # DDL cleanup runs outside the event loop that owns the async connections.
+        _engines.pop("async_engine").sync_engine.dispose(close=False)
     _get_async_db_engine_cached.cache_clear()
     _get_async_session_maker_cached.cache_clear()
 
@@ -57,13 +63,12 @@ def orjson_serializer(obj: Any) -> str:
 
 def get_sync_engine(config: DBSettings) -> Engine:
     """Get synchronous database engine (psycopg2)."""
-    cache_key = "sync"
-    if cache_key in _engines:
-        return _engines[cache_key]  # type: ignore[return-value]
+    if "sync_engine" in _engines:
+        return _engines["sync_engine"]
 
     with _engine_creation_lock:
-        if cache_key in _engines:
-            return _engines[cache_key]  # type: ignore[return-value]
+        if "sync_engine" in _engines:
+            return _engines["sync_engine"]
 
         db_url: str = config.build_db_url(async_db=False)
         kwargs = _get_db_conn_args(config, async_db=False)
@@ -74,19 +79,18 @@ def get_sync_engine(config: DBSettings) -> Engine:
             f"Creating sync db engine with pool_size={pool_size}, max_overflow={max_overflow}, url={masked_url}"
         )
         engine = create_engine(db_url, pool_size=pool_size, max_overflow=max_overflow, **kwargs)
-        _engines[cache_key] = engine
+        _engines["sync_engine"] = engine
     return engine
 
 
 def get_async_engine(config: DBSettings) -> AsyncEngine:
     """Get asynchronous database engine (asyncpg)."""
-    cache_key = "async"
-    if cache_key in _engines:
-        return _engines[cache_key]  # type: ignore[return-value]
+    if "async_engine" in _engines:
+        return _engines["async_engine"]
 
     with _engine_creation_lock:
-        if cache_key in _engines:
-            return _engines[cache_key]  # type: ignore[return-value]
+        if "async_engine" in _engines:
+            return _engines["async_engine"]
 
         db_url: str = config.build_db_url(async_db=True)
         kwargs = _get_db_conn_args(config, async_db=True)
@@ -97,7 +101,7 @@ def get_async_engine(config: DBSettings) -> AsyncEngine:
             f"Creating async db engine with pool_size={pool_size}, max_overflow={max_overflow}, url={masked_url}"
         )
         engine = create_async_engine(db_url, pool_size=pool_size, max_overflow=max_overflow, **kwargs)
-        _engines[cache_key] = engine
+        _engines["async_engine"] = engine
     return engine
 
 
@@ -151,7 +155,7 @@ def _get_async_session_maker_cached(config: DBSettings, event_id: int) -> async_
 
 
 @asynccontextmanager
-async def _get_async_session_imp(config: DBSettings) -> AsyncIterator[AsyncSession]:
+async def _get_async_session_imp(config: DBSettings) -> AsyncGenerator[AsyncSession]:
     if type(config) is not DBSettings:
         config = DBSettings(
             **config.model_dump(include=set(DBSettings.model_fields.keys())),
@@ -162,7 +166,7 @@ async def _get_async_session_imp(config: DBSettings) -> AsyncIterator[AsyncSessi
 
 
 @asynccontextmanager
-async def get_async_session(config: DBSettings) -> AsyncIterator[AsyncSession]:
+async def get_async_session(config: DBSettings) -> AsyncGenerator[AsyncSession]:
     logfire.info("Creating async db engine")
     async with _get_async_session_imp(config) as session:
         try:

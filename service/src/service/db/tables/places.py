@@ -21,7 +21,7 @@ class PlacesTable(AuditHistoryBaseTable, table=True):
     longitude: LongitudeType = Field(nullable=False)
     thumbnail_url: str | None = Field(nullable=True)
 
-    translations: list["PlaceTranslationsTable"] = Relationship(
+    translations: list[PlaceTranslationsTable] = Relationship(
         back_populates="place",
         sa_relationship_kwargs={"lazy": "selectin"},  # Eager load translations
     )

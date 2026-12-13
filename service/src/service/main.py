@@ -5,6 +5,7 @@ from fastapi import FastAPI, Response
 from fastapi.middleware.cors import CORSMiddleware
 
 from service.config import get_config
+from service.logic.places.sessions import close_sessions
 from service.middleware.exception_handler import setup_exception_handlers
 from service.routers import (
     auth_router,
@@ -30,7 +31,10 @@ routers = [
 @asynccontextmanager
 async def lifespan(app: FastAPI) -> AsyncGenerator[None]:
     init_tables(get_config().db)
-    yield
+    try:
+        yield
+    finally:
+        await close_sessions()
 
 
 app = FastAPI(
@@ -50,7 +54,7 @@ async def robots_txt() -> Response:
 # Configure CORS
 config = get_config()
 app.add_middleware(
-    CORSMiddleware,  # ty: ignore[invalid-argument-type]
+    CORSMiddleware,
     allow_origins=config.cors.allowed_origins,
     allow_credentials=config.cors.allow_credentials,
     allow_methods=config.cors.allow_methods,

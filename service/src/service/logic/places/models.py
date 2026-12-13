@@ -1,4 +1,4 @@
-from typing import Literal
+from typing import Literal, Self
 
 from pydantic import BaseModel, Field
 from pydantic_extra_types.language_code import LanguageAlpha2
@@ -33,7 +33,7 @@ class SearchNearbyRequest(BaseModel):
         excluded_types: set[str],
         max_results: int = 20,
         language_code: str | None = None,
-    ) -> "SearchNearbyRequest":
+    ) -> Self:
         lang_google_code = language_alpha2_to_google_code(LanguageAlpha2(language_code)) if language_code else None
         return cls(
             included_types=included_types,

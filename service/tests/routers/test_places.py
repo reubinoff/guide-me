@@ -1,5 +1,8 @@
+from collections.abc import AsyncIterator
 from datetime import datetime, timedelta
 
+import pytest
+from fastapi.testclient import TestClient
 from pydantic_extra_types.language_code import LanguageAlpha2
 
 from service.db import PlacesHistoryTable, ServiceDAL, UsersTable
@@ -29,10 +32,16 @@ class TestPlacesRouter:
 class TestFullUserFlow:
     """Integration tests for complete user flow: nearby places → gen AI → history."""
 
+    @pytest.fixture
+    async def test_client(self, users: list[UsersTable]) -> AsyncIterator[TestClient]:
+        with await get_test_client(users[0]) as client:
+            yield client
+
     async def test_complete_user_journey(
         self,
         async_service_dal: ServiceDAL,
         users: list[UsersTable],
+        test_client: TestClient,
         mock_aiohttp,
         sample_ai_response: PlaceDetailsAiResponse,
         vienna_coordinates: Coordinates,
@@ -46,7 +55,6 @@ class TestFullUserFlow:
         """
         # Setup: Select a test user
         test_user = users[0]
-        test_client = await get_test_client(test_user)
 
         # Step 1: Request nearby places
         nearby_response = get_request(
@@ -113,7 +121,7 @@ class TestFullUserFlow:
     async def test_multiple_places_interaction(
         self,
         async_service_dal: ServiceDAL,
-        users: list[UsersTable],
+        test_client: TestClient,
         mock_aiohttp,
         sample_ai_response: PlaceDetailsAiResponse,
         vienna_coordinates: Coordinates,
@@ -124,10 +132,6 @@ class TestFullUserFlow:
         2. Request AI details for multiple places
         3. Verify all places appear in history
         """
-        # Setup
-        test_user = users[0]
-        test_client = await get_test_client(test_user)
-
         # Step 1: Get nearby places
         nearby_response = get_request(
             f"/location/nearby?latitude={vienna_coordinates.latitude}&longitude={vienna_coordinates.longitude}&radius=100",
@@ -163,13 +167,10 @@ class TestFullUserFlow:
 
     async def test_place_not_found_error(
         self,
-        users: list[UsersTable],
+        test_client: TestClient,
         mock_aiohttp,
     ):
         """Test error handling when requesting AI details for non-existent place."""
-        test_user = users[0]
-        test_client = await get_test_client(test_user)
-
         # Try to get AI details for a place that doesn't exist in DB (using non-existent internal ID)
         non_existent_place_id = 99999
         response = post_request(

@@ -1,4 +1,5 @@
-FROM python:3.13-slim AS builder
+ARG PYTHON_VERSION=3.15
+FROM python:${PYTHON_VERSION}-slim AS builder
 
 RUN apt-get update && apt-get install -y --no-install-recommends \
     build-essential \
@@ -11,14 +12,12 @@ COPY --from=ghcr.io/astral-sh/uv:latest /uv /uvx /bin/
 
 COPY uv.lock pyproject.toml ./
 
-RUN export UV_PROJECT_ENVIRONMENT="/usr/local/" && \
-    uv sync --no-dev --frozen --no-cache  && \
-    uv cache clean
+RUN UV_PROJECT_ENVIRONMENT=/usr/local uv sync --no-dev --locked --no-install-project --no-cache
 
 COPY ./src /app/src
 
 # Runtime stage
-FROM python:3.13-slim
+FROM python:${PYTHON_VERSION}-slim
 
 RUN apt-get update && apt-get install -y --no-install-recommends \
     libpq5 \
@@ -26,7 +25,8 @@ RUN apt-get update && apt-get install -y --no-install-recommends \
     && rm -rf /var/lib/apt/lists/*
 
 WORKDIR /app
-ENV PYTHONPATH=/app/src
+ENV PYTHONPATH=/app/src \
+    UV_PROJECT_ENVIRONMENT=/usr/local
 COPY --from=builder /usr/local /usr/local
 COPY --from=builder /app /app
 COPY --from=builder /bin/uv /bin/uv

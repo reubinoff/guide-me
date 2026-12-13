@@ -10,18 +10,9 @@ from service.logic.places.models import (
     SearchNearbyHeaders,
     SearchNearbyRequest,
 )
+from service.logic.places.sessions import get_session
 from service.models.location import Coordinates
 from service.utils.language import language_alpha2_to_google_code
-
-_places_client_session: aiohttp.ClientSession | None = None
-
-
-def _get_places_client_session() -> aiohttp.ClientSession:
-    global _places_client_session  # noqa: PLW0603
-    if _places_client_session is None or _places_client_session.closed or _places_client_session.loop.is_closed():
-        timeout = aiohttp.ClientTimeout(total=30.0)
-        _places_client_session = aiohttp.ClientSession(timeout=timeout)
-    return _places_client_session
 
 
 class PlacesClient:
@@ -41,7 +32,7 @@ class PlacesClient:
         error_context: dict[str, Any] | None = None,
     ) -> dict[str, Any]:
         try:
-            session = _get_places_client_session()
+            session = get_session("google")
             if method.upper() == "GET":
                 async with session.get(url, headers=headers, params=params) as response:
                     return await self._handle_response(response, error_context)

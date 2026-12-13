@@ -7,6 +7,7 @@ from tenacity import (
     wait_exponential,
 )
 
+from service.logic.places.sessions import get_session
 from service.utils.cache import alru_cache
 
 # Nominatim user agent policy requires identifying the application
@@ -17,16 +18,6 @@ CACHE_TTL = 60 * 60 * 24 * 7
 
 # Nominatim API URL
 NOMINATIM_URL = "https://nominatim.openstreetmap.org/reverse"
-
-_nominatim_session: aiohttp.ClientSession | None = None
-
-
-def _get_nominatim_session() -> aiohttp.ClientSession:
-    global _nominatim_session  # noqa: PLW0603
-    if _nominatim_session is None or _nominatim_session.closed or _nominatim_session.loop.is_closed():
-        timeout = aiohttp.ClientTimeout(total=30.0)
-        _nominatim_session = aiohttp.ClientSession(timeout=timeout)
-    return _nominatim_session
 
 
 class RateLimitError(Exception):
@@ -56,7 +47,7 @@ class NominatimService:
             "zoom": 18,  # Street level detail
         }
 
-        session = _get_nominatim_session()
+        session = get_session("nominatim")
         async with session.get(NOMINATIM_URL, params=params, headers=HEADERS) as response:
             if response.status == 429:
                 logfire.warn(

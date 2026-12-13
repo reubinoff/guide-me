@@ -1,7 +1,8 @@
+from __future__ import annotations
+
 import asyncio
 import dataclasses
 import inspect
-import sys
 from collections import OrderedDict
 from collections.abc import Callable, Coroutine, Hashable
 from functools import (
@@ -21,16 +22,12 @@ from typing import (
     overload,
 )
 
-if sys.version_info < (3, 14):
-    from asyncio.coroutines import _is_coroutine  # type: ignore[attr-defined]  # noqa: PLC2701
-
-
 __version__ = "2.0.5"
 
 __all__ = ("alru_cache",)
 
 
-_T = TypeVar("_T")
+_T = TypeVar("_T", bound=Hashable)
 _R = TypeVar("_R")
 _Coro = Coroutine[Any, Any, _R]
 _CB = Callable[..., _Coro[_R]]
@@ -48,7 +45,7 @@ class _CacheParameters(TypedDict):
 @final
 @dataclasses.dataclass
 class _CacheItem[R]:
-    task: "asyncio.Task[R]"
+    task: asyncio.Task[R]
     later_call: asyncio.Handle | None
     waiters: int
 
@@ -89,8 +86,6 @@ class _LRUCacheWrapper[R]:
             pass
         # set __wrapped__ last so we don't inadvertently copy it
         # from the wrapped function when updating __dict__
-        if sys.version_info < (3, 14):
-            self._is_coroutine = _is_coroutine
         self.__wrapped__ = fn
         self.__maxsize = maxsize
         self.__typed = typed
@@ -101,7 +96,7 @@ class _LRUCacheWrapper[R]:
         self.__misses = 0
 
     @property
-    def __tasks(self) -> list["asyncio.Task[R]"]:
+    def __tasks(self) -> list[asyncio.Task[R]]:
         # NOTE: I don't think we need to form a set first here but not too sure we want it for guarantees
         return list({cache_item.task for cache_item in self.__cache.values() if not cache_item.task.done()})
 
@@ -161,7 +156,7 @@ class _LRUCacheWrapper[R]:
     def _cache_miss(self, key: Hashable) -> None:
         self.__misses += 1
 
-    def _task_done_callback(self, key: Hashable, task: "asyncio.Task[R]") -> None:
+    def _task_done_callback(self, key: Hashable, task: asyncio.Task[R]) -> None:
         if task.cancelled() or task.exception() is not None:
             self.__cache.pop(key, None)
             return
@@ -223,7 +218,7 @@ class _LRUCacheWrapper[R]:
 
         return await self._shield_and_handle_cancelled_error(cache_item, key)
 
-    def __get__(self, instance: _T, owner: type[_T] | None) -> Union[Self, "_LRUCacheWrapperInstanceMethod[R, _T]"]:
+    def __get__(self, instance: _T, owner: type[_T] | None) -> Union[Self, _LRUCacheWrapperInstanceMethod[R, _T]]:
         if owner is None:
             return self
         else:
@@ -231,7 +226,7 @@ class _LRUCacheWrapper[R]:
 
 
 @final
-class _LRUCacheWrapperInstanceMethod[R, T]:
+class _LRUCacheWrapperInstanceMethod[R, T: Hashable]:
     def __init__(
         self,
         wrapper: _LRUCacheWrapper[R],
@@ -263,8 +258,6 @@ class _LRUCacheWrapperInstanceMethod[R, T]:
             pass
         # set __wrapped__ last so we don't inadvertently copy it
         # from the wrapped function when updating __dict__
-        if sys.version_info < (3, 14):
-            self._is_coroutine = _is_coroutine
         self.__wrapped__ = wrapper.__wrapped__
         self.__instance = instance
         self.__wrapper = wrapper

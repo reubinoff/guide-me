@@ -43,7 +43,7 @@ class PlacesHistoryDAL:
         translations_result = await self.session.exec(
             select(PlaceTranslationsTable)
             .where(
-                PlaceTranslationsTable.place_id.in_(place_ids),  # type: ignore[attr-defined]
+                col(PlaceTranslationsTable.place_id).in_(place_ids),
                 PlaceTranslationsTable.language == language,
             )
             .limit(limit)
@@ -58,7 +58,7 @@ class PlacesHistoryDAL:
             fallback_result = await self.session.exec(
                 select(PlaceTranslationsTable)
                 .where(
-                    PlaceTranslationsTable.place_id.in_(missing_place_ids),  # type: ignore[attr-defined]
+                    col(PlaceTranslationsTable.place_id).in_(missing_place_ids),
                     PlaceTranslationsTable.language == fallback_language,
                 )
                 .limit(limit)
@@ -74,7 +74,7 @@ class PlacesHistoryDAL:
             any_translation_result = await self.session.exec(
                 select(PlaceTranslationsTable)
                 .where(
-                    PlaceTranslationsTable.place_id.in_(still_missing_place_ids),  # type: ignore[attr-defined]
+                    col(PlaceTranslationsTable.place_id).in_(still_missing_place_ids),
                 )
                 .limit(limit)
                 .order_by(desc(PlaceTranslationsTable.created_at))

@@ -5,7 +5,7 @@ from typing import TYPE_CHECKING
 
 import logfire
 from pydantic_extra_types.language_code import LanguageAlpha2
-from sqlmodel import select
+from sqlmodel import col, select
 from sqlmodel.ext.asyncio.session import AsyncSession
 
 from service.db.tables.gen_ai_results import GenAiResultsTable
@@ -61,8 +61,8 @@ class GenAiDAL:
             select(GenAiResultsTable).where(
                 GenAiResultsTable.place_id == place_id,
                 GenAiResultsTable.language == language,
-                GenAiResultsTable.deleted_at.is_(None),  # type: ignore[union-attr]
-                GenAiResultsTable.guide_speech.is_not(None),  # type: ignore[union-attr]
+                col(GenAiResultsTable.deleted_at).is_(None),
+                col(GenAiResultsTable.guide_speech).is_not(None),
             )
         )
         return result.first()
@@ -73,7 +73,7 @@ class GenAiDAL:
             select(GenAiResultsTable).where(
                 GenAiResultsTable.place_id == place_id,
                 GenAiResultsTable.language == language,
-                GenAiResultsTable.deleted_at.is_(None),  # type: ignore[union-attr]
+                col(GenAiResultsTable.deleted_at).is_(None),
             )
         )
         return result.first()
@@ -82,7 +82,7 @@ class GenAiDAL:
         result = await self.session.exec(
             select(GenAiResultsTable).where(
                 GenAiResultsTable.place_id == place_id,
-                GenAiResultsTable.deleted_at.is_(None),  # type: ignore[union-attr]
+                col(GenAiResultsTable.deleted_at).is_(None),
             )
         )
         rows = result.all()

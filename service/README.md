@@ -17,8 +17,8 @@ An AI-powered tourist guide backend that helps users discover and learn about po
 | Layer | Technology |
 |---|---|
 | Framework | FastAPI |
-| Python | 3.13+ |
-| ORM / DB Models | SQLModel + SQLAlchemy 2.0 (async) |
+| Python | 3.15+ |
+| ORM / DB Models | SQLModel + SQLAlchemy 2.1 (async) |
 | Database | PostgreSQL (asyncpg) |
 | Migrations | Alembic |
 | AI / LLM | Pydantic AI agent with Azure OpenAI |

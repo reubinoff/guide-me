@@ -2,34 +2,36 @@
 name = "guide-me"
 version = "0.1.0"
 description = "A location-based service that helps you discover points of interest near any coordinates."
-requires-python = ">=3.13"
+requires-python = ">=3.15"
 authors = [
     { name="Moshe Reubinoff", email="reubinoff@gmail.com" }
 ]
 dependencies = [
-    "fastapi[standard]>=0.115.0,<0.122.0",
-    "logfire[fastapi,sqlalchemy]>=4.15.1",
-    "pydantic-settings>=2.12.0",
-    "geopy>=2.4.1",
-    "pydantic-ai>=0.0.14",
-    "uvicorn>=0.38.0",
-    "pydantic-ai-slim[openai]>=1.24.0",
-    "typer>=0.15.0",
-    "sqlmodel>=0.0.27",
-    "orjson>=3.11.4",
-    "psycopg2>=2.9.11",
-    "sqlalchemy[asyncio]>=2.0.44",
-    "asyncpg>=0.31.0",
-    "sqlalchemy-utils>=0.42.0",
-    "alembic-postgresql-enum>=1.8.0",
-    "pyjwt>=2.9.0",
-    "alembic>=1.17.2",
-    "bcrypt>=4.2.0",
-    "pydantic-extra-types>=2.10.6",
-    "pycountry>=24.6.1",
-    "azure-cognitiveservices-speech>=1.47.0",
-    "asyncer>=0.0.11",
-    "tenacity>=9.0.0",
+    "fastapi[standard]>=0.168.0",
+    "aiohttp>=3.14.5",
+    "httpx>=0.29.0",
+    "logfire[sqlalchemy]>=6.2.0",
+    "opentelemetry-instrumentation-fastapi>=0.66b3",
+    "pydantic-settings>=2.16.4",
+    "geopy>=2.5.0",
+    "uvicorn>=0.56.0",
+    "pydantic-ai-slim[openai]>=2.81.0",
+    "typer>=0.29.3",
+    "sqlmodel>=0.0.50",
+    "orjson>=3.13.0",
+    "psycopg2>=2.9.13",
+    "sqlalchemy[asyncio]>=2.1.10",
+    "asyncpg>=0.32.0",
+    "sqlalchemy-utils>=0.43.0",
+    "alembic-postgresql-enum>=1.11.1",
+    "pyjwt>=2.15.1",
+    "alembic>=1.20.1",
+    "bcrypt>=5.1.0",
+    "pydantic-extra-types>=2.11.1",
+    "pycountry>=26.2.16",
+    "azure-cognitiveservices-speech>=1.53.1",
+    "asyncer>=0.0.20",
+    "tenacity>=9.2.1",
 ]
 
 [project.scripts]
@@ -41,22 +43,20 @@ package = true
 [tool.hatch.build.targets.wheel]
 packages = ["src/service"]
 
-
-
 [dependency-groups]
 dev = [
-    "pytest>=9.0.1",
-    "ty>=0.0.1a29",
-    "uvicorn>=0.38.0",
-    "aioresponses>=0.7.6",
-    "pytest-asyncio>=0.25.2",
-    "ruff>=0.9.0",
-    "python-dotenv>=1.2.1",
-    "pre-commit>=4.5.0",
-    "pytest-cov>=7.0.0",
-    "anyio>=4.12.0",
+    "pytest>=9.2.0",
+    "ty>=1.4.0",
+    "aioresponses>=0.7.9",
+    "pytest-asyncio>=1.5.0",
+    "ruff>=0.17.7",
+    "python-dotenv>=1.2.4",
+    "pre-commit>=4.7.0",
+    "pytest-cov>=7.1.0",
+    "anyio>=4.16.0",
     "mypy>=2.4.1,<3",
 ]
+
 [tool.ty.src]
 exclude = ["tests/*", "*/test_*.py", "*_test.py", "src/alembic/*", "src/service/cli.py"]
 
@@ -82,7 +82,7 @@ warn_required_dynamic_aliases = true
 fix = true
 line-length = 120
 indent-width = 4
-target-version = "py313"
+target-version = "py315"
 
 [tool.ruff.lint]
 select = [
@@ -162,6 +162,7 @@ line-ending = "auto"
 [tool.pytest.ini_options]
 addopts = "--exitfirst --cov=src --cov-report=term-missing --cov-report=xml --cov-report=html --cov-fail-under=40"
 asyncio_mode = "auto"
+asyncio_default_fixture_loop_scope = "function"
 testpaths = ["tests"]
 
 [build-system]
