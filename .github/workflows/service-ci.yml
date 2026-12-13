@@ -61,7 +61,61 @@ jobs:
           DB_PASSWORD: guideme
           DB_NAME: guide-me-test
           DB_ENFORCE_SSL_MODE: "false"
-        run: uv run --no-sync alembic -c src/alembic/alembic.ini upgrade head
+        run: |
+          uv run --no-sync python - <<'PY'
+          from pathlib import Path
+          import os
+          import subprocess
+
+          from dotenv import load_dotenv
+
+          # Alembic imports service models, which construct ServiceConfig.
+          load_dotenv(Path("tests/test.env"), override=False)
+          os.environ.update(
+              {
+                  "DB_HOSTNAME": "localhost",
+                  "DB_PORT": "5452",
+                  "DB_USERNAME": "guideme",
+                  "DB_PASSWORD": "guideme",
+                  "DB_NAME": "guide-me-test",
+                  "DB_ENFORCE_SSL_MODE": "false",
+              }
+          )
+          subprocess.check_call(
+              ["uv", "run", "--no-sync", "alembic", "-c", "src/alembic/alembic.ini", "upgrade", "head"]
+          )
+          PY
       - run: uv run --no-sync pytest
       - name: Import app health route
-        run: uv run --no-sync python -c "from service.main import app; assert any(getattr(r,'path',None)=='/health' or '/health' in str(getattr(r,'path','')) for r in app.routes)"
+        env:
+          DB_HOSTNAME: localhost
+          DB_PORT: 5452
+          DB_USERNAME: guideme
+          DB_PASSWORD: guideme
+          DB_NAME: guide-me-test
+          DB_ENFORCE_SSL_MODE: "false"
+        run: |
+          uv run --no-sync python - <<'PY'
+          from pathlib import Path
+          import os
+
+          from dotenv import load_dotenv
+
+          load_dotenv(Path("tests/test.env"), override=False)
+          os.environ.update(
+              {
+                  "DB_HOSTNAME": "localhost",
+                  "DB_PORT": "5452",
+                  "DB_USERNAME": "guideme",
+                  "DB_PASSWORD": "guideme",
+                  "DB_NAME": "guide-me-test",
+                  "DB_ENFORCE_SSL_MODE": "false",
+              }
+          )
+          from service.main import app
+
+          assert any(
+              getattr(r, "path", None) == "/health" or "/health" in str(getattr(r, "path", ""))
+              for r in app.routes
+          )
+          PY
