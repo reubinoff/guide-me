@@ -1,4 +1,4 @@
-import { useState, useCallback } from 'react'
+import { useState, useCallback, useEffect } from 'react'
 import type { PlacesResponse } from '../types'
 import { fetchPlaces } from '../api'
 import { useGeolocation } from './useGeolocation'
@@ -17,7 +17,6 @@ interface UsePlacesReturn extends UsePlacesState {
   clearCache: () => void
 }
 
-// Type guard for geolocation error
 interface GeolocationErrorLike {
   message: string
   code?: number
@@ -41,38 +40,45 @@ export function usePlaces(): UsePlacesReturn {
     fromCache: false,
   })
 
+  useEffect(() => {
+    const invalidate = () => {
+      clearPlacesCache()
+      setState({ data: null, isLoading: false, error: null, fromCache: false })
+    }
+    window.addEventListener('guide-me:language-changed', invalidate)
+    return () => window.removeEventListener('guide-me:language-changed', invalidate)
+  }, [])
+
   const fetchData = useCallback(async (radius?: number) => {
     setState((prev) => ({ ...prev, isLoading: true, error: null }))
 
     try {
-      // First, get user's current location
       const coordinates = await refreshPosition()
-
-      // Check cache first (only if using default radius)
-      if (radius === undefined) {
-        const cachedData = getCachedPlaces(coordinates)
-        if (cachedData) {
-          setState({ data: cachedData, isLoading: false, error: null, fromCache: true })
-          return
-        }
+      const language = navigator.language || 'en'
+      const cachedData = getCachedPlaces(coordinates, { radius, language })
+      if (cachedData) {
+        setState({ data: cachedData, isLoading: false, error: null, fromCache: true })
+        return
       }
 
-      // Cache miss or custom radius - fetch from API
       const response = await fetchPlaces({ coordinates, radius })
-
-      // Store in cache for future requests (only for default radius)
-      if (radius === undefined) {
-        setCachedPlaces(coordinates, response)
-      }
-
+      setCachedPlaces(coordinates, response, { radius, language })
       setState({ data: response, isLoading: false, error: null, fromCache: false })
     } catch (err) {
-      let errorMessage = 'An unknown error occurred'
+      let errorMessage = 'errors.searchFailed'
 
-      if (err instanceof Error) {
-        errorMessage = err.message
-      } else if (isGeolocationError(err)) {
-        errorMessage = err.message
+      if (isGeolocationError(err)) {
+        if (err.code === 1) {
+          errorMessage = 'errors.locationDenied'
+        } else {
+          errorMessage = 'errors.locationUnavailable'
+        }
+      } else if (err instanceof Error) {
+        if (/unavailable|503|502|provider/i.test(err.message)) {
+          errorMessage = 'errors.providerOutage'
+        } else {
+          errorMessage = 'errors.searchFailed'
+        }
       }
 
       setState((prev) => ({ ...prev, isLoading: false, error: errorMessage }))
@@ -80,6 +86,7 @@ export function usePlaces(): UsePlacesReturn {
   }, [refreshPosition])
 
   const reset = useCallback(() => {
+    clearPlacesCache()
     setState({ data: null, isLoading: false, error: null, fromCache: false })
   }, [])
 

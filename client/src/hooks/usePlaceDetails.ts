@@ -2,118 +2,177 @@ import { useState, useCallback, useRef } from 'react'
 import type { PlaceDetails } from '../types'
 import { streamPlaceDetails } from '../api'
 
+type GuideStatus = 'idle' | 'loading' | 'complete' | 'cancelled' | 'failed'
+
+interface GuideEntry extends PlaceDetails {
+  status: GuideStatus
+  language?: string
+  requestId: number
+}
+
 interface UsePlaceDetailsReturn {
   details: Record<string, PlaceDetails>
-  fetchDetails: (placeId: number) => Promise<void>
+  fetchDetails: (placeId: number, language?: string) => Promise<void>
   cancelStream: (placeId: number) => void
   reset: () => void
 }
 
 export function usePlaceDetails(): UsePlaceDetailsReturn {
-  const [details, setDetails] = useState<Record<string, PlaceDetails>>({})
+  const [details, setDetails] = useState<Record<string, GuideEntry>>({})
   const abortControllersRef = useRef<Record<string, AbortController>>({})
+  const requestIdsRef = useRef<Record<string, number>>({})
 
-  const fetchDetails = useCallback(async (placeId: number) => {
+  const fetchDetails = useCallback(async (placeId: number, language?: string) => {
     const placeKey = String(placeId)
-
-    // Check if we already have completed details for this place (in-memory cache)
-    if (details[placeKey] && !details[placeKey].isStreaming) {
+    const existing = details[placeKey]
+    if (existing?.status === 'complete' && !existing.isStreaming && existing.language === language) {
       return
     }
 
-    // Cancel any existing stream for this place
     if (abortControllersRef.current[placeKey]) {
       abortControllersRef.current[placeKey].abort()
     }
 
-    // Create new abort controller for this stream
+    const requestId = (requestIdsRef.current[placeKey] ?? 0) + 1
+    requestIdsRef.current[placeKey] = requestId
     const abortController = new AbortController()
     abortControllersRef.current[placeKey] = abortController
 
-    // Initialize streaming state
     setDetails(prev => ({
       ...prev,
-      [placeKey]: { markdown: '', isStreaming: true }
+      [placeKey]: { markdown: '', isStreaming: true, status: 'loading', language, requestId },
     }))
 
     try {
-      for await (const chunk of streamPlaceDetails(
-        { placeId },
-        abortController.signal
-      )) {
-        // Check if aborted
-        if (abortController.signal.aborted) {
+      let latest = ''
+      for await (const chunk of streamPlaceDetails({ placeId }, abortController.signal)) {
+        if (abortController.signal.aborted || requestIdsRef.current[placeKey] !== requestId) {
           break
         }
-
-      setDetails(prev => ({
-        ...prev,
-        [placeKey]: {
-          markdown: chunk,
-          isStreaming: true
-        }
-      }))
+        latest = chunk
+        setDetails(prev => {
+          const current = prev[placeKey]
+          if (!current || current.requestId !== requestId) {
+            return prev
+          }
+          return {
+            ...prev,
+            [placeKey]: {
+              ...current,
+              markdown: chunk,
+              isStreaming: true,
+              status: 'loading',
+              language,
+            },
+          }
+        })
       }
 
-      // Mark streaming as complete (only if not aborted)
-      if (!abortController.signal.aborted) {
-        setDetails(prev => ({
-          ...prev,
-          [placeKey]: { ...prev[placeKey], isStreaming: false }
-        }))
-      }
-    } catch (error) {
-      // Ignore abort errors
-      if (error instanceof Error && error.name === 'AbortError') {
+      if (abortController.signal.aborted || requestIdsRef.current[placeKey] !== requestId) {
+        setDetails(prev => {
+          const current = prev[placeKey]
+          if (!current || current.requestId !== requestId) {
+            return prev
+          }
+          return {
+            ...prev,
+            [placeKey]: {
+              ...current,
+              markdown: '',
+              isStreaming: false,
+              status: 'cancelled',
+            },
+          }
+        })
         return
       }
 
-      // On error, mark as not streaming and clear content
-      setDetails(prev => ({
-        ...prev,
-        [placeKey]: { markdown: '', isStreaming: false }
-      }))
-
+      setDetails(prev => {
+        const current = prev[placeKey]
+        if (!current || current.requestId !== requestId) {
+          return prev
+        }
+        return {
+          ...prev,
+          [placeKey]: {
+            ...current,
+            markdown: latest,
+            isStreaming: false,
+            status: 'complete',
+            language,
+          },
+        }
+      })
+    } catch (error) {
+      if (error instanceof Error && error.name === 'AbortError') {
+        return
+      }
+      setDetails(prev => {
+        const current = prev[placeKey]
+        if (!current || current.requestId !== requestId) {
+          return prev
+        }
+        return {
+          ...prev,
+          [placeKey]: {
+            ...current,
+            markdown: '',
+            isStreaming: false,
+            status: 'failed',
+          },
+        }
+      })
       throw error
     } finally {
-      // Clean up abort controller reference
-      delete abortControllersRef.current[placeKey]
+      if (abortControllersRef.current[placeKey] === abortController) {
+        delete abortControllersRef.current[placeKey]
+      }
     }
   }, [details])
 
   const cancelStream = useCallback((placeId: number) => {
     const placeKey = String(placeId)
-
-    if (abortControllersRef.current[placeKey]) {
-      abortControllersRef.current[placeKey].abort()
+    const controller = abortControllersRef.current[placeKey]
+    if (controller) {
+      controller.abort()
       delete abortControllersRef.current[placeKey]
     }
-
-    // Mark as not streaming but keep any partial content
     setDetails(prev => {
-      if (prev[placeKey]) {
-        return {
-          ...prev,
-          [placeKey]: { ...prev[placeKey], isStreaming: false }
-        }
+      if (!prev[placeKey]) {
+        return prev
       }
-      return prev
+      return {
+        ...prev,
+        [placeKey]: {
+          ...prev[placeKey],
+          markdown: '',
+          isStreaming: false,
+          status: 'cancelled',
+        },
+      }
     })
   }, [])
 
   const reset = useCallback(() => {
-    // Cancel all active streams
     Object.values(abortControllersRef.current).forEach(controller => {
       controller.abort()
     })
     abortControllersRef.current = {}
+    requestIdsRef.current = {}
     setDetails({})
   }, [])
 
+  const publicDetails: Record<string, PlaceDetails> = Object.fromEntries(
+    Object.entries(details).map(([key, value]) => [
+      key,
+      { markdown: value.markdown, isStreaming: value.isStreaming },
+    ]),
+  )
+
   return {
-    details,
+    details: publicDetails,
     fetchDetails,
     cancelStream,
-    reset
+    reset,
   }
 }

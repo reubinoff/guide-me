@@ -36,9 +36,11 @@ export function useLanguage() {
         const updatedUser = await updateUserLanguage(token, lang)
         // Update the user state with the server response
         updateUser(updatedUser)
+        window.dispatchEvent(new CustomEvent('guide-me:language-changed', { detail: lang }))
       } catch (error) {
         console.error('Failed to update language preference on backend:', error)
         // UI language is already changed, so we don't revert
+        window.dispatchEvent(new CustomEvent('guide-me:language-save-failed', { detail: lang }))
       }
     }
   }, [i18n, token, user, updateUser])

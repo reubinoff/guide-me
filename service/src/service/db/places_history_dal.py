@@ -1,8 +1,10 @@
 from collections.abc import Sequence
 from datetime import datetime
+from typing import Any
 
 from pydantic import dataclasses
 from pydantic_extra_types.language_code import LanguageAlpha2
+from sqlalchemy import func
 from sqlmodel import col, desc, select
 from sqlmodel.ext.asyncio.session import AsyncSession
 
@@ -130,41 +132,41 @@ class PlacesHistoryDAL:
         language: LanguageAlpha2,
         fallback_language: LanguageAlpha2 = get_config().google_maps.default_language,
     ) -> Sequence[PlacesHistoryResult]:
-        base_query = (
-            select(PlacesHistoryTable, PlacesTable)
-            .outerjoin(PlacesTable)
+        # Distinct venues first (window), then limit — many visits to A must not hide B.
+        history_id: Any = col(PlacesHistoryTable.id).label("history_id")
+        place_id: Any = col(PlacesHistoryTable.place_id).label("place_id")
+        visited_at: Any = col(PlacesHistoryTable.created_at).label("visited_at")
+        ranked = (
+            select(
+                history_id,
+                place_id,
+                visited_at,
+                func.row_number()
+                .over(
+                    partition_by=col(PlacesHistoryTable.place_id),
+                    order_by=desc(col(PlacesHistoryTable.created_at)),
+                )
+                .label("rn"),
+            )
             .where(PlacesHistoryTable.user_id == user_id)
             .where(col(PlacesHistoryTable.created_at) >= since)
-            .order_by(desc(PlacesHistoryTable.created_at))
+            .subquery()
         )
-        # Apply a generous limit at the SQL level to avoid loading the full history table.
-        # We fetch more than `count` to allow for deduplication by place_id in Python.
-        sql_limit = max(count * 5, MAX_PLACES_HISTORY_COUNT)
-        result = await self.session.exec(base_query.limit(sql_limit))
-        history_results = result.all()
-
-        if not history_results:
-            return []
-
-        # Deduplicate by place_id, keeping the most recent history entry for each place
-        seen_place_ids: set[int] = set()
-        unique_history: list[tuple[PlacesHistoryTable, PlacesTable]] = []
-        for ph, p in history_results:
-            if p is not None and p.id not in seen_place_ids:
-                seen_place_ids.add(p.id)
-                unique_history.append((ph, p))
-                if len(unique_history) >= count:
-                    break
-
+        query = (
+            select(PlacesHistoryTable, PlacesTable)
+            .join(ranked, col(PlacesHistoryTable.id) == ranked.c.history_id)
+            .join(PlacesTable, col(PlacesTable.id) == ranked.c.place_id)
+            .where(ranked.c.rn == 1)
+            .order_by(desc(ranked.c.visited_at))
+            .limit(count)
+        )
+        result = await self.session.exec(query)
+        unique_history = list(result.all())
         if not unique_history:
             return []
 
-        # Get place IDs for translation lookup
         place_ids = [p.id for _, p in unique_history]
-
-        # Fetch translations with fallback logic
         translations_map = await self._fetch_translations_for_places(place_ids, language, fallback_language)
-
         return [
             PlacesHistoryResult(
                 places_history=ph,

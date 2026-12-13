@@ -1,5 +1,5 @@
 import { describe, it, expect, vi, beforeEach, afterEach } from 'vitest'
-import { fetchPlaces } from './placesApi'
+import { fetchPlaces, mapSinglePlaceResponse } from './placesApi'
 import { mockPlacesResponse } from '../mocks'
 import type { Coordinates } from '../types'
 
@@ -85,5 +85,27 @@ describe('fetchPlaces', () => {
     await expect(fetchPlaces({ coordinates: testCoordinates })).rejects.toThrow(
       'Failed to fetch places: Internal Server Error'
     )
+  })
+})
+
+describe('mapSinglePlaceResponse', () => {
+  it('maps backend place_id/provider_id onto client id/place_id', () => {
+    const place = mapSinglePlaceResponse({
+      place_id: 123,
+      provider_id: 'abc',
+      provider: 'google',
+      name: 'Stephansdom',
+      category: '',
+      coordinates: { latitude: 48.2, longitude: 16.3 },
+      address: 'Vienna',
+      rating: 0,
+      user_ratings_total: 0,
+      distance_meters: 0,
+      vicinity: 'Vienna',
+      types: [],
+      thumbnail_url: '',
+    })
+    expect(place.id).toBe(123)
+    expect(place.place_id).toBe('abc')
   })
 })

@@ -5,7 +5,7 @@ import ReactMarkdown from 'react-markdown'
 import { useState, useEffect, useRef, useCallback } from 'react'
 import type { Place, PlaceDetails } from '../../types'
 import { useTypingEffect } from '../../hooks'
-import { checkPlaceSpeechReady, getPlaceSpeechAudio } from '../../api'
+import { checkPlaceSpeechReady, generatePlaceSpeech, getPlaceSpeechAudio } from '../../api'
 import styles from './PlaceCard.module.css'
 import WikiIcon from '../../assets/wiki.svg'
 import GenAIIcon from '../../assets/genai.svg'
@@ -37,8 +37,12 @@ export function PlaceCard({
 
   // Speech state - derive from isExpanded for display
   const [speechReady, setSpeechReady] = useState(false)
-  const [audioState, setAudioState] = useState<'idle' | 'playing' | 'paused'>('idle')
+  const [speechRequested, setSpeechRequested] = useState(false)
+  const [speechFailed, setSpeechFailed] = useState(false)
+  const [audioState, setAudioState] = useState<'idle' | 'playing' | 'paused' | 'loading'>('idle')
+  const listenGenerationRef = useRef(0)
   const [audioUrl, setAudioUrl] = useState<string | null>(null)
+  const audioUrlRef = useRef<string | null>(null)
   const [currentTime, setCurrentTime] = useState(0)
   const [duration, setDuration] = useState(0)
   const audioRef = useRef<HTMLAudioElement | null>(null)
@@ -46,12 +50,16 @@ export function PlaceCard({
 
   // Derive speech status from isExpanded, speechReady, and audioState
   const speechStatus = !isExpanded
-    ? 'idle'
-    : audioState !== 'idle'
-      ? audioState
-      : speechReady
-        ? 'ready'
-        : 'checking'
+    ? null
+    : speechFailed
+      ? 'failed'
+      : audioState === 'loading' || (speechRequested && !speechReady)
+        ? 'checking'
+        : audioState !== 'idle'
+          ? audioState
+          : speechReady
+            ? 'ready'
+            : 'idle'
 
   // Determine if we're currently streaming
   const isStreaming = placeDetails?.isStreaming ?? false
@@ -63,9 +71,8 @@ export function PlaceCard({
     enabled: true
   })
 
-  // Handle speech polling and cleanup based on isExpanded
+  // Poll only after the user taps Listen; never on expand alone.
   useEffect(() => {
-    // Cleanup function
     const cleanup = () => {
       if (pollingRef.current) {
         clearInterval(pollingRef.current)
@@ -76,10 +83,18 @@ export function PlaceCard({
         audioRef.current.currentTime = 0
         audioRef.current = null
       }
+      if (audioUrlRef.current) {
+        URL.revokeObjectURL(audioUrlRef.current)
+        audioUrlRef.current = null
+      }
       setSpeechReady(false)
+      setSpeechRequested(false)
+      setSpeechFailed(false)
       setAudioState('idle')
       setCurrentTime(0)
       setDuration(0)
+      setAudioUrl(null)
+      listenGenerationRef.current += 1
     }
 
     if (!isExpanded) {
@@ -87,42 +102,31 @@ export function PlaceCard({
       return
     }
 
-    // Card just expanded - start polling using internal ID
-    const checkReady = async () => {
-      try {
-        const ready = await checkPlaceSpeechReady({ placeId: place.id })
-        if (ready) {
-          setSpeechReady(true)
-          if (pollingRef.current) {
-            clearInterval(pollingRef.current)
-            pollingRef.current = null
-          }
-        }
-      } catch (error) {
-        console.error('Failed to check speech status:', error)
+    return () => {
+      if (pollingRef.current) {
+        clearInterval(pollingRef.current)
+        pollingRef.current = null
       }
+      if (audioRef.current) {
+        audioRef.current.pause()
+        audioRef.current.currentTime = 0
+        audioRef.current = null
+      }
+      listenGenerationRef.current += 1
     }
-
-    // Check immediately
-    checkReady()
-
-    // Then poll every 5 seconds
-    pollingRef.current = setInterval(checkReady, 5000)
-
-    // Cleanup on unmount or when isExpanded changes
-    return cleanup
-  }, [isExpanded, place.id])
+  }, [isExpanded, place.id]) // audioUrl revoked via ref
 
   // Revoke audio URL when it changes or component unmounts
   useEffect(() => {
     return () => {
-      if (audioUrl) {
-        URL.revokeObjectURL(audioUrl)
+      if (audioUrlRef.current) {
+        URL.revokeObjectURL(audioUrlRef.current)
+        audioUrlRef.current = null
       }
     }
   }, [audioUrl])
 
-  // Handle audio playback
+  // Handle audio playback — Listen submits generation on demand.
   const handlePlayAudio = useCallback(async () => {
     if (audioState === 'playing' && audioRef.current) {
       audioRef.current.pause()
@@ -131,49 +135,98 @@ export function PlaceCard({
     }
 
     if (audioState === 'paused' && audioRef.current) {
-      audioRef.current.play()
+      await audioRef.current.play()
       setAudioState('playing')
       return
     }
 
-    // Fetch and play audio using internal ID
+    if (audioState === 'loading') {
+      return
+    }
+
+    const generation = ++listenGenerationRef.current
+    setSpeechRequested(true)
+    setSpeechFailed(false)
+    setAudioState('loading')
+
     try {
+      await generatePlaceSpeech({ placeId: place.id })
+      if (listenGenerationRef.current !== generation) {
+        return
+      }
+
+      let attempts = 0
+      const maxAttempts = 24 // ~2 minutes at 5s
+      while (attempts < maxAttempts) {
+        if (listenGenerationRef.current !== generation) {
+          return
+        }
+        const ready = await checkPlaceSpeechReady({ placeId: place.id })
+        if (ready) {
+          setSpeechReady(true)
+          break
+        }
+        attempts += 1
+        await new Promise((resolve) => setTimeout(resolve, 5000))
+      }
+
+      if (listenGenerationRef.current !== generation) {
+        return
+      }
+      if (attempts >= maxAttempts && !speechReady) {
+        setSpeechFailed(true)
+        setAudioState('idle')
+        return
+      }
+
       const blob = await getPlaceSpeechAudio({ placeId: place.id })
+      if (listenGenerationRef.current !== generation) {
+        return
+      }
       const url = URL.createObjectURL(blob)
-      setAudioUrl(url)
+      setAudioUrl((prev) => {
+        if (prev) {
+          URL.revokeObjectURL(prev)
+        }
+        audioUrlRef.current = url
+        return url
+      })
 
       const audio = new Audio(url)
       audioRef.current = audio
-
       audio.onended = () => {
         setAudioState('idle')
         setCurrentTime(0)
       }
-
       audio.onpause = () => {
-        // Only set to paused if not already idle (stopped)
-        setAudioState((current) => current === 'idle' ? 'idle' : 'paused')
+        setAudioState((current) => (current === 'idle' ? 'idle' : 'paused'))
       }
-
       audio.onplay = () => {
         setAudioState('playing')
       }
-
       audio.ontimeupdate = () => {
         setCurrentTime(audio.currentTime)
       }
-
       audio.onloadedmetadata = () => {
         setDuration(audio.duration)
       }
 
-      await audio.play()
-      setAudioState('playing')
+      try {
+        await audio.play()
+        setAudioState('playing')
+      } catch (error) {
+        console.error('Automatic playback blocked; ready for manual play', error)
+        setAudioState('paused')
+      }
     } catch (error) {
-      console.error('Failed to play audio:', error)
+      if (listenGenerationRef.current !== generation) {
+        return
+      }
+      console.error('Failed to prepare audio:', error)
+      setSpeechFailed(true)
       setAudioState('idle')
     }
-  }, [audioState, place.id])
+  }, [audioState, place.id, speechReady])
 
   const handleStopAudio = useCallback(() => {
     if (audioRef.current) {
@@ -270,7 +323,7 @@ export function PlaceCard({
     e.stopPropagation()
 
     // Use internal database ID for deep linking
-    const shareUrl = `https://app.guide-me.reubinoff.com/?placeId=${place.id}`
+    const shareUrl = `${window.location.origin}/?placeId=${place.id}`
     const shareData = {
       title: `${place.name} - Guide Me`,
       text: `Check out ${place.name} on Guide Me!`,
@@ -385,6 +438,18 @@ export function PlaceCard({
               <div className={styles.sectionHeader}>
                 <Sparkles size={14} className={styles.sectionIcon} />
                 <span>{t('placeCard.aiInsights')}</span>
+
+                {/* Listen / retry when narration has not been requested yet */}
+                {(speechStatus === 'idle' || speechStatus === 'failed') && (
+                  <button
+                    type="button"
+                    className={styles.playButton}
+                    onClick={handlePlayAudio}
+                    aria-label={speechStatus === 'failed' ? t('placeCard.retryAudio', { defaultValue: 'Retry audio' }) : t('placeCard.playAudio')}
+                  >
+                    {speechStatus === 'failed' ? t('common.retry', { defaultValue: 'Retry' }) : t('placeCard.playAudio')}
+                  </button>
+                )}
 
                 {/* Speech Status Indicator - Loading dots */}
                 {speechStatus === 'checking' && (

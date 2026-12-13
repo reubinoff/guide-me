@@ -1,5 +1,5 @@
 import asyncio
-from collections.abc import KeysView
+from difflib import SequenceMatcher
 
 import logfire
 from geopy.distance import geodesic  # type: ignore[import-untyped]
@@ -53,8 +53,13 @@ class PlacesService:
             language=language,
         ):
             try:
-                # Get geocoding result for the query address
-                geocoding = await self.google_service.reverse_geocode(coordinates, language)
+                # Geocoding failure must not block nearby results.
+                try:
+                    geocoding = await self.google_service.reverse_geocode(coordinates, language)
+                    query_address = geocoding.address.formatted_address
+                except GeocodingError:
+                    logfire.exception("Reverse geocoding failed; continuing without street label")
+                    query_address = f"{coordinates.latitude:.5f}, {coordinates.longitude:.5f}"
 
                 # Fetch from both providers in parallel
                 google_places, overpass_places = await asyncio.gather(
@@ -63,18 +68,24 @@ class PlacesService:
                     return_exceptions=True,
                 )
 
+                google_failed = isinstance(google_places, Exception)
+                overpass_failed = isinstance(overpass_places, Exception)
+
                 # Handle potential exceptions from parallel calls
-                if isinstance(google_places, Exception):
+                if google_failed:
                     logfire.exception("Google places fetch failed")
                     google_places = []
                 elif isinstance(google_places, BaseException):
                     raise google_places
 
-                if isinstance(overpass_places, Exception):
+                if overpass_failed:
                     logfire.exception("Overpass places fetch failed")
                     overpass_places = []
                 elif isinstance(overpass_places, BaseException):
                     raise overpass_places
+
+                if google_failed and overpass_failed:
+                    raise PlacesSearchError("All place providers are unavailable")
 
                 google_count = len(google_places)
                 overpass_count = len(overpass_places)
@@ -92,7 +103,7 @@ class PlacesService:
 
                 result = NearbySearchResult(
                     query_location=coordinates,
-                    query_address=geocoding.address.formatted_address,
+                    query_address=query_address,
                     radius_meters=radius,
                     places=limited_places,
                     total_found=len(limited_places),
@@ -123,7 +134,7 @@ class PlacesService:
 
                 return result
 
-            except GeocodingError:
+            except PlacesSearchError:
                 raise
             except Exception:
                 logfire.exception("Error in PlacesService.find_nearby_places")
@@ -187,8 +198,8 @@ class PlacesService:
         for place in all_places:
             coords = (place.coordinates.latitude, place.coordinates.longitude)
 
-            # Find if this is a duplicate of any existing place
-            duplicate_key = self._find_duplicate_key(coords, merged.keys())
+            # Proximity alone is not enough — also require compatible names/aliases.
+            duplicate_key = self._find_duplicate_key(place, merged)
 
             if duplicate_key is not None:
                 existing = merged[duplicate_key]
@@ -231,15 +242,70 @@ class PlacesService:
 
     def _find_duplicate_key(
         self,
-        coords: tuple[float, float],
-        existing_coords: KeysView[tuple[float, float]],
+        place: PlaceDetails,
+        merged: dict[tuple[float, float], PlaceDetails],
     ) -> tuple[float, float] | None:
-        """Find an existing coordinate key that is within duplicate threshold distance."""
-        for existing in existing_coords:
-            distance = geodesic(coords, existing).meters
-            if distance <= self.duplicate_threshold:
-                return existing
+        """Find a nearby place with a compatible name; proximity alone does not merge."""
+        coords = (place.coordinates.latitude, place.coordinates.longitude)
+        for existing_coords, existing in merged.items():
+            distance = geodesic(coords, existing_coords).meters
+            if distance > self.duplicate_threshold:
+                continue
+            if self._names_compatible(place.name, existing.name):
+                return existing_coords
         return None
+
+    @staticmethod
+    def _normalize_place_name(name: str) -> str:
+        cleaned = " ".join(name.casefold().replace("'", "").split())
+        for token in (
+            "cathedral",
+            "church",
+            "basilica",
+            "palace",
+            "museum",
+            "park",
+            "square",
+            "the",
+            "st.",
+            "st",
+            "saint",
+            "of",
+            "and",
+        ):
+            cleaned = cleaned.replace(f" {token} ", " ")
+            if cleaned.startswith(token + " "):
+                cleaned = cleaned[len(token) + 1 :]
+            if cleaned.endswith(" " + token):
+                cleaned = cleaned[: -(len(token) + 1)]
+        return " ".join(cleaned.split())
+
+    @classmethod
+    def _names_compatible(cls, left: str, right: str) -> bool:
+        a = " ".join(left.casefold().split())
+        b = " ".join(right.casefold().split())
+        if not a or not b:
+            return False
+        if a == b or a in b or b in a:
+            return True
+        na = cls._normalize_place_name(left)
+        nb = cls._normalize_place_name(right)
+        if not na or not nb:
+            return False
+        if na == nb or na in nb or nb in na:
+            return True
+        generic = {"place", "plaza", "centre", "center", "haus", "house", "cafe", "restaurant"}
+        ta = {t for t in na.replace("-", " ").split() if len(t) > 3 and t not in generic}
+        tb = {t for t in nb.replace("-", " ").split() if len(t) > 3 and t not in generic}
+        shared = bool(ta and tb and (ta & tb))
+        stem_match = any(
+            len(shorter) >= 5 and longer.startswith(shorter[:5])
+            for left_token in ta
+            for right_token in tb
+            for shorter, longer in [sorted((left_token, right_token), key=len)]
+        )
+        fuzzy = SequenceMatcher(None, na, nb).ratio() >= 0.62
+        return shared or stem_match or fuzzy
 
     def _is_better_quality(self, candidate: PlaceDetails, existing: PlaceDetails) -> bool:
         """

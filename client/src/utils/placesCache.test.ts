@@ -86,12 +86,11 @@ describe('placesCache', () => {
       expect(result).toBeNull()
     })
 
-    it('returns null when cache has expired (after 1 hour)', () => {
+    it('returns null when cache has expired (after 45 seconds)', () => {
       setCachedPlaces(mockCoordinates, mockPlacesResponse)
 
-      // Advance time by more than 1 hour
       const originalDateNow = Date.now
-      Date.now = vi.fn(() => originalDateNow() + 61 * 60 * 1000)
+      Date.now = vi.fn(() => originalDateNow() + 46 * 1000)
 
       const result = getCachedPlaces(mockCoordinates)
       expect(result).toBeNull()
@@ -99,14 +98,13 @@ describe('placesCache', () => {
       Date.now = originalDateNow
     })
 
-    it('returns data when cache is less than 1 hour old', () => {
+    it('returns data when cache is less than 45 seconds old', () => {
       const startTime = Date.now()
       vi.spyOn(Date, 'now').mockReturnValue(startTime)
 
       setCachedPlaces(mockCoordinates, mockPlacesResponse)
 
-      // Advance time by 30 minutes
-      vi.spyOn(Date, 'now').mockReturnValue(startTime + 30 * 60 * 1000)
+      vi.spyOn(Date, 'now').mockReturnValue(startTime + 20 * 1000)
 
       const result = getCachedPlaces(mockCoordinates)
       expect(result).toEqual(mockPlacesResponse)

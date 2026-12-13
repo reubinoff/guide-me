@@ -84,9 +84,9 @@ def mock_genai_agent(mock_agent_result: MagicMock) -> Generator:
 class MockStreamResult:
     """Mock for agent.run_stream() async context manager."""
 
-    def __init__(self, output_text: str) -> None:
+    def __init__(self, output_text: str, finish_reason: str = "stop") -> None:
         self.output_text = output_text
-        self.finish_reason = "stop"
+        self.finish_reason = finish_reason
         self.response = MagicMock()
         self.response.finish_reason = self.finish_reason
         self.response.text = self.output_text
@@ -108,7 +108,7 @@ def mock_genai_agent_streaming(output_text: str, finish_reason: str = "stop") ->
 
         @asynccontextmanager
         async def mock_run_stream(**kwargs):
-            yield MockStreamResult(output_text)
+            yield MockStreamResult(output_text, finish_reason=finish_reason)
 
         mock_agent.run_stream = mock_run_stream
         yield mock_agent

@@ -836,3 +836,10 @@
 :global(html[dir="rtl"]) .timeLabels {
   flex-direction: row-reverse;
 }
+
+@media (prefers-reduced-motion: reduce) {
+  * {
+    animation: none !important;
+    transition: none !important;
+  }
+}

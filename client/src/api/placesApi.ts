@@ -101,6 +101,19 @@ export async function fetchPlaces(
  * Streams AI-generated details for a specific place as markdown chunks.
  * Uses an AsyncGenerator to yield chunks as they arrive from the server.
  */
+export class IncompleteGuideStreamError extends Error {
+  constructor(message = "Guide stream ended before completion") {
+    super(message);
+    this.name = "IncompleteGuideStreamError";
+  }
+}
+
+interface GuideStreamEvent {
+  type: "snapshot" | "complete" | "error";
+  text?: string;
+  error?: string;
+}
+
 export async function* streamPlaceDetails(
   params: FetchPlaceDetailsParams,
   signal?: AbortSignal,
@@ -111,6 +124,10 @@ export async function* streamPlaceDetails(
     `${API_CONFIG.baseUrl}/gen-ai/place/${placeId}/details`,
     {
       ...getFetchOptions("POST"),
+      headers: {
+        ...(getFetchOptions("POST").headers || {}),
+        Accept: "application/x-ndjson",
+      },
       signal,
     },
   );
@@ -137,12 +154,47 @@ export async function* streamPlaceDetails(
   }
 
   const decoder = new TextDecoder();
+  let buffer = "";
+  let completed = false;
+  let latest = "";
 
   try {
     while (true) {
       const { done, value } = await reader.read();
       if (done) break;
-      yield decoder.decode(value, { stream: true });
+      buffer += decoder.decode(value, { stream: true });
+      const lines = buffer.split("\n");
+      buffer = lines.pop() ?? "";
+      for (const line of lines) {
+        if (!line.trim()) continue;
+        const event = JSON.parse(line) as GuideStreamEvent;
+        if (event.type === "snapshot") {
+          latest = event.text ?? "";
+          yield latest;
+        } else if (event.type === "complete") {
+          latest = event.text ?? latest;
+          completed = true;
+          yield latest;
+        } else if (event.type === "error") {
+          throw new Error(event.error || "Guide stream failed");
+        }
+      }
+    }
+    buffer += decoder.decode();
+    if (buffer.trim()) {
+      const event = JSON.parse(buffer) as GuideStreamEvent;
+      if (event.type === "complete") {
+        completed = true;
+        yield event.text ?? latest;
+      } else if (event.type === "snapshot") {
+        latest = event.text ?? latest;
+        yield latest;
+      } else if (event.type === "error") {
+        throw new Error(event.error || "Guide stream failed");
+      }
+    }
+    if (!completed) {
+      throw new IncompleteGuideStreamError();
     }
   } finally {
     reader.releaseLock();
@@ -275,6 +327,41 @@ export async function checkPlaceSpeechReady(
  * Fetches a single place by internal database ID for deep linking.
  * Used when users share a direct link to a specific place.
  */
+interface SinglePlaceWire {
+  place_id: number;
+  provider_id: string;
+  provider?: string;
+  name: string;
+  category: string;
+  coordinates: Coordinates;
+  address: string;
+  rating: number;
+  user_ratings_total: number;
+  distance_meters: number;
+  vicinity: string;
+  types: string[];
+  thumbnail_url: string;
+}
+
+/** Map the backend single-place response onto the client Place shape. */
+export function mapSinglePlaceResponse(wire: SinglePlaceWire): Place {
+  return {
+    id: wire.place_id,
+    place_id: wire.provider_id,
+    provider: wire.provider,
+    name: wire.name,
+    category: wire.category,
+    coordinates: wire.coordinates,
+    address: wire.address,
+    rating: wire.rating,
+    user_ratings_total: wire.user_ratings_total,
+    distance_meters: wire.distance_meters,
+    vicinity: wire.vicinity,
+    types: wire.types,
+    thumbnail_url: wire.thumbnail_url,
+  };
+}
+
 export async function getPlaceById(placeId: number): Promise<Place> {
   const response = await fetch(
     `${API_CONFIG.baseUrl}/places/${placeId}`,
@@ -294,5 +381,6 @@ export async function getPlaceById(placeId: number): Promise<Place> {
     throw new Error(`Failed to fetch place: ${response.statusText}`);
   }
 
-  return response.json() as Promise<Place>;
+  const wire = (await response.json()) as SinglePlaceWire;
+  return mapSinglePlaceResponse(wire);
 }
