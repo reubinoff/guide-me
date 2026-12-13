@@ -36,13 +36,22 @@ def drop_tables(
     _clear_async_engine_caches()
 
 
+def clear_engine_caches() -> None:
+    """Dispose cached engines so a rejected target cannot reuse a previous connection."""
+    with _engine_creation_lock:
+        sync_engine = _engines.pop("sync_engine", None)
+        if sync_engine is not None:
+            sync_engine.dispose()
+        async_engine = _engines.pop("async_engine", None)
+        if async_engine is not None:
+            # DDL/guard paths may run outside the event loop that owns async connections.
+            async_engine.sync_engine.dispose(close=False)
+        _get_async_db_engine_cached.cache_clear()
+        _get_async_session_maker_cached.cache_clear()
+
+
 def _clear_async_engine_caches() -> None:
-    """Clear all async engine caches to avoid stale type OID references."""
-    if "async_engine" in _engines:
-        # DDL cleanup runs outside the event loop that owns the async connections.
-        _engines.pop("async_engine").sync_engine.dispose(close=False)
-    _get_async_db_engine_cached.cache_clear()
-    _get_async_session_maker_cached.cache_clear()
+    clear_engine_caches()
 
 
 def init_tables(
@@ -78,7 +87,13 @@ def get_sync_engine(config: DBSettings) -> Engine:
         logfire.info(
             f"Creating sync db engine with pool_size={pool_size}, max_overflow={max_overflow}, url={masked_url}"
         )
-        engine = create_engine(db_url, pool_size=pool_size, max_overflow=max_overflow, **kwargs)
+        engine = create_engine(
+            db_url,
+            pool_size=pool_size,
+            max_overflow=max_overflow,
+            pool_timeout=config.pool_timeout,
+            **kwargs,
+        )
         _engines["sync_engine"] = engine
     return engine
 
@@ -100,7 +115,13 @@ def get_async_engine(config: DBSettings) -> AsyncEngine:
         logfire.info(
             f"Creating async db engine with pool_size={pool_size}, max_overflow={max_overflow}, url={masked_url}"
         )
-        engine = create_async_engine(db_url, pool_size=pool_size, max_overflow=max_overflow, **kwargs)
+        engine = create_async_engine(
+            db_url,
+            pool_size=pool_size,
+            max_overflow=max_overflow,
+            pool_timeout=config.pool_timeout,
+            **kwargs,
+        )
         _engines["async_engine"] = engine
     return engine
 

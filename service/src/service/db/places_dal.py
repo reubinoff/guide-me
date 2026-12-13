@@ -38,7 +38,7 @@ class PlacesDAL:
             await self.session.commit()
             return existing_place, translation
 
-        # Create new place
+        # Create new place, recovering from concurrent inserts on the unique provider key.
         place_db = PlacesTable(
             provider_id=place.place_id,
             provider=place.provider,
@@ -47,11 +47,21 @@ class PlacesDAL:
             thumbnail_url=place.thumbnail_url,
         )
         self.session.add(place_db)
-        await self.session.flush()  # Get the ID without committing
+        try:
+            await self.session.flush()  # Get the ID without committing
+        except IntegrityError:
+            await self.session.rollback()
+            existing_place = await self.get_place_by_provider_id(place.place_id, place.provider)
+            if existing_place is None:
+                raise
+            existing_translation = await self.get_translation(existing_place.id, language)
+            if existing_translation:
+                return existing_place, existing_translation
+            translation = await self._add_translation(existing_place.id, place, language)
+            await self.session.commit()
+            return existing_place, translation
 
-        # Create translation
         translation = await self._add_translation(place_db.id, place, language)
-
         await self.session.commit()
         return place_db, translation
 
@@ -105,20 +115,35 @@ class PlacesDAL:
         new_place_specs = self._build_new_place_specs(places, existing_place_map)
 
         if new_place_specs:
-            insert_stmt = insert(PlacesTable).values([values for _, values in new_place_specs]).returning(PlacesTable)
-            inserted_places_result = await self.session.exec(insert_stmt)
-            inserted_places = [row[0] for row in inserted_places_result]
-
-            for (place, _), place_db in zip(new_place_specs, inserted_places, strict=False):
-                existing_place_map[(place.place_id, place.provider)] = place_db
-                translations_to_insert.append(
-                    {
-                        "place_id": place_db.id,
-                        "language": language,
-                        "name": place.name,
-                        "address": place.address,
-                    }
+            try:
+                insert_stmt = (
+                    insert(PlacesTable).values([values for _, values in new_place_specs]).returning(PlacesTable)
                 )
+                inserted_places_result = await self.session.exec(insert_stmt)
+                inserted_places = [row[0] for row in inserted_places_result]
+            except IntegrityError:
+                await self.session.rollback()
+                # Concurrent overlapping searches: reload by provider identity and continue.
+                existing_places = await self.get_places_by_provider_ids(provider_ids)
+                existing_place_map = {(p.provider_id, p.provider): p for p in existing_places}
+                translations_to_insert = self._collect_translations_for_existing_places(
+                    places,
+                    existing_place_map,
+                    places_with_translation,
+                    language,
+                )
+                inserted_places = []
+            else:
+                for (place, _), place_db in zip(new_place_specs, inserted_places, strict=False):
+                    existing_place_map[(place.place_id, place.provider)] = place_db
+                    translations_to_insert.append(
+                        {
+                            "place_id": place_db.id,
+                            "language": language,
+                            "name": place.name,
+                            "address": place.address,
+                        }
+                    )
 
         # Bulk-insert all translations we collected (for both existing and new places)
         if translations_to_insert:

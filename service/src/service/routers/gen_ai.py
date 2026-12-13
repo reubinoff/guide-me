@@ -2,7 +2,7 @@ from collections.abc import AsyncGenerator
 from io import BytesIO
 
 import logfire
-from fastapi import APIRouter, BackgroundTasks, Depends, Path, Response, status
+from fastapi import APIRouter, BackgroundTasks, Depends, Header, Path, Response, status
 from fastapi.responses import StreamingResponse
 from pydantic_extra_types.language_code import LanguageAlpha2
 
@@ -10,7 +10,10 @@ from service.config import ENGLISH_LANGUAGE, get_config
 from service.db.service_dal import ServiceDAL, service_dal_depends
 from service.db.tables.place_translations import PlaceTranslationsTable
 from service.db.tables.places import PlacesTable
+from service.logic.auth.preferred_language import resolve_preferred_language
 from service.logic.genai.genai_agent_guide import GenAiAgentGuide
+from service.logic.genai.speech_jobs import speech_jobs
+from service.logic.genai.stream_protocol import frame_text_stream, prefers_framed_stream
 from service.logic.places.places_client import PlacesClient
 from service.middleware.auth_middleware import get_current_user
 from service.models.auth import JWTPayload
@@ -157,7 +160,7 @@ async def _generate_place_details(
     place_id: int,
     service_dal: ServiceDAL,
 ) -> AsyncGenerator[str]:
-    result = await service_dal.gen_ai_dal.get_result_by_place_id(place.id, language)
+    result = await service_dal.gen_ai_dal.get_completed_summary_by_place_id(place.id, language)
     if result is not None:
         logfire.info(
             "Returning cached place details",
@@ -181,30 +184,38 @@ async def get_place_details(
     service_dal: service_dal_depends,
     place_id: int = Path(..., description="The internal place ID from the database."),
     current_user: JWTPayload = Depends(get_current_user),
+    accept: str | None = Header(default=None),
 ) -> StreamingResponse:
     logfire.info("Getting place details", user_email=current_user.email, place_id=place_id)
+    framed = prefers_framed_stream(accept)
+    language = await resolve_preferred_language(service_dal, current_user)
 
     place, translation = await _get_place_with_translation(
         place_id,
-        current_user.preferred_language or DEFAULT_LANGUAGE,
+        language,
         service_dal,
     )
 
     async def stream_messages() -> AsyncGenerator[bytes]:
-        async for chunk in _generate_place_details(
+        text_stream = _generate_place_details(
             place,
             translation,
-            current_user.preferred_language or DEFAULT_LANGUAGE,
+            language,
             current_user.email,
             place_id,
             service_dal,
-        ):
-            yield chunk.encode("utf-8")
+        )
+        if framed:
+            async for payload in frame_text_stream(text_stream):
+                yield payload
+        else:
+            async for chunk in text_stream:
+                yield chunk.encode("utf-8")
         await service_dal.places_history_dal.add_new_place(current_user.user_id, place.id)
 
     return StreamingResponse(
         stream_messages(),
-        media_type="text/plain",
+        media_type="application/x-ndjson" if framed else "text/plain",
         headers={
             "Cache-Control": "no-cache",
             "X-Accel-Buffering": "no",  # Disable nginx buffering
@@ -225,25 +236,36 @@ async def generate_place_speech(
 ) -> Response:
     logfire.info("generating place speech", user_email=current_user.email, place_id=place_id)
 
+    language = await resolve_preferred_language(service_dal, current_user)
     place, translation = await _get_place_with_translation(
         place_id,
-        current_user.preferred_language or DEFAULT_LANGUAGE,
+        language,
         service_dal,
     )
     result = await service_dal.gen_ai_dal.get_guide_speech_result_by_place_id(
         place.id,
-        current_user.preferred_language or DEFAULT_LANGUAGE,
+        language,
     )
     if result is not None and result.guide_speech is not None:
         return Response(status_code=status.HTTP_204_NO_CONTENT)
 
+    claimed = await speech_jobs.try_claim(place.id, language)
+    if not claimed:
+        return Response(status_code=status.HTTP_204_NO_CONTENT)
+
     async def generate_speech() -> None:
-        guide = GenAiAgentGuide(service_dal)
-        _ = await guide.get_guide_speech(
-            place,
-            translation,
-            current_user.preferred_language or DEFAULT_LANGUAGE,
-        )
+        try:
+            guide = GenAiAgentGuide(service_dal)
+            _ = await guide.get_guide_speech(
+                place,
+                translation,
+                language,
+            )
+            await speech_jobs.release(place.id, language)
+        except Exception:
+            logfire.exception("Speech generation failed", place_id=place.id, language=str(language))
+            await speech_jobs.mark_failed(place.id, language)
+            raise
 
     logfire.info("Adding background task to generate speech", user_email=current_user.email, place_id=place_id)
     background_tasks.add_task(generate_speech)
@@ -262,16 +284,13 @@ async def is_place_speech_ready(
     current_user: JWTPayload = Depends(get_current_user),
 ) -> SpeechReadiness:
     logfire.info("Checking if place speech is ready", user_email=current_user.email, place_id=place_id)
+    language = await resolve_preferred_language(service_dal, current_user)
     place, _ = await _get_place_with_translation(
         place_id,
-        current_user.preferred_language or DEFAULT_LANGUAGE,
+        language,
         service_dal,
     )
-    result = await service_dal.gen_ai_dal.get_guide_speech_result_by_place_id(
-        place.id,
-        current_user.preferred_language or DEFAULT_LANGUAGE,
-    )
-    ready = result is not None and result.guide_speech is not None
+    ready = await service_dal.gen_ai_dal.is_guide_speech_ready(place.id, language)
     return SpeechReadiness(ready=ready)
 
 
@@ -287,15 +306,16 @@ async def get_place_speech_file(
 ) -> StreamingResponse:
     logfire.info("Getting place speech file", user_email=current_user.email, place_id=place_id)
 
+    language = await resolve_preferred_language(service_dal, current_user)
     place, _ = await _get_place_with_translation(
         place_id,
-        current_user.preferred_language or DEFAULT_LANGUAGE,
+        language,
         service_dal,
     )
 
     result = await service_dal.gen_ai_dal.get_guide_speech_result_by_place_id(
         place.id,
-        current_user.preferred_language or DEFAULT_LANGUAGE,
+        language,
     )
     if result is None or result.guide_speech is None:
         raise GenAiSpeechNotFoundError(str(place_id))

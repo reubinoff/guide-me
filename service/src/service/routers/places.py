@@ -3,8 +3,8 @@ from datetime import UTC, datetime, timedelta
 import logfire
 from fastapi import APIRouter, Depends, HTTPException, Query
 
-from service.config import get_config
 from service.db.service_dal import service_dal_depends
+from service.logic.auth.preferred_language import resolve_preferred_language
 from service.middleware.auth_middleware import get_current_user
 from service.models.auth import JWTPayload
 from service.models.places import Coordinates, PlaceResponse, SinglePlaceResponse
@@ -29,7 +29,7 @@ async def get_places_history(
     logfire.info("Getting places history for user", user_email=current_user.email, count=count, since=since)
 
     # Get user's preferred language from JWT payload (fallback to default)
-    user_language = current_user.preferred_language or get_config().google_maps.default_language
+    user_language = await resolve_preferred_language(service_dal, current_user)
 
     results = await service_dal.places_history_dal.get_places_by_user(current_user.user_id, since, count, user_language)
     return [
@@ -62,7 +62,7 @@ async def get_place_by_id(
     )
 
     # Get user's preferred language
-    user_language = current_user.preferred_language or get_config().google_maps.default_language
+    user_language = await resolve_preferred_language(service_dal, current_user)
 
     # Get place with translation by internal ID
     result = await service_dal.places_dal.get_place_with_translation_by_id(place_id, user_language)

@@ -16,14 +16,16 @@ import pytest
 from aioresponses import core as aioresponses_core
 from dotenv import load_dotenv
 
-# Load test environment variables
+# Load test environment variables. Existing process env can still win for nested
+# DB objects, so destructive setup must validate the resolved target below.
 TEST_ENV_FILE = Path(__file__).parent / "test.env"
 if TEST_ENV_FILE.exists():
     load_dotenv(TEST_ENV_FILE)
 
 from service.config import get_config  # noqa: E402
 from service.logic.places.sessions import close_sessions  # noqa: E402
-from service.utils.init_db import drop_tables, init_tables  # noqa: E402
+from service.utils.init_db import clear_engine_caches, drop_tables, init_tables  # noqa: E402
+from service.utils.test_db_guard import UnsafeTestDatabaseError, assert_disposable_database  # noqa: E402
 
 # Import all fixtures and mocks to make them available to tests
 from tests.fixtures import *  # noqa: F403, F401, E402
@@ -52,6 +54,11 @@ def init_test_database():
     It drops and recreates all tables to ensure a clean state.
     """
     config = get_config()
+    try:
+        assert_disposable_database(config.db)
+    except UnsafeTestDatabaseError:
+        clear_engine_caches()
+        raise
     drop_tables(config.db)
     init_tables(config.db)
     yield

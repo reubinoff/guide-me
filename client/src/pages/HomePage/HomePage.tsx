@@ -3,7 +3,7 @@ import { useTranslation } from 'react-i18next'
 import { motion, AnimatePresence } from 'framer-motion'
 import { Alert, BottomSheet, GuideButton, HamburgerButton, MapBackground, MenuSidebar, PlacesGrid, RadiusSlider } from '../../components'
 import { useAuth, useLanguage, usePlaces, usePlaceDetails } from '../../hooks'
-import { type RecentPlace, generatePlaceSpeech, getPlaceById } from '../../api'
+import { type RecentPlace, getPlaceById } from '../../api'
 import type { Place, PlacesResponse } from '../../types'
 import styles from './HomePage.module.css'
 
@@ -15,6 +15,25 @@ export function HomePage() {
   const { data, isLoading, error, fetchData, reset } = usePlaces()
   const { currentLanguage, changeLanguage, supportedLanguages } = useLanguage()
   const { details: placeDetailsMap, fetchDetails, cancelStream, reset: resetDetails } = usePlaceDetails()
+
+  useEffect(() => {
+    const onChanged = () => {
+      resetDetails()
+      reset()
+      setSelectedPlace(null)
+      setSelectedRecentPlace(null)
+      setLanguageSaveError(null)
+    }
+    const onSaveFailed = () => {
+      setLanguageSaveError(t('errors.languageSaveFailed'))
+    }
+    window.addEventListener('guide-me:language-changed', onChanged)
+    window.addEventListener('guide-me:language-save-failed', onSaveFailed)
+    return () => {
+      window.removeEventListener('guide-me:language-changed', onChanged)
+      window.removeEventListener('guide-me:language-save-failed', onSaveFailed)
+    }
+  }, [reset, resetDetails, t])
 
   // Key to force GuideButton re-mount and replay animation
   const [buttonKey, setButtonKey] = useState(0)
@@ -31,6 +50,7 @@ export function HomePage() {
 
   // Deep link state
   const [deepLinkError, setDeepLinkError] = useState<string | null>(null)
+  const [languageSaveError, setLanguageSaveError] = useState<string | null>(null)
   const [isLoadingDeepLink, setIsLoadingDeepLink] = useState(false)
 
   // Handle deep linking from URL parameter
@@ -43,9 +63,14 @@ export function HomePage() {
         return
       }
 
-      // Parse placeId as number (internal database ID)
-      const placeId = parseInt(placeIdParam, 10)
-      if (isNaN(placeId)) {
+      // Entire value must be a positive integer internal database ID
+      if (!/^\d+$/.test(placeIdParam)) {
+        setDeepLinkError(t('home.invalidPlaceId'))
+        window.history.replaceState({}, '', '/')
+        return
+      }
+      const placeId = Number(placeIdParam)
+      if (!Number.isInteger(placeId) || placeId <= 0) {
         setDeepLinkError(t('home.invalidPlaceId'))
         window.history.replaceState({}, '', '/')
         return
@@ -54,11 +79,11 @@ export function HomePage() {
       setIsLoadingDeepLink(true)
       setDeepLinkError(null)
 
+      // Consume the link before long requests so remounts do not re-enter.
+      window.history.replaceState({}, '', '/')
       try {
-        // Fetch the shared place
         const place = await getPlaceById(placeId)
 
-        // Create synthetic PlacesResponse with just this place
         const syntheticResponse: PlacesResponse = {
           query_location: place.coordinates,
           query_address: place.address,
@@ -67,23 +92,15 @@ export function HomePage() {
           total_found: 1,
         }
 
-        // Set the selected place to show in BottomSheet
         setSelectedRecentPlace(syntheticResponse)
-
-        // Auto-select the place for detail view
         setSelectedPlace(place)
 
-        // Trigger AI details generation
+        // Written guide only; narration starts on Listen (task 08).
         try {
-          await generatePlaceSpeech({ placeId: place.id })
           await fetchDetails(place.id)
         } catch (err) {
           console.error('Failed to fetch AI details for shared place:', err)
-          // Don't fail the whole deep link if just AI details fail
         }
-
-        // Clean up URL parameter
-        window.history.replaceState({}, '', '/')
       } catch (err) {
         console.error('Failed to load shared place:', err)
         setDeepLinkError(
@@ -91,15 +108,14 @@ export function HomePage() {
             ? t('home.placeNotFound')
             : t('home.failedToLoadPlace')
         )
-        // Clean up URL parameter even on error
-        window.history.replaceState({}, '', '/')
       } finally {
         setIsLoadingDeepLink(false)
       }
     }
 
     handleDeepLink()
-  }, [fetchDetails, t])
+    // eslint-disable-next-line react-hooks/exhaustive-deps -- consume shared link once
+  }, [t])
 
   const handleGuideMe = useCallback(() => {
     fetchData(radius)
@@ -128,23 +144,18 @@ export function HomePage() {
   }, [reset, resetDetails])
 
   // Handle place selection from grid - auto-trigger GenAI
-  const handleSelectPlace = useCallback(async (place: Place) => {
-    const placeId = place.id
-
-    // Select the place for detail view
+  const openWrittenGuide = useCallback(async (place: Place) => {
     setSelectedPlace(place)
-
     try {
-      // First, trigger speech generation in the background
-      await generatePlaceSpeech({ placeId })
-
-      // Then start streaming fetch (hook handles caching internally)
-      await fetchDetails(placeId)
+      await fetchDetails(place.id)
     } catch (err) {
       console.error('Failed to fetch place details:', err)
-      // Don't deselect on error - still show the place
     }
   }, [fetchDetails])
+
+  const handleSelectPlace = useCallback(async (place: Place) => {
+    await openWrittenGuide(place)
+  }, [openWrittenGuide])
 
   // Handle back from detail view to grid
   const handleBackToGrid = useCallback(() => {
@@ -219,20 +230,9 @@ export function HomePage() {
     // Close the menu
     setIsMenuOpen(false)
 
-    // Set the selected recent place to show in BottomSheet
     setSelectedRecentPlace(syntheticResponse)
-
-    // Auto-select the place for detail view
-    setSelectedPlace(place)
-
-    // Trigger AI details
-    try {
-      await generatePlaceSpeech({ placeId: place.id })
-      await fetchDetails(place.id)
-    } catch (err) {
-      console.error('Failed to fetch AI details:', err)
-    }
-  }, [fetchDetails])
+    await openWrittenGuide(place)
+  }, [openWrittenGuide])
 
   const handleMenuClose = useCallback(() => {
     setIsMenuOpen(false)
@@ -341,12 +341,20 @@ export function HomePage() {
       {error && (
         <Alert
           title={t('home.locationRequired')}
-          message={error}
+          message={t(error)}
           buttonText={t('common.gotIt')}
           onClose={handleAlertClose}
         />
       )}
 
+      {languageSaveError && (
+        <Alert
+          title={t('errors.languageSaveFailed')}
+          message={languageSaveError}
+          buttonText={t('common.gotIt')}
+          onClose={() => setLanguageSaveError(null)}
+        />
+      )}
       {deepLinkError && (
         <Alert
           title={t('common.error')}

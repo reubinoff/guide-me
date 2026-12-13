@@ -363,7 +363,8 @@ class WikimediaService:
         }
 
         try:
-            async with aiohttp.ClientSession() as session, session.get(url, params=params, headers=HEADERS) as response:
+            session = get_session("wikimedia")
+            async with session.get(url, params=params, headers=HEADERS) as response:
                 if response.status != 200:
                     logfire.warn(
                         "Wikipedia content API error",

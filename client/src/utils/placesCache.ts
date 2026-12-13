@@ -1,132 +1,121 @@
 import type { Coordinates, PlacesResponse } from '../types'
 
 const CACHE_KEY = 'places_cache'
-const CACHE_TTL_MS = 60 * 60 * 1000 // 1 hour in milliseconds
-const COORDINATE_THRESHOLD_METERS = 100 // Consider coordinates as "same" if within 100 meters
+const CACHE_DURATION_MS = 45_000 // short-lived reuse (task 19)
+const COORDINATE_THRESHOLD_METERS = 50
 
 interface CacheEntry {
   coordinates: Coordinates
+  radius?: number
+  language: string
   data: PlacesResponse
   timestamp: number
 }
 
-/**
- * Calculate distance between two coordinates using Haversine formula
- * @returns distance in meters
- */
-function calculateDistanceMeters(
-  coord1: Coordinates,
-  coord2: Coordinates
-): number {
-  const R = 6371000 // Earth's radius in meters
-  const lat1Rad = (coord1.latitude * Math.PI) / 180
-  const lat2Rad = (coord2.latitude * Math.PI) / 180
-  const deltaLat = ((coord2.latitude - coord1.latitude) * Math.PI) / 180
-  const deltaLon = ((coord2.longitude - coord1.longitude) * Math.PI) / 180
+const memoryCache = new Map<string, CacheEntry>()
+
+function calculateDistance(coord1: Coordinates, coord2: Coordinates): number {
+  const R = 6371e3
+  const φ1 = (coord1.latitude * Math.PI) / 180
+  const φ2 = (coord2.latitude * Math.PI) / 180
+  const Δφ = ((coord2.latitude - coord1.latitude) * Math.PI) / 180
+  const Δλ = ((coord2.longitude - coord1.longitude) * Math.PI) / 180
 
   const a =
-    Math.sin(deltaLat / 2) * Math.sin(deltaLat / 2) +
-    Math.cos(lat1Rad) *
-      Math.cos(lat2Rad) *
-      Math.sin(deltaLon / 2) *
-      Math.sin(deltaLon / 2)
+    Math.sin(Δφ / 2) * Math.sin(Δφ / 2) +
+    Math.cos(φ1) * Math.cos(φ2) * Math.sin(Δλ / 2) * Math.sin(Δλ / 2)
   const c = 2 * Math.atan2(Math.sqrt(a), Math.sqrt(1 - a))
 
   return R * c
 }
 
-/**
- * Check if cache entry is still valid (not expired and coordinates match)
- */
-function isCacheValid(
-  entry: CacheEntry,
-  currentCoordinates: Coordinates
-): boolean {
-  const now = Date.now()
-  const isNotExpired = now - entry.timestamp < CACHE_TTL_MS
-  const distance = calculateDistanceMeters(entry.coordinates, currentCoordinates)
-  const isNearby = distance <= COORDINATE_THRESHOLD_METERS
-
-  if (isNotExpired && isNearby) {
-    console.log(
-      `[PlacesCache] Cache hit - distance: ${distance.toFixed(1)}m, age: ${Math.round((now - entry.timestamp) / 1000)}s`
-    )
-    return true
-  }
-
-  if (!isNotExpired) {
-    console.log(
-      `[PlacesCache] Cache expired - age: ${Math.round((now - entry.timestamp) / 1000)}s`
-    )
-  } else if (!isNearby) {
-    console.log(
-      `[PlacesCache] Cache miss - coordinates changed by ${distance.toFixed(1)}m`
-    )
-  }
-
-  return false
+function currentLanguage(): string {
+  return (typeof navigator !== 'undefined' && navigator.language) || 'en'
 }
 
-/**
- * Get cached places data if available and valid
- */
+function memoryKey(coordinates: Coordinates, radius: number | undefined, language: string): string {
+  return [
+    coordinates.latitude.toFixed(4),
+    coordinates.longitude.toFixed(4),
+    radius ?? 'default',
+    language,
+  ].join(':')
+}
+
+function isCacheValid(
+  entry: CacheEntry,
+  coordinates: Coordinates,
+  radius: number | undefined,
+  language: string,
+): boolean {
+  const now = Date.now()
+  const distance = calculateDistance(entry.coordinates, coordinates)
+  const ageOk = now - entry.timestamp < CACHE_DURATION_MS
+  const coordsOk = distance <= COORDINATE_THRESHOLD_METERS
+  const radiusOk = entry.radius === radius
+  const languageOk = (entry.language || language) === language
+  return ageOk && coordsOk && radiusOk && languageOk
+}
+
 export function getCachedPlaces(
-  coordinates: Coordinates
+  coordinates: Coordinates,
+  options?: { radius?: number; language?: string },
 ): PlacesResponse | null {
+  const language = options?.language ?? currentLanguage()
+  const radius = options?.radius
+  const key = memoryKey(coordinates, radius, language)
+  const memory = memoryCache.get(key)
+  if (memory && isCacheValid(memory, coordinates, radius, language)) {
+    return memory.data
+  }
+
   try {
     const cached = localStorage.getItem(CACHE_KEY)
     if (!cached) {
-      console.log('[PlacesCache] No cache found')
       return null
     }
-
     const entry: CacheEntry = JSON.parse(cached)
-    if (isCacheValid(entry, coordinates)) {
+    if (isCacheValid(entry, coordinates, radius, language)) {
+      memoryCache.set(key, entry)
       return entry.data
     }
-
-    return null
   } catch (error) {
     console.error('[PlacesCache] Error reading cache:', error)
-    return null
   }
+  return null
 }
 
-/**
- * Store places data in cache
- */
 export function setCachedPlaces(
   coordinates: Coordinates,
-  data: PlacesResponse
+  data: PlacesResponse,
+  options?: { radius?: number; language?: string },
 ): void {
+  const language = options?.language ?? currentLanguage()
+  const radius = options?.radius
+  const entry: CacheEntry = {
+    coordinates,
+    radius,
+    language,
+    data,
+    timestamp: Date.now(),
+  }
+  memoryCache.set(memoryKey(coordinates, radius, language), entry)
   try {
-    const entry: CacheEntry = {
-      coordinates,
-      data,
-      timestamp: Date.now(),
-    }
     localStorage.setItem(CACHE_KEY, JSON.stringify(entry))
-    console.log('[PlacesCache] Cache updated')
   } catch (error) {
     console.error('[PlacesCache] Error writing cache:', error)
   }
 }
 
-/**
- * Clear the places cache
- */
 export function clearPlacesCache(): void {
+  memoryCache.clear()
   try {
     localStorage.removeItem(CACHE_KEY)
-    console.log('[PlacesCache] Cache cleared')
   } catch (error) {
     console.error('[PlacesCache] Error clearing cache:', error)
   }
 }
 
-/**
- * Get cache info for debugging
- */
 export function getCacheInfo(): {
   exists: boolean
   age: number | null
@@ -137,7 +126,6 @@ export function getCacheInfo(): {
     if (!cached) {
       return { exists: false, age: null, coordinates: null }
     }
-
     const entry: CacheEntry = JSON.parse(cached)
     return {
       exists: true,
@@ -148,9 +136,3 @@ export function getCacheInfo(): {
     return { exists: false, age: null, coordinates: null }
   }
 }
-
-
-
-
-
-

@@ -73,6 +73,14 @@ export default defineConfig({
         maximumFileSizeToCacheInBytes: 3 * 1024 * 1024, // 3 MB
         runtimeCaching: [
           {
+            // Live readiness/health must never be served stale from the SW cache.
+            urlPattern: /\/(health|gen-ai\/place\/\d+\/speech\/ready)(\?|$)/i,
+            handler: 'NetworkOnly',
+            options: {
+              cacheName: 'live-status',
+            },
+          },
+          {
             urlPattern: /^https:\/\/api\..*/i,
             handler: 'NetworkFirst',
             options: {

@@ -367,7 +367,7 @@ class TestDeduplicationLogic:
             PlaceDetails(
                 place_id="osm_1",
                 provider=PlaceProvider.OSM,
-                name="OSM Duplicate",
+                name="Google Place Attraction",
                 category="attraction",
                 coordinates=Coordinates(latitude=48.208610, longitude=16.373210),
                 address="OSM Address",
@@ -419,7 +419,7 @@ class TestDeduplicationLogic:
             PlaceDetails(
                 place_id="osm_1",
                 provider=PlaceProvider.OSM,
-                name="OSM With Thumbnail",
+                name="Low Quality Google Place",
                 category="attraction",
                 coordinates=Coordinates(latitude=48.208610, longitude=16.373210),
                 address="OSM Address",
@@ -459,7 +459,7 @@ class TestDeduplicationLogic:
             PlaceDetails(
                 place_id="osm_1",
                 provider=PlaceProvider.OSM,
-                name="OSM Without Thumbnail",
+                name="Low Quality Google Place OSM",
                 category="attraction",
                 coordinates=Coordinates(latitude=48.208610, longitude=16.373210),
                 address="OSM Address",

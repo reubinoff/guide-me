@@ -21,6 +21,7 @@ class DBSettings(BaseSettings):
     pool_size: int = Field(30, description="Database pool size")
     max_overflow: int = Field(100, description="Database max overflow")
     timeout: float = Field(60.0, description="Database timeout")
+    pool_timeout: float = Field(30.0, description="Seconds to wait for a pool connection")
 
     model_config = SettingsConfigDict(
         env_prefix="DB_",

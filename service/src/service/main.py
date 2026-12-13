@@ -16,7 +16,6 @@ from service.routers import (
     users_router,
 )
 from service.utils import setup_logfire
-from service.utils.init_db import init_tables
 
 routers = [
     health_router,
@@ -30,7 +29,7 @@ routers = [
 
 @asynccontextmanager
 async def lifespan(app: FastAPI) -> AsyncGenerator[None]:
-    init_tables(get_config().db)
+    # Schema changes come from Alembic (cli start-service runs upgrade head).
     try:
         yield
     finally:
