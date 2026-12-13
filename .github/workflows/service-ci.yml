@@ -114,8 +114,5 @@ jobs:
           )
           from service.main import app
 
-          assert any(
-              getattr(r, "path", None) == "/health" or "/health" in str(getattr(r, "path", ""))
-              for r in app.routes
-          )
+          assert app.url_path_for("health_check") == "/health"
           PY
