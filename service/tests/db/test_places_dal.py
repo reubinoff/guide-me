@@ -177,6 +177,7 @@ class TestPlacesDALBulkOperations:
 
         assert len(results) == 5
         for place, translation in results:
+            assert translation.place_id == place.id
             assert translation.language == language_en
 
     async def test_add_new_places_bulk_mixed_existing(

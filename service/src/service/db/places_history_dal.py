@@ -3,7 +3,7 @@ from datetime import datetime
 
 from pydantic import dataclasses
 from pydantic_extra_types.language_code import LanguageAlpha2
-from sqlmodel import and_, desc, select
+from sqlmodel import col, desc, select
 from sqlmodel.ext.asyncio.session import AsyncSession
 
 from service.config import get_config
@@ -86,10 +86,9 @@ class PlacesHistoryDAL:
         return translations_map
 
     async def add_new_place(self, user_id: int, place_id: int) -> PlacesHistoryTable:
-        place = await self.session.exec(select(PlacesTable).where(PlacesTable.id == place_id))
-        place = place.first()
+        result = await self.session.exec(select(PlacesTable).where(PlacesTable.id == place_id))
 
-        if place is None:
+        if result.first() is None:
             raise PlaceNotFoundError(place_id)
 
         place_history = PlacesHistoryTable(user_id=user_id, place_id=place_id)
@@ -135,7 +134,7 @@ class PlacesHistoryDAL:
             select(PlacesHistoryTable, PlacesTable)
             .outerjoin(PlacesTable)
             .where(PlacesHistoryTable.user_id == user_id)
-            .where(and_(PlacesHistoryTable.created_at is not None, PlacesHistoryTable.created_at >= since))  # type: ignore[unsupported-operator]
+            .where(col(PlacesHistoryTable.created_at) >= since)
             .order_by(desc(PlacesHistoryTable.created_at))
         )
         # Apply a generous limit at the SQL level to avoid loading the full history table.

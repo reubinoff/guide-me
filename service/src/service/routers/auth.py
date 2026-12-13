@@ -1,3 +1,4 @@
+from typing import Final
 from urllib.parse import urlencode
 
 import logfire
@@ -127,7 +128,7 @@ async def google_callback(
         # Use SameSite=Lax for all environments since the OAuth callback
         # redirects through the backend before going to the frontend
         use_secure_cookies = frontend_url.startswith("https://")
-        samesite_policy: str = "lax"
+        samesite_policy: Final = "lax"
 
         response = RedirectResponse(url=frontend_url)
 
@@ -202,7 +203,7 @@ async def refresh_tokens(
         # Determine cookie settings based on request origin
         origin = request.headers.get("Origin", request.headers.get("Referer", "https://"))
         use_secure_cookies = origin.startswith("https://")
-        samesite_policy: str = "lax"
+        samesite_policy: Final = "lax"
 
         # Create response with token pair in JSON body
         response = JSONResponse(content=token_pair.model_dump())
@@ -320,7 +321,7 @@ async def logout(
         # Determine cookie settings based on request origin
         origin = request.headers.get("Origin", request.headers.get("Referer", "https://"))
         use_secure_cookies = origin.startswith("https://")
-        samesite_policy: str = "lax"
+        samesite_policy: Final = "lax"
 
         # Clear access token cookie
         response.delete_cookie(

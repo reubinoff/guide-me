@@ -233,13 +233,8 @@ class TestPlacesService:
         # (not 2 Google + 3 OSM = 5)
         names = [p.name for p in result.places]
 
-        # Should not have both Stephansdom and St. Stephen's Cathedral
-        has_google_cathedral = any("Stephen" in n for n in names)
-        has_osm_cathedral = "Stephansdom" in names
-
-        assert has_google_cathedral
-        # If deduplication works, OSM duplicate should be removed
-        # (Google places have priority)
+        assert any("Stephen" in n for n in names)
+        assert "Stephansdom" not in names
 
     @pytest.mark.asyncio
     async def test_find_nearby_places_sorted_by_distance(
@@ -270,10 +265,8 @@ class TestPlacesService:
 
         # Should only have Google version (with rating)
         for place in nearby_places:
-            if "Stephen" in place.name or "Stephansdom" in place.name:
-                # The one we keep should be from Google (has rating)
-                if place.rating is not None:
-                    assert place.provider == PlaceProvider.GOOGLE
+            if ("Stephen" in place.name or "Stephansdom" in place.name) and place.rating is not None:
+                assert place.provider == PlaceProvider.GOOGLE
 
     @pytest.mark.asyncio
     async def test_handles_google_failure_gracefully(

@@ -48,7 +48,7 @@ class NominatimService:
         """
         Internal method that performs the actual API call with retry logic.
         """
-        params = {
+        params: dict[str, str | float | int] = {
             "lat": lat,
             "lon": lon,
             "format": "json",
@@ -79,7 +79,7 @@ class NominatimService:
             data = await response.json()
 
             # Get the display_name which is the formatted address
-            display_name = data.get("display_name")
+            display_name: str | None = data.get("display_name")
             if display_name:
                 logfire.debug(
                     "Nominatim reverse geocode successful",

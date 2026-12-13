@@ -5,7 +5,6 @@ This module contains all pytest fixtures used across tests.
 """
 
 import json
-import random
 import uuid
 from pathlib import Path
 
@@ -116,19 +115,17 @@ def google_maps_service(mock_aiohttp):
 async def places(async_service_dal: ServiceDAL, language_en: LanguageAlpha2) -> list[PlacesTable]:
     """Create multiple test places in the database."""
     places_items: list[PlacesTable] = []
-    for i in range(random.randint(3, 10)):
+    for i in range(5):
         place = PlaceDetails(
             place_id=f"place_{i}",
             provider=PlaceProvider.GOOGLE,
             name=f"Place {i}",
             address=f"Address {i}",
-            coordinates=Coordinates(
-                latitude=random.uniform(48.208493, 48.208493), longitude=random.uniform(16.373077, 16.373077)
-            ),
+            coordinates=Coordinates(latitude=48.208493, longitude=16.373077),
             category="restaurant",
-            rating=random.uniform(1, 5),
-            user_ratings_total=random.randint(0, 1000),
-            distance_meters=random.uniform(0, 1000),
+            rating=1.0 + i,
+            user_ratings_total=100 * i,
+            distance_meters=50.0 * i,
             vicinity=f"Vicinity {i}",
             types=["restaurant", "bar", "cafe"],
             thumbnail_url=f"https://example.com/thumbnail_{i}.jpg",
@@ -142,7 +139,7 @@ async def places(async_service_dal: ServiceDAL, language_en: LanguageAlpha2) -> 
 async def users(async_service_dal: ServiceDAL) -> list[UsersTable]:
     """Create multiple test users in the database."""
     users_items: list[UsersTable] = []
-    for i in range(random.randint(3, 10)):
+    for i in range(5):
         user = UsersTable(
             email=f"user_{i}@example.com",
             name=f"User {i}",
@@ -158,12 +155,11 @@ async def user_history(
     async_service_dal: ServiceDAL, users: list[UsersTable], places: list[PlacesTable]
 ) -> list[PlacesHistoryTable]:
     """Create test user history entries linking users to places."""
-    user_history_items: list[PlacesHistoryTable] = []
-    for u in users:
-        for i in range(random.randint(0, len(places))):
-            p = places[i]
-            user_history_items.append(await async_service_dal.places_history_dal.add_new_place(u.id, p.id))
-    return user_history_items
+    return [
+        await async_service_dal.places_history_dal.add_new_place(user.id, place.id)
+        for count, user in enumerate(users)
+        for place in places[:count]
+    ]
 
 
 # GenAI Fixtures

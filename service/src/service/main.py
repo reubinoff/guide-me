@@ -50,7 +50,7 @@ async def robots_txt() -> Response:
 # Configure CORS
 config = get_config()
 app.add_middleware(
-    CORSMiddleware,  # type: ignore  # noqa: PGH003
+    CORSMiddleware,  # ty: ignore[invalid-argument-type]
     allow_origins=config.cors.allowed_origins,
     allow_credentials=config.cors.allow_credentials,
     allow_methods=config.cors.allow_methods,

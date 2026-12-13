@@ -94,7 +94,7 @@ class PlacesDAL:
         places_with_translation = {t.place_id for t in existing_translations}
 
         # First, handle translations for already-existing places (no new place rows needed)
-        translations_to_insert: list[dict] = self._collect_translations_for_existing_places(
+        translations_to_insert = self._collect_translations_for_existing_places(
             places,
             existing_place_map,
             places_with_translation,
@@ -148,8 +148,8 @@ class PlacesDAL:
         existing_place_map: dict[tuple[str, PlaceProvider], PlacesTable],
         places_with_translation: set[int],
         language: LanguageAlpha2,
-    ) -> list[dict]:
-        translations_to_insert: list[dict] = []
+    ) -> list[dict[str, object]]:
+        translations_to_insert: list[dict[str, object]] = []
         for place in places:
             existing_place = existing_place_map.get((place.place_id, place.provider))
             if existing_place is None or existing_place.id in places_with_translation:
@@ -168,12 +168,12 @@ class PlacesDAL:
     def _build_new_place_specs(
         places: list[PlaceDetails],
         existing_place_map: dict[tuple[str, PlaceProvider], PlacesTable],
-    ) -> list[tuple[PlaceDetails, dict]]:
-        new_place_specs: list[tuple[PlaceDetails, dict]] = []
+    ) -> list[tuple[PlaceDetails, dict[str, object]]]:
+        new_place_specs: list[tuple[PlaceDetails, dict[str, object]]] = []
         for place in places:
             if (place.place_id, place.provider) in existing_place_map:
                 continue
-            place_values = {
+            place_values: dict[str, object] = {
                 "provider_id": place.place_id,
                 "provider": place.provider,
                 "latitude": place.coordinates.latitude,

@@ -2,7 +2,7 @@ import asyncio
 from collections.abc import KeysView
 
 import logfire
-from geopy.distance import geodesic
+from geopy.distance import geodesic  # type: ignore[import-untyped]
 from pydantic_extra_types.language_code import LanguageAlpha2
 
 from service.config import get_config
@@ -64,19 +64,20 @@ class PlacesService:
                 )
 
                 # Handle potential exceptions from parallel calls
-                google_count = 0
-                overpass_count = 0
                 if isinstance(google_places, Exception):
                     logfire.exception("Google places fetch failed")
                     google_places = []
-                else:
-                    google_count = len(google_places)
+                elif isinstance(google_places, BaseException):
+                    raise google_places
 
                 if isinstance(overpass_places, Exception):
                     logfire.exception("Overpass places fetch failed")
                     overpass_places = []
-                else:
-                    overpass_count = len(overpass_places)
+                elif isinstance(overpass_places, BaseException):
+                    raise overpass_places
+
+                google_count = len(google_places)
+                overpass_count = len(overpass_places)
 
                 # Merge and deduplicate with quality-based comparison
                 merged_places, merge_stats = self._merge_and_deduplicate(google_places, overpass_places)

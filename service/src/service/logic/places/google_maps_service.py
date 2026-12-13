@@ -1,7 +1,7 @@
 from typing import Any
 
 import logfire
-from geopy.distance import geodesic
+from geopy.distance import geodesic  # type: ignore[import-untyped]
 from pydantic_extra_types.language_code import LanguageAlpha2
 
 from service.config import get_config

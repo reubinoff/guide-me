@@ -71,14 +71,10 @@ class _LRUCacheWrapper[R]:
             self.__module__ = fn.__module__
         except AttributeError:
             pass
-        try:
-            self.__name__ = fn.__name__  # type: ignore[attr-defined]
-        except AttributeError:
-            pass
-        try:
-            self.__qualname__ = fn.__qualname__  # type: ignore[attr-defined]
-        except AttributeError:
-            pass
+        if hasattr(fn, "__name__"):
+            self.__name__ = fn.__name__
+        if hasattr(fn, "__qualname__"):
+            self.__qualname__ = fn.__qualname__
         try:
             self.__doc__ = fn.__doc__
         except AttributeError:
@@ -307,8 +303,9 @@ def _make_wrapper(
             raise RuntimeError(f"Coroutine function is required, got {fn!r}")
 
         # functools.partialmethod support
-        if hasattr(fn, "_make_unbound_method"):
-            fn = fn._make_unbound_method()  # type: ignore[assignment]
+        make_unbound = getattr(fn, "_make_unbound_method", None)
+        if make_unbound is not None:
+            fn = make_unbound()
 
         wrapper = _LRUCacheWrapper(cast(_CB[_R], fn), maxsize, typed, ttl)
         wrapper = inspect.markcoroutinefunction(wrapper)
@@ -341,10 +338,6 @@ def alru_cache[R](
 ) -> Union[Callable[[_CBP[R]], _LRUCacheWrapper[R]], _LRUCacheWrapper[R]]:
     if maxsize is None or isinstance(maxsize, int):
         return _make_wrapper(maxsize, typed, ttl)
-    else:
-        fn = cast(_CB[R], maxsize)
-
-        if callable(fn) or hasattr(fn, "_make_unbound_method"):
-            return _make_wrapper(128, False, None)(fn)
-
-        raise NotImplementedError(f"{fn!r} decorating is not supported")
+    if callable(maxsize) or hasattr(maxsize, "_make_unbound_method"):
+        return _make_wrapper(128, False, None)(maxsize)
+    raise NotImplementedError(f"{maxsize!r} decorating is not supported")

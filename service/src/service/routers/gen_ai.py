@@ -190,7 +190,7 @@ async def get_place_details(
         service_dal,
     )
 
-    async def stream_messages():
+    async def stream_messages() -> AsyncGenerator[bytes]:
         async for chunk in _generate_place_details(
             place,
             translation,
@@ -237,7 +237,7 @@ async def generate_place_speech(
     if result is not None and result.guide_speech is not None:
         return Response(status_code=status.HTTP_204_NO_CONTENT)
 
-    async def generate_speech():
+    async def generate_speech() -> None:
         guide = GenAiAgentGuide(service_dal)
         _ = await guide.get_guide_speech(
             place,

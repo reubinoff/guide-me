@@ -2,7 +2,7 @@ import asyncio
 from typing import Any
 
 import logfire
-from geopy.distance import geodesic
+from geopy.distance import geodesic  # type: ignore[import-untyped]
 from pydantic_extra_types.language_code import LanguageAlpha2
 
 from service.config import get_config
@@ -192,7 +192,7 @@ class OverpassService(BasePlacesProvider):
         return [f"{key}={tags[key]}" for key in relevant_keys if key in tags]
 
     @staticmethod
-    def _build_address(tags: dict[str, Any]) -> str:
+    def _build_address(tags: dict[str, str]) -> str:
         """Build a formatted address from OSM address tags."""
         parts = []
 
@@ -217,7 +217,7 @@ class OverpassService(BasePlacesProvider):
         # Fallback to locality or place name
         return tags.get("addr:full", "")
 
-    async def _search_wikipedia_thumbnail(self, place_name: str, language) -> str | None:
+    async def _search_wikipedia_thumbnail(self, place_name: str, language: LanguageAlpha2) -> str | None:
         """Fallback: search Wikipedia by place name and get thumbnail from first result."""
         titles = await self.wikimedia_service.search_titles(place_name, language)
         if titles:

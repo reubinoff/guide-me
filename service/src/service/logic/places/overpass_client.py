@@ -199,7 +199,7 @@ class OverpassClient:
         ) as response:
             if response.status == 200:
                 data = await response.json()
-                elements = data.get("elements", [])
+                elements: list[dict[str, Any]] = data.get("elements", [])
 
                 logfire.info(
                     "Overpass API returned results",

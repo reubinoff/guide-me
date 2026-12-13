@@ -1,5 +1,5 @@
 from datetime import UTC, datetime
-from typing import cast
+from typing import TYPE_CHECKING, ClassVar, cast
 
 import sqlalchemy as sa
 from pydantic import computed_field
@@ -7,11 +7,16 @@ from sqlmodel import DateTime, Field, SQLModel
 
 
 class BaseGuideMeTable(SQLModel):
-    @computed_field
+    if TYPE_CHECKING:
+        __table__: ClassVar[sa.Table]
+
     @property
     def item_id(self) -> int:
-        primary_column = self.__table__.primary_key.columns.keys()[0]  # type: ignore[unresolved-attribute]
+        primary_column = self.__table__.primary_key.columns.keys()[0]
         return cast(int, getattr(self, primary_column))
+
+    if not TYPE_CHECKING:
+        item_id = computed_field(item_id)
 
 
 DefaultFieldType = Field(

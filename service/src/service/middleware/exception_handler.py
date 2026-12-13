@@ -1,3 +1,5 @@
+from typing import Final
+
 import logfire
 from fastapi import FastAPI, Request, status
 from fastapi.exceptions import RequestValidationError
@@ -72,7 +74,7 @@ def setup_exception_handlers(app: FastAPI) -> None:
         # Determine cookie settings based on request origin
         origin = request.headers.get("Origin", request.headers.get("Referer", "https://"))
         use_secure_cookies = origin.startswith("https://")
-        samesite_policy: str = "lax"
+        samesite_policy: Final = "lax"
 
         response = JSONResponse(
             status_code=status.HTTP_401_UNAUTHORIZED,

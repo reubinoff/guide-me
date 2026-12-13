@@ -15,9 +15,10 @@ Configuration:
 
 import ipaddress
 from collections import defaultdict, deque
-from collections.abc import Callable
+from collections.abc import Awaitable, Callable
 from datetime import UTC, datetime
 from functools import wraps
+from typing import cast
 
 import logfire
 from fastapi import HTTPException, Request, status
@@ -188,7 +189,7 @@ def get_rate_limiter(config: RateLimitConfig) -> RateLimiter:
     return _rate_limiter
 
 
-def rate_limit_dependency(config: RateLimitConfig):
+def rate_limit_dependency(config: RateLimitConfig) -> Callable[[Request], Awaitable[None]]:
     """
     Create a FastAPI dependency for rate limiting.
 
@@ -215,7 +216,10 @@ def rate_limit_dependency(config: RateLimitConfig):
     return check_rate_limit
 
 
-def rate_limit(limit: int, window: int):
+type _AsyncEndpoint[**P, T] = Callable[P, Awaitable[T]]
+
+
+def rate_limit[**P, T](limit: int, window: int) -> Callable[[_AsyncEndpoint[P, T]], _AsyncEndpoint[P, T]]:
     """
     Decorator for rate limiting endpoints.
 
@@ -230,11 +234,11 @@ def rate_limit(limit: int, window: int):
             ...
     """
 
-    def decorator(func: Callable):
+    def decorator[**Params, Result](func: _AsyncEndpoint[Params, Result]) -> _AsyncEndpoint[Params, Result]:
         @wraps(func)
-        async def wrapper(*args, **kwargs):
+        async def wrapper(*args: Params.args, **kwargs: Params.kwargs) -> Result:
             # Find the request object in args or kwargs
-            request = kwargs.get("request")
+            request = cast(Request | None, kwargs.get("request"))
             if request is None:
                 for arg in args:
                     if isinstance(arg, Request):

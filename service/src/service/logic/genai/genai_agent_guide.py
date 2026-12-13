@@ -2,7 +2,7 @@ from __future__ import annotations
 
 from collections.abc import AsyncGenerator
 
-import azure.cognitiveservices.speech as speechsdk
+import azure.cognitiveservices.speech as speechsdk  # type: ignore[import-untyped]
 import logfire
 from asyncer import asyncify
 from pydantic_ai import ModelSettings
@@ -45,7 +45,7 @@ class GenAiAgentGuide:
 
         logfire.info("Requesting GenAI place details", verbosity=DEFAULT_VERBOSE_LEVEL.value)
         try:
-            final_result = ""
+            final_result: str | None = ""
             async with agent.run_stream(
                 user_prompt=prompt,
                 deps=AgentContext(place_name=translation.name, language=str(preferred_language)),

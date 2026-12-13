@@ -63,7 +63,8 @@ class WikimediaService:
             Thumbnail URL if found, None otherwise
         """
         # 1. Direct image URL in tags (fastest)
-        if (image_url := tags.get("image")) and image_url.startswith("http"):
+        image_url: str | None = tags.get("image")
+        if image_url and image_url.startswith("http"):
             logfire.debug("Found direct image URL in OSM tags", url=image_url)
             return image_url
 
@@ -123,7 +124,7 @@ class WikimediaService:
         filename = filename.replace(" ", "_")
 
         url = "https://commons.wikimedia.org/w/api.php"
-        params = {
+        params: dict[str, str | int] = {
             "action": "query",
             "titles": f"File:{filename}",
             "prop": "imageinfo",
@@ -154,7 +155,7 @@ class WikimediaService:
                     imageinfo = page.get("imageinfo", [])
                     if imageinfo:
                         # Prefer thumburl (resized), fallback to original url
-                        thumb_url = imageinfo[0].get("thumburl") or imageinfo[0].get("url")
+                        thumb_url: str | None = imageinfo[0].get("thumburl") or imageinfo[0].get("url")
                         if thumb_url:
                             logfire.debug(
                                 "Got Wikimedia Commons thumbnail",
@@ -261,7 +262,7 @@ class WikimediaService:
             Thumbnail URL if found, None otherwise
         """
         url = f"https://{language}.wikipedia.org/w/api.php"
-        params = {
+        params: dict[str, str | int] = {
             "action": "query",
             "format": "json",
             "prop": "pageimages",
@@ -290,7 +291,7 @@ class WikimediaService:
                         continue
 
                     thumbnail = page.get("thumbnail", {})
-                    thumb_url = thumbnail.get("source")
+                    thumb_url: str | None = thumbnail.get("source")
                     if thumb_url:
                         logfire.debug(
                             "Got Wikipedia page thumbnail",
@@ -315,7 +316,7 @@ class WikimediaService:
         """
         logfire.info("Searching Wikipedia titles", query=query, language=language)
         url = WIKIPEDIA_API_URL.format(language=language)
-        params = {
+        params: dict[str, str | int] = {
             "action": "query",
             "format": "json",
             "list": "search",
@@ -386,9 +387,9 @@ class WikimediaService:
 
                 if pages:
                     page = next(iter(pages.values()))
-                    page_size = len(page.get("extract", ""))
-                    logfire.info("Wikipedia page content", page_size=page_size, title=title)
-                    return page.get("extract", "")
+                    extract: str = page.get("extract", "")
+                    logfire.info("Wikipedia page content", page_size=len(extract), title=title)
+                    return extract
 
         except aiohttp.ClientError:
             logfire.exception("Wikipedia content request failed")

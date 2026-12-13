@@ -3,9 +3,11 @@ import subprocess
 import sys
 import tomllib
 from pathlib import Path
+from typing import TypedDict
 
 import typer
 from dotenv import load_dotenv
+from pydantic_extra_types.language_code import LanguageAlpha2
 
 from service.config import JWTConfig
 
@@ -327,7 +329,7 @@ def db_create_db(
 
 @app.command(
     name="lint",
-    help="Run lint checks (ty and ruff).",
+    help="Run lint checks (ty, mypy and ruff).",
 )
 def lint() -> None:
     typer.secho("Starting lint checks...\n", fg=typer.colors.BLUE, bold=True)
@@ -336,13 +338,16 @@ def lint() -> None:
 
     # Run ty (type checking)
     results["ty"] = _run_command(["uv", "run", "--no-sync", "ty", "check", "src"], "ty (type checking)")
+    results["mypy"] = _run_command(["uv", "run", "--no-sync", "mypy"], "mypy (type checking)")
 
     # Run ruff check
-    results["ruff check"] = _run_command(["uv", "run", "--no-sync", "ruff", "check", "src"], "ruff check")
+    results["ruff check"] = _run_command(
+        ["uv", "run", "--no-sync", "ruff", "check", "--no-fix", "src", "tests"], "ruff check"
+    )
 
     # Run ruff format check
     results["ruff format"] = _run_command(
-        ["uv", "run", "--no-sync", "ruff", "format", "src", "tests"],
+        ["uv", "run", "--no-sync", "ruff", "format", "--check", "src", "tests"],
         "ruff format",
     )
 
@@ -754,8 +759,16 @@ def seed(  # noqa: PLR0915
     from service.db.users_dal import UsersDAL  # noqa: PLC0415
     from service.logic.auth.jwt_handler import create_jwt_token  # noqa: PLC0415
     from service.models.auth import GoogleUserInfo  # noqa: PLC0415
-    from service.models.location import Coordinates, PlaceDetails  # noqa: PLC0415
+    from service.models.location import Coordinates, PlaceDetails, PlaceProvider  # noqa: PLC0415
     from service.utils.init_db import get_async_session  # noqa: PLC0415
+
+    class SeedPlace(TypedDict):
+        name: str
+        category: str
+        coordinates: Coordinates
+        address: str
+        vicinity: str
+        types: list[str]
 
     async def seed_database() -> None:
         db_config = DBSettings()
@@ -810,7 +823,7 @@ def seed(  # noqa: PLR0915
             typer.secho("Step 2: Creating test places...\n", fg=typer.colors.CYAN, bold=True)
 
             # Base place templates
-            base_places = [
+            base_places: list[SeedPlace] = [
                 {
                     "name": "Sydney Opera House",
                     "category": "tourist_attraction",
@@ -859,6 +872,7 @@ def seed(  # noqa: PLR0915
                 base = base_places[i % len(base_places)]
                 place = PlaceDetails(
                     place_id=f"test-place-id-{i + 1:03d}",
+                    provider=PlaceProvider.GOOGLE,
                     name=f"{base['name']} #{i + 1}",
                     category=base["category"],
                     coordinates=base["coordinates"],
@@ -872,9 +886,9 @@ def seed(  # noqa: PLR0915
                 )
                 test_places.append(place)
 
-            created_places = await places_dal.add_new_places_bulk(test_places, "en")
-            for place, _ in created_places:
-                typer.secho(f"  ✓ Created place: {place.name} (ID: {place.id})", fg=typer.colors.GREEN)
+            created_places = await places_dal.add_new_places_bulk(test_places, LanguageAlpha2("en"))
+            for row, translation in created_places:
+                typer.secho(f"  ✓ Created place: {translation.name} (ID: {row.id})", fg=typer.colors.GREEN)
 
             typer.secho(f"\n✓ Created {len(created_places)} places\n", fg=typer.colors.GREEN, bold=True)
 
@@ -889,9 +903,9 @@ def seed(  # noqa: PLR0915
                 for place_idx, _ in enumerate(created_places[:25]):  # First 25 places
                     # Offset the places each user visits for variety
                     offset = (user_idx * 5) % len(created_places)
-                    place_to_visit = created_places[(place_idx + offset) % len(created_places)]
+                    place_to_visit, _ = created_places[(place_idx + offset) % len(created_places)]
 
-                    await places_history_dal.add_new_place(user.email, place_to_visit.id)
+                    await places_history_dal.add_new_place(user.id, place_to_visit.id)
                     user_history_count += 1
                     history_count += 1
 

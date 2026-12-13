@@ -238,7 +238,7 @@ class TestRefreshTokensDALRevoke:
 
         # Create multiple tokens in the same family (simulating rotation)
         token_ids = []
-        for i in range(3):
+        for _ in range(3):
             token_id = uuid4()
             token_ids.append(token_id)
             await refresh_tokens_dal.store_refresh_token(
@@ -270,7 +270,7 @@ class TestRefreshTokensDALRevoke:
 
         # Create tokens in different families (simulating multiple devices)
         token_ids = []
-        for i in range(3):
+        for _ in range(3):
             token_id = uuid4()
             token_ids.append(token_id)
             await refresh_tokens_dal.store_refresh_token(
@@ -312,7 +312,7 @@ class TestRefreshTokensDALRevoke:
 
         # Create tokens to revoke
         revoke_token_ids = []
-        for i in range(2):
+        for _ in range(2):
             token_id = uuid4()
             revoke_token_ids.append(token_id)
             await refresh_tokens_dal.store_refresh_token(

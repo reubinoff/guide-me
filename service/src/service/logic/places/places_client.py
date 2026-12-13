@@ -2,6 +2,7 @@ from typing import Any
 
 import aiohttp
 import logfire
+from pydantic_extra_types.language_code import LanguageAlpha2
 
 from service.config import get_config
 from service.logic.places.models import (
@@ -35,10 +36,10 @@ class PlacesClient:
         method: str,
         url: str,
         headers: dict[str, str] | None = None,
-        json_body: dict | None = None,
+        json_body: dict[str, Any] | None = None,
         params: dict[str, str] | None = None,
-        error_context: dict | None = None,
-    ) -> dict:
+        error_context: dict[str, Any] | None = None,
+    ) -> dict[str, Any]:
         try:
             session = _get_places_client_session()
             if method.upper() == "GET":
@@ -60,7 +61,9 @@ class PlacesClient:
             raise
 
     @staticmethod
-    async def _handle_response(response: aiohttp.ClientResponse, error_context: dict | None = None) -> dict:
+    async def _handle_response(
+        response: aiohttp.ClientResponse, error_context: dict[str, Any] | None = None
+    ) -> dict[str, Any]:
         if response.status != 200:
             error_text = await response.text()
             logfire.error(
@@ -71,7 +74,8 @@ class PlacesClient:
             )
             response.raise_for_status()
 
-        return await response.json()
+        data: dict[str, Any] = await response.json()
+        return data
 
     @logfire.instrument("places_api_search_nearby")
     async def search_nearby(
@@ -82,7 +86,7 @@ class PlacesClient:
         excluded_types: set[str],
         max_results: int = 20,
         language_code: str | None = None,
-    ) -> dict:
+    ) -> dict[str, Any]:
         logfire.info("Starting search nearby", types_count=len(included_types), radius=radius, language=language_code)
 
         request = SearchNearbyRequest.from_coordinates(
@@ -115,13 +119,13 @@ class PlacesClient:
 
         return result
 
-    @logfire.instrument("places_api_get_details")  # ignore: misc
+    @logfire.instrument("places_api_get_details")
     async def get_place_details(
         self,
         place_id: str,
         fields: list[str] | None = None,
-        language_code=get_config().google_maps.default_language,
-    ) -> dict:
+        language_code: LanguageAlpha2 = get_config().google_maps.default_language,
+    ) -> dict[str, Any]:
         google_language = language_alpha2_to_google_code(language_code)
         if fields is None:
             fields = ["id", "displayName", "photos"]

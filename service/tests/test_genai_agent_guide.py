@@ -53,9 +53,7 @@ class TestGenAiAgentGuide:
         with mock_genai_agent_streaming(expected_text):
             guide = GenAiAgentGuide(async_service_dal)
             # Collect all streamed chunks
-            result_chunks = []
-            async for chunk in guide.get_place_details(place, translation, language_en):
-                result_chunks.append(chunk)
+            result_chunks = [chunk async for chunk in guide.get_place_details(place, translation, language_en)]
 
             # Verify the streamed content
             full_result = "".join(result_chunks)
@@ -74,8 +72,8 @@ class TestGenAiAgentGuide:
             # Mock run_stream to raise an exception when entering the context
             @asynccontextmanager
             async def mock_run_stream_error(**kwargs):
-                raise Exception("Agent failed")
-                yield  # noqa: unreachable - required for generator syntax
+                raise RuntimeError("Agent failed")
+                yield  # Required for async generator syntax
 
             mock_agent.run_stream = mock_run_stream_error
 
