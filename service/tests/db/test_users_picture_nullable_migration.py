@@ -3,11 +3,11 @@ from __future__ import annotations
 from pathlib import Path
 
 import pytest
+from alembic.config import Config
 from sqlalchemy import create_engine, inspect, text
 from sqlmodel import Session
 
 from alembic import command
-from alembic.config import Config
 from service.config import get_config
 from service.db.tables.users import UsersTable
 from service.models.auth import GoogleUserInfo
